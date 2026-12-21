@@ -1,0 +1,15 @@
+{
+  "name": "gettools",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
+}
