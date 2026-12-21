@@ -20,19 +20,23 @@ export default function ResultFooter({
 }) {
   const { t } = useTranslation();
   return (
-    <Stack mt={1} direction={'row'} spacing={2}>
+    <Stack mt={1.25} direction="row" spacing={1} flexWrap="wrap">
       <Button
+        size="small"
+        variant="contained"
         disabled={disabled}
         onClick={handleDownload}
-        startIcon={<DownloadIcon />}
+        startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
       >
         {downloadLabel || t('resultFooter.download')}
       </Button>
       {!hideCopy && (
         <Button
+          size="small"
+          variant="outlined"
           disabled={disabled}
           onClick={handleCopy}
-          startIcon={<ContentPasteIcon />}
+          startIcon={<ContentPasteIcon sx={{ fontSize: 16 }} />}
         >
           {t('resultFooter.copy')}
         </Button>

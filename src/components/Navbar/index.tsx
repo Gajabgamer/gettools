@@ -1,262 +1,187 @@
-import React, { ReactNode, useState } from 'react';
-import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import MenuIcon from '@mui/icons-material/Menu';
-import { Link, useNavigate } from 'react-router-dom';
-import logo from 'assets/logo.png';
-import logoWhite from 'assets/logo-white.png';
+import React from 'react';
 import {
-  Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
+  AppBar,
+  Box,
+  IconButton,
   Stack,
-  Select,
-  MenuItem,
-  FormControl,
-  Typography
+  Toolbar,
+  Tooltip,
+  Typography,
+  useTheme
 } from '@mui/material';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
-import { Icon } from '@iconify/react';
+import MenuIcon from '@mui/icons-material/Menu';
+import SearchIcon from '@mui/icons-material/Search';
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import BrightnessAutoOutlinedIcon from '@mui/icons-material/BrightnessAutoOutlined';
 import { Mode } from 'components/App';
-import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { BrandWordmark } from '../layout/BrandMark';
 
 interface NavbarProps {
   mode: Mode;
   onChangeMode: () => void;
+  onToggleSidebar: () => void;
+  onOpenSearch: () => void;
+  showBrand: boolean;
 }
-const languages = [
-  { code: 'en', label: 'English' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'es', label: 'Español' },
-  { code: 'fr', label: 'Français' },
-  { code: 'pt', label: 'Português' },
-  { code: 'ja', label: '日本語' },
-  { code: 'hi', label: 'हिंदी' },
-  { code: 'nl', label: 'Nederlands' },
-  { code: 'ru', label: 'Русский' },
-  { code: 'uk', label: 'Українська' },
-  { code: 'zh', label: '中文' }
-];
 
 const Navbar: React.FC<NavbarProps> = ({
   mode,
-  onChangeMode: onChangeMode
+  onChangeMode,
+  onToggleSidebar,
+  onOpenSearch,
+  showBrand
 }) => {
-  const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const toggleDrawer = (open: boolean) => () => {
-    setDrawerOpen(open);
-  };
-
-  const handleLanguageChange = (event: any) => {
-    const newLanguage = event.target.value;
-    i18n.changeLanguage(newLanguage);
-    localStorage.setItem('lang', newLanguage);
-  };
-
-  const navItems: { label: string; path: string }[] = [
-    // { label: 'Features', path: '/features' }
-    // { label: 'About Us', path: '/about-us' }
-  ];
-
-  const languageSelector = (
-    <FormControl size="small" sx={{ minWidth: 120 }}>
-      <Select
-        value={i18n.language}
-        onChange={handleLanguageChange}
-        displayEmpty
-        sx={{
-          color: 'inherit',
-          '& .MuiSelect-icon': {
-            color: 'inherit'
-          },
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'transparent'
-          },
-          '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'transparent'
-          },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'transparent'
-          }
-        }}
-      >
-        {languages.map((lang) => (
-          <MenuItem key={lang.code} value={lang.code}>
-            {lang.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
-
-  const buttons: ReactNode[] = [
-    languageSelector,
-    <Icon
-      key={mode}
-      onClick={onChangeMode}
-      style={{ cursor: 'pointer' }}
-      fontSize={30}
-      icon={
-        mode === 'dark'
-          ? 'ic:round-dark-mode'
-          : mode === 'light'
-            ? 'ic:round-light-mode'
-            : 'ic:round-contrast'
-      }
-    />,
-    <Icon
-      key="discord"
-      onClick={() => window.open('https://discord.gg/SDbbn3hT4b', '_blank')}
-      style={{ cursor: 'pointer' }}
-      fontSize={30}
-      icon={'ic:baseline-discord'}
-    />,
-    <iframe
-      key="github-star"
-      src="https://ghbtns.com/github-btn.html?user=iib0011&repo=omni-tools&type=star&count=true&size=large"
-      frameBorder="0"
-      scrolling="0"
-      width="150"
-      height="30"
-      title="GitHub"
-    ></iframe>,
-    <Button
-      key="translate"
-      onClick={() => {
-        window.open(
-          'https://www.locize.app/register?invitation=YOIH0Dyz3KHh3uQFCGYe9v1QOUoq8W5ySgmlwjX9cSypeJmt8F40brDtVbXb71fK',
-          '_blank'
-        );
-      }}
-      sx={{ borderRadius: '100px' }}
-      variant={'contained'}
-      startIcon={
-        <Icon
-          style={{ cursor: 'pointer' }}
-          fontSize={25}
-          icon={'ix:language-filled'}
-        />
-      }
-    >
-      {t('navbar.helpTranslate')}
-    </Button>
-  ];
-  const drawerList = (
-    <List>
-      {navItems.map((navItem) => (
-        <ListItemButton
-          key={navItem.path}
-          onClick={() => navigate(navItem.path)}
-        >
-          <ListItemText primary={navItem.label} />
-        </ListItemButton>
-      ))}
-      {buttons.map((button, index) => (
-        <ListItem key={index}>{button}</ListItem>
-      ))}
-    </List>
-  );
+  const modeLabel =
+    mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'System';
 
   return (
     <AppBar
-      position="static"
+      position="sticky"
+      elevation={0}
       sx={{
-        background: 'transparent',
-        boxShadow: 'none',
+        bgcolor:
+          theme.palette.mode === 'dark'
+            ? 'rgba(16, 19, 25, 0.9)'
+            : 'rgba(255, 255, 255, 0.92)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: `1px solid ${theme.palette.divider}`,
         color: 'text.primary',
-        pt: 2
+        pt: 'env(safe-area-inset-top, 0px)',
+        zIndex: 1050
       }}
     >
       <Toolbar
         sx={{
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          mx: { md: '50px', lg: '150px' }
+          minHeight: '60px !important',
+          px: { xs: 2, md: 3 },
+          gap: 1.5,
+          justifyContent: 'space-between'
         }}
       >
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <Link to="/">
-            <img
-              src={theme.palette.mode === 'light' ? logo : logoWhite}
-              width={isMobile ? '120px' : '200px'}
-            />
-          </Link>
-          <Typography
-            component="span"
-            variant="caption"
+        {/* Left: Sidebar toggle + logo (shown whenever sidebar is collapsed or on mobile) */}
+        <Stack direction="row" spacing={1.25} alignItems="center" minWidth={0}>
+          <IconButton
+            className="gt-icon-btn"
+            aria-label="Toggle navigation sidebar"
+            onClick={onToggleSidebar}
+            size="small"
             sx={{
-              color: 'text.secondary',
-              fontWeight: 600,
-              whiteSpace: 'nowrap'
+              color: 'text.primary',
+              borderRadius: '8px',
+              width: 36,
+              height: 36,
+              '&:hover': { bgcolor: 'background.hover' }
             }}
           >
-            v{__APP_VERSION__} (
-            <a
-              href={`https://github.com/iib0011/omni-tools/tree/${__COMMIT_HASH__}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: 'inherit' }}
+            <MenuIcon fontSize="small" />
+          </IconButton>
+
+          {showBrand && (
+            <Link
+              to="/"
+              style={{
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center'
+              }}
             >
-              {__COMMIT_HASH__}
-            </a>
-            )
-          </Typography>
+              <BrandWordmark markSize={32} />
+            </Link>
+          )}
         </Stack>
-        {isMobile ? (
-          <>
-            <IconButton
-              color="inherit"
-              onClick={toggleDrawer(true)}
+
+        {/* Right: Search trigger + Theme toggle */}
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Box
+            component="button"
+            type="button"
+            aria-label="Search tools"
+            onClick={onOpenSearch}
+            sx={{
+              width: { xs: 36, sm: 240, md: 260 },
+              height: 36,
+              px: { xs: 0, sm: 1.5 },
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'center', sm: 'space-between' },
+              borderRadius: '8px',
+              border: `1px solid ${theme.palette.divider}`,
+              bgcolor: 'background.default',
+              color: 'text.secondary',
+              cursor: 'pointer',
+              transition:
+                'border-color 150ms ease-out, background-color 150ms ease-out',
+              '&:hover': {
+                borderColor: 'primary.main',
+                bgcolor: 'background.paper',
+                color: 'text.primary'
+              }
+            }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center" minWidth={0}>
+              <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+              <Typography
+                variant="body2"
+                noWrap
+                sx={{
+                  fontSize: '0.8125rem',
+                  display: { xs: 'none', sm: 'block' }
+                }}
+              >
+                Search tools...
+              </Typography>
+            </Stack>
+            <Box
+              component="kbd"
               sx={{
+                display: { xs: 'none', sm: 'inline-block' },
+                px: 0.65,
+                py: 0.15,
+                fontSize: '0.67rem',
+                fontFamily: "'JetBrains Mono', monospace",
+                bgcolor: 'background.paper',
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: 1,
+                color: 'text.secondary'
+              }}
+            >
+              Ctrl+K
+            </Box>
+          </Box>
+
+          <Tooltip title={`Theme: ${modeLabel} (click to switch)`}>
+            <IconButton
+              className="gt-icon-btn"
+              aria-label={`Switch theme (current: ${modeLabel})`}
+              onClick={onChangeMode}
+              size="small"
+              sx={{
+                color: 'text.primary',
+                borderRadius: '8px',
+                width: 36,
+                height: 36,
+                border: `1px solid ${theme.palette.divider}`,
+                bgcolor: 'background.paper',
                 '&:hover': {
-                  backgroundColor: theme.palette.primary.main
+                  borderColor: 'primary.main',
+                  bgcolor: 'primary.light',
+                  color: 'primary.main'
                 }
               }}
             >
-              <MenuIcon />
+              {mode === 'dark' ? (
+                <DarkModeOutlinedIcon sx={{ fontSize: 18 }} />
+              ) : mode === 'light' ? (
+                <LightModeOutlinedIcon sx={{ fontSize: 18 }} />
+              ) : (
+                <BrightnessAutoOutlinedIcon sx={{ fontSize: 18 }} />
+              )}
             </IconButton>
-            <Drawer
-              anchor="right"
-              open={drawerOpen}
-              onClose={toggleDrawer(false)}
-            >
-              {drawerList}
-            </Drawer>
-          </>
-        ) : (
-          <Stack direction={'row'} spacing={3} alignItems={'center'}>
-            {navItems.map((item) => (
-              <Button
-                key={item.label}
-                color="inherit"
-                sx={{
-                  '&:hover': {
-                    color: theme.palette.primary.main,
-                    transition: 'color 0.3s ease',
-                    backgroundColor: 'white'
-                  }
-                }}
-              >
-                <Link
-                  to={item.path}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  {item.label}
-                </Link>
-              </Button>
-            ))}
-            {buttons}
-          </Stack>
-        )}
+          </Tooltip>
+        </Stack>
       </Toolbar>
     </AppBar>
   );

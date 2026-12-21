@@ -88,7 +88,16 @@ export default function ImageEditor({ title }: ToolComponentProps) {
       inputComponent={
         isEditorOpen ? (
           imageUrl && (
-            <Box style={{ width: '100%', height: '70vh' }}>
+            <Box
+              sx={{
+                width: '100%',
+                height: 'max(680px, 74vh)',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                overflow: 'hidden'
+              }}
+            >
               <FilerobotImageEditor
                 source={imageUrl}
                 onSave={handleSave}

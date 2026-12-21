@@ -17,17 +17,33 @@ export default function InputFooter({
   const { t } = useTranslation();
 
   return (
-    <Stack mt={1} direction={'row'} spacing={2}>
-      <Button onClick={handleImport} startIcon={<PublishIcon />}>
+    <Stack mt={1.25} direction="row" spacing={1} flexWrap="wrap">
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={handleImport}
+        startIcon={<PublishIcon sx={{ fontSize: 16 }} />}
+      >
         {t('inputFooter.importFromFile')}
       </Button>
       {handleCopy && (
-        <Button onClick={handleCopy} startIcon={<ContentPasteIcon />}>
+        <Button
+          size="small"
+          variant="text"
+          onClick={handleCopy}
+          startIcon={<ContentPasteIcon sx={{ fontSize: 16 }} />}
+        >
           {t('inputFooter.copyToClipboard')}
         </Button>
       )}
       {handleClear && (
-        <Button onClick={handleClear} startIcon={<ClearIcon />}>
+        <Button
+          size="small"
+          variant="text"
+          onClick={handleClear}
+          startIcon={<ClearIcon sx={{ fontSize: 16 }} />}
+          sx={{ color: 'text.secondary' }}
+        >
           {t('inputFooter.clear')}
         </Button>
       )}

@@ -7,9 +7,9 @@
 }
 
 #spinner > div {
-  width: 12px;
-  height: 12px;
-  background-color: #1e96f7;
+  width: 10px;
+  height: 10px;
+  background-color: #4d61da;
   border-radius: 100%;
   display: inline-block;
   -webkit-animation: fuse-bouncedelay 1s infinite ease-in-out both;

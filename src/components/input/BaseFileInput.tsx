@@ -151,14 +151,22 @@ export default function BaseFileInput({
         sx={{
           width: '100%',
           height: globalInputHeight,
-          border: preview ? 0 : 1,
-          borderRadius: 2,
-          boxShadow: '5',
-          bgcolor: 'background.paper',
+          borderRadius: '12px',
+          bgcolor: isDragging ? 'primary.light' : 'background.paper',
+          border: preview
+            ? `1px solid ${theme.palette.divider}`
+            : `1.5px dashed ${
+                isDragging ? theme.palette.primary.main : theme.palette.divider
+              }`,
           position: 'relative',
-          borderColor: isDragging ? theme.palette.primary.main : undefined,
-          borderWidth: isDragging ? 2 : 1,
-          borderStyle: isDragging ? 'dashed' : 'solid'
+          overflow: 'hidden',
+          transition:
+            'border-color 150ms ease-out, background-color 150ms ease-out',
+          '&:hover': preview
+            ? {}
+            : {
+                borderColor: 'primary.main'
+              }
         }}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
@@ -204,13 +212,14 @@ export default function BaseFileInput({
               </Typography>
             ) : (
               <Typography
-                color={
-                  theme.palette.mode === 'dark'
-                    ? theme.palette.grey['300']
-                    : theme.palette.grey['600']
-                }
+                variant="body2"
+                color="text.secondary"
+                align="center"
+                sx={{ maxWidth: 300, lineHeight: 1.55 }}
               >
-                {t('baseFileInput.selectFileDescription', { type })}
+                {t('baseFileInput.selectFileDescription', {
+                  type: /^[aeiou]/i.test(type) ? `an ${type}` : `a ${type}`
+                })}
               </Typography>
             )}
           </Box>

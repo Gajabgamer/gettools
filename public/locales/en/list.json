@@ -34,7 +34,7 @@
     "concatenate": "Concatenate",
     "concatenateDescription": "Concatenate copies (if unchecked, items will be interweaved)",
     "copyDescription": "Number of copies (can be fractional)",
-    "description": "World's simplest browser-based utility for duplicating list items. Input your list and specify duplication criteria to create copies of items. Perfect for data expansion, testing, or creating repeated patterns.",
+    "description": "Browser tool for duplicating list items. Input your list and specify duplication criteria to create copies of items. Perfect for data expansion, testing, or creating repeated patterns.",
     "duplicationOptions": "Duplication Options",
     "error": "Error",
     "example1Description": "This example shows how to duplicate a list of words.",
@@ -48,19 +48,19 @@
     "examples": {
       "fractional": {
         "description": "This example shows how to duplicate a list with a fractional number of copies.",
-        "title": "Fractional duplication"
+        "title": "Fractional Duplication"
       },
       "interweave": {
         "description": "This example shows how to interweave items instead of concatenating them.",
-        "title": "Interweaving items"
+        "title": "Interweaving Items"
       },
       "reverse": {
         "description": "This example shows how to duplicate a list in reverse order.",
-        "title": "Reverse duplication"
+        "title": "Reverse Duplication"
       },
       "simple": {
         "description": "This example shows how to duplicate a list of words.",
-        "title": "Simple duplication"
+        "title": "Simple Duplication"
       }
     },
     "inputTitle": "Input List",
@@ -88,7 +88,7 @@
     }
   },
   "findMostPopular": {
-    "description": "World's simplest browser-based utility for finding the most popular items in a list. Input your list and instantly get the items that appear most frequently. Perfect for data analysis, trend identification, or finding common elements.",
+    "description": "Browser tool for finding the most popular items in a list. Input your list and instantly get the items that appear most frequently. Perfect for data analysis, trend identification, or finding common elements.",
     "displayFormatDescription": "How to display the most popular list items?",
     "displayOptions": {
       "count": "Show item count",
@@ -121,7 +121,7 @@
       }
     },
     "splitSeparatorDescription": "Set a delimiting symbol or regular expression.",
-    "title": "Find most popular",
+    "title": "Find Most Popular",
     "trimItems": "Trim top list items",
     "trimItemsDescription": "Remove leading and trailing spaces before comparing items"
   },
@@ -129,7 +129,7 @@
     "caseSensitiveItems": "Case Sensitive Items",
     "caseSensitiveItemsDescription": "Output items with different case as unique elements in the list.",
     "delimiterDescription": "Set a delimiting symbol or regular expression.",
-    "description": "World's simplest browser-based utility for finding unique items in a list. Input your list and instantly get all unique values with duplicates removed. Perfect for data cleaning, deduplication, or finding distinct elements.",
+    "description": "Browser tool for finding unique items in a list. Input your list and instantly get all unique values with duplicates removed. Perfect for data cleaning, deduplication, or finding distinct elements.",
     "findAbsolutelyUniqueItems": "Find Absolutely Unique Items",
     "findAbsolutelyUniqueItemsDescription": "Display only those items of the list that exist in a single copy.",
     "inputListDelimiter": "Input List Delimiter",
@@ -139,20 +139,20 @@
     "shortDescription": "Find unique items in a list",
     "skipEmptyItems": "Skip Empty Items",
     "skipEmptyItemsDescription": "Don't include the empty list items in the output.",
-    "title": "Find unique",
+    "title": "Find Unique",
     "trimItems": "Trim List Items",
     "trimItemsDescription": "Remove leading and trailing spaces before comparing items.",
     "uniqueItemOptions": "Unique Item Options"
   },
   "reverse": {
-    "description": "This is a super simple browser-based application prints all list items in reverse. The input items can be separated by any symbol and you can also change the separator of the reversed list items.",
+    "description": "prints all list items in reverse. The input items can be separated by any symbol and you can also change the separator of the reversed list items.",
     "inputTitle": "Input list",
     "itemSeparator": "Item Separator",
     "itemSeparatorDescription": "Set a delimiting symbol or regular expression.",
     "outputListOptions": "Output List Options",
     "outputSeparatorDescription": "Output list item separator.",
     "resultTitle": "Reversed list",
-    "shortDescription": "Quickly reverse a list",
+    "shortDescription": "Reverse a list",
     "splitOperators": {
       "regex": {
         "description": "Delimit input list items with a regular expression.",
@@ -167,17 +167,17 @@
     "title": "Reverse",
     "toolInfo": {
       "description": "With this utility, you can reverse the order of items in a list. The utility first splits the input list into individual items and then iterates through them from the last item to the first item, printing each item to the output during the iteration. The input list may contain anything that can be represented as textual data, which includes digits, numbers, strings, words, sentences, etc. The input item separator can also be a regular expression. For example, the regex /[;,]/ will allow you to use items that are either comma- or semicolon-separated. The input and output list items delimiters can be customized in the options. By default, both input and output lists are comma-separated. Listabulous!",
-      "title": "What Is a List Reverser?"
+      "title": "About a List Reverser"
     }
   },
   "rotate": {
-    "description": "World's simplest browser-based utility for rotating list items. Input your list and specify rotation amount to shift items by a specified number of positions. Perfect for data manipulation, circular shifts, or reordering lists.",
+    "description": "Browser tool for rotating list items. Input your list and specify rotation amount to shift items by a specified number of positions. Perfect for data manipulation, circular shifts, or reordering lists.",
     "shortDescription": "Rotate list items by specified positions",
     "title": "Rotate"
   },
   "shuffle": {
     "delimiterDescription": "Set a delimiting symbol or regular expression.",
-    "description": "World's simplest browser-based utility for shuffling list items. Input your list and instantly get a randomized version with items in random order. Perfect for creating variety, testing randomness, or mixing up ordered data.",
+    "description": "Browser tool for shuffling list items. Input your list and instantly get a randomized version with items in random order. Perfect for creating variety, testing randomness, or mixing up ordered data.",
     "inputListSeparator": "Input list separator",
     "inputTitle": "Input list",
     "joinSeparatorDescription": "Use this separator in the randomized list.",
@@ -191,7 +191,7 @@
   "sort": {
     "caseSensitive": "Case Sensitive Sort",
     "caseSensitiveDescription": "Sort uppercase and lowercase items separately. Capital letters precede lowercase letters in an ascending list. (Works only in alphabetical sorting mode.)",
-    "description": "World's simplest browser-based utility for sorting list items. Input your list and specify sorting criteria to organize items in ascending or descending order. Perfect for data organization, text processing, or creating ordered lists.",
+    "description": "Browser tool for sorting list items. Input your list and specify sorting criteria to organize items in ascending or descending order. Perfect for data organization, text processing, or creating ordered lists.",
     "inputItemSeparator": "Input item separator",
     "inputTitle": "Input list",
     "joinSeparatorDescription": "Use this symbol as a joiner between items in a sorted list.",
@@ -226,12 +226,12 @@
     "title": "Sort"
   },
   "truncate": {
-    "description": "World's simplest browser-based utility for truncating lists. Input your list and specify the maximum number of items to keep. Perfect for data processing, list management, or limiting content length.",
+    "description": "Browser tool for truncating lists. Input your list and specify the maximum number of items to keep. Perfect for data processing, list management, or limiting content length.",
     "shortDescription": "Truncate list to specified number of items",
     "title": "Truncate"
   },
   "unwrap": {
-    "description": "World's simplest browser-based utility for unwrapping list items. Input your wrapped list and specify unwrapping criteria to flatten organized items. Perfect for data processing, text manipulation, or extracting content from structured lists.",
+    "description": "Browser tool for unwrapping list items. Input your wrapped list and specify unwrapping criteria to flatten organized items. Perfect for data processing, text manipulation, or extracting content from structured lists.",
     "shortDescription": "Unwrap list items from structured format",
     "title": "Unwrap"
   },

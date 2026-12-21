@@ -22,19 +22,22 @@ const RadioWithTextField = ({
   radioDescription?: string;
 }) => {
   return (
-    <Box mb={3}>
+    <Box mb={1.75}>
       <SimpleRadio
         checked={checked}
         onClick={onRadioClick}
         title={title}
         description={radioDescription}
       />
-      <TextFieldWithDesc
-        value={value}
-        onOwnChange={onTextChange}
-        description={description}
-      />
+      <Box sx={{ pl: '30px', mt: 0.75 }}>
+        <TextFieldWithDesc
+          value={value}
+          onOwnChange={onTextChange}
+          description={description}
+        />
+      </Box>
     </Box>
   );
 };
+
 export default RadioWithTextField;

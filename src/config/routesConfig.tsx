@@ -1,8 +1,15 @@
 import { Navigate, RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
+import { USE_CASES } from '../data/useCases';
+import { INFO_PAGES } from '../data/legalPages';
 
 const Home = lazy(() => import('../pages/home'));
 const ToolsByCategory = lazy(() => import('../pages/tools-by-category'));
+const UseCaseLandingPage = lazy(() => import('../pages/use-cases'));
+const GuidesPage = lazy(() => import('../pages/guides'));
+const InfoPage = lazy(() => import('../pages/info'));
+const BlogIndexPage = lazy(() => import('../pages/blog'));
+const BlogPostPage = lazy(() => import('../pages/blog/post'));
 
 const routes: RouteObject[] = [
   {
@@ -10,9 +17,29 @@ const routes: RouteObject[] = [
     element: <Home />
   },
   {
+    path: '/guides',
+    element: <GuidesPage />
+  },
+  {
+    path: '/blog',
+    element: <BlogIndexPage />
+  },
+  {
+    path: '/blog/:slug',
+    element: <BlogPostPage />
+  },
+  ...INFO_PAGES.map((page) => ({
+    path: page.route,
+    element: <InfoPage page={page} />
+  })),
+  {
     path: '/categories/:categoryName',
     element: <ToolsByCategory />
   },
+  ...USE_CASES.map((page) => ({
+    path: `/use-cases/${page.slug}`,
+    element: <UseCaseLandingPage page={page} />
+  })),
   {
     path: '*',
     element: <Navigate to="404" />

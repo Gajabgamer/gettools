@@ -1,6 +1,5 @@
 import { BrowserRouter, useRoutes } from 'react-router-dom';
 import routesConfig from '../config/routesConfig';
-import Navbar from './Navbar';
 import { Suspense, useState, useEffect } from 'react';
 import Loading from './Loading';
 import { CssBaseline, Theme, ThemeProvider } from '@mui/material';
@@ -13,6 +12,7 @@ import ScrollToTopButton from './ScrollToTopButton';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import { UserTypeFilterProvider } from 'providers/UserTypeFilterProvider';
+import AppShell from './layout/AppShell';
 
 export type Mode = 'dark' | 'light' | 'system';
 
@@ -29,22 +29,37 @@ function App() {
     () => (localStorage.getItem('theme') || 'system') as Mode
   );
   const [theme, setTheme] = useState<Theme>(() => getTheme(mode));
-  useEffect(() => setTheme(getTheme(mode)), [mode]);
 
-  // Make sure to update the theme when the mode changes
   useEffect(() => {
+    const nextTheme = getTheme(mode);
+    setTheme(nextTheme);
+    document.documentElement.style.colorScheme = nextTheme.palette.mode;
+  }, [mode]);
+
+  // Only react to OS theme changes when mode === 'system'
+  useEffect(() => {
+    if (mode !== 'system') return;
     const systemDarkModeQuery = window.matchMedia(
       '(prefers-color-scheme: dark)'
     );
     const handleThemeChange = (e: MediaQueryListEvent) => {
-      setTheme(e.matches ? darkTheme : lightTheme);
+      const nextTheme = e.matches ? darkTheme : lightTheme;
+      setTheme(nextTheme);
+      document.documentElement.style.colorScheme = nextTheme.palette.mode;
     };
     systemDarkModeQuery.addEventListener('change', handleThemeChange);
-
     return () => {
       systemDarkModeQuery.removeEventListener('change', handleThemeChange);
     };
-  }, []);
+  }, [mode]);
+
+  const handleCycleMode = () => {
+    setMode((prev) => {
+      const next = nextMode(prev);
+      localStorage.setItem('theme', next);
+      return next;
+    });
+  };
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -60,16 +75,11 @@ function App() {
           <CustomSnackBarProvider>
             <UserTypeFilterProvider>
               <BrowserRouter>
-                <Navbar
-                  mode={mode}
-                  onChangeMode={() => {
-                    setMode((prev) => nextMode(prev));
-                    localStorage.setItem('theme', nextMode(mode));
-                  }}
-                />
-                <Suspense fallback={<Loading />}>
-                  <AppRoutes />
-                </Suspense>
+                <AppShell mode={mode} onChangeMode={handleCycleMode}>
+                  <Suspense fallback={<Loading />}>
+                    <AppRoutes />
+                  </Suspense>
+                </AppShell>
               </BrowserRouter>
             </UserTypeFilterProvider>
           </CustomSnackBarProvider>

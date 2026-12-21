@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import Grid from '@mui/material/Grid';
+import { Box } from '@mui/material';
 
 export default function ToolInputAndResult({
   input,
@@ -8,18 +8,25 @@ export default function ToolInputAndResult({
   input?: ReactNode;
   result?: ReactNode;
 }) {
-  if (input || result) {
-    return (
-      <Grid id="tool" container spacing={2}>
-        {input && (
-          <Grid item xs={12} md={result ? 6 : 12}>
-            {input}
-          </Grid>
-        )}
-        <Grid item xs={12} md={input ? 6 : 12}>
-          {result}
-        </Grid>
-      </Grid>
-    );
-  }
+  if (!input && !result) return null;
+
+  return (
+    <Box
+      id="tool"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          md:
+            input && result ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'
+        },
+        gap: 2.5,
+        alignItems: 'stretch',
+        width: '100%'
+      }}
+    >
+      {input && <Box sx={{ minWidth: 0 }}>{input}</Box>}
+      {result && <Box sx={{ minWidth: 0 }}>{result}</Box>}
+    </Box>
+  );
 }

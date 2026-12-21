@@ -1,8 +1,6 @@
 import { Box, Radio, Stack } from '@mui/material';
-import { Field, useFormikContext } from 'formik';
 import Typography from '@mui/material/Typography';
 import React from 'react';
-import { globalDescriptionFontSize } from '../../config/uiConfig';
 
 interface SimpleRadioProps {
   title: string;
@@ -18,18 +16,32 @@ const SimpleRadio: React.FC<SimpleRadioProps> = ({
   checked
 }) => {
   return (
-    <Box>
+    <Box mb={1.5}>
       <Stack
-        direction={'row'}
-        sx={{ mt: 2, mb: 1, cursor: 'pointer' }}
-        alignItems={'center'}
+        direction="row"
+        spacing={0.75}
+        sx={{ cursor: 'pointer', display: 'inline-flex' }}
+        alignItems="center"
         onClick={onClick}
       >
-        <Radio checked={checked} onClick={onClick} />
-        <Typography>{title}</Typography>
+        <Radio size="small" sx={{ p: 0.25 }} checked={checked} />
+        <Typography
+          component="span"
+          sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.primary' }}
+        >
+          {title}
+        </Typography>
       </Stack>
       {description && (
-        <Typography ml={2} fontSize={globalDescriptionFontSize}>
+        <Typography
+          sx={{
+            pl: '30px',
+            mt: 0.35,
+            fontSize: '0.75rem',
+            lineHeight: 1.45,
+            color: 'text.secondary'
+          }}
+        >
           {description}
         </Typography>
       )}

@@ -98,10 +98,13 @@ export default function ToolFileResult({
         sx={{
           width: '100%',
           height: globalInputHeight,
-          border: preview ? 0 : 1,
-          borderRadius: 2,
-          boxShadow: '5',
-          bgcolor: 'background.paper'
+          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
         }}
       >
         {loading ? (
@@ -114,61 +117,66 @@ export default function ToolFileResult({
               height: '100%'
             }}
           >
-            <CircularProgress />
-            <Typography variant="body2" sx={{ mt: 2 }}>
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
               {loadingText || t('toolFileResult.loading')}
             </Typography>
           </Box>
+        ) : preview ? (
+          <Box
+            width={'100%'}
+            height={'100%'}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundImage:
+                theme.palette.mode === 'dark' ? null : `url(${greyPattern})`
+            }}
+          >
+            {fileType === 'image' && (
+              <img
+                src={preview}
+                alt="Result"
+                style={{ maxWidth: '100%', maxHeight: globalInputHeight }}
+              />
+            )}
+            {fileType === 'video' && (
+              <video
+                src={preview}
+                controls
+                style={{ maxWidth: '100%', maxHeight: globalInputHeight }}
+              />
+            )}
+            {fileType === 'audio' && (
+              <audio
+                src={preview}
+                controls
+                style={{ width: '100%', maxWidth: '500px' }}
+              />
+            )}
+            {fileType === 'pdf' && (
+              <iframe
+                src={preview}
+                width="100%"
+                height="100%"
+                style={{ maxWidth: '500px' }}
+              />
+            )}
+            {fileType === 'unknown' && (
+              <Box sx={{ padding: 2, textAlign: 'center' }}>
+                File processed successfully. Click download to save the result.
+              </Box>
+            )}
+          </Box>
         ) : (
-          preview && (
-            <Box
-              width={'100%'}
-              height={'100%'}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundImage:
-                  theme.palette.mode === 'dark' ? null : `url(${greyPattern})`
-              }}
-            >
-              {fileType === 'image' && (
-                <img
-                  src={preview}
-                  alt="Result"
-                  style={{ maxWidth: '100%', maxHeight: globalInputHeight }}
-                />
-              )}
-              {fileType === 'video' && (
-                <video
-                  src={preview}
-                  controls
-                  style={{ maxWidth: '100%', maxHeight: globalInputHeight }}
-                />
-              )}
-              {fileType === 'audio' && (
-                <audio
-                  src={preview}
-                  controls
-                  style={{ width: '100%', maxWidth: '500px' }}
-                />
-              )}
-              {fileType === 'pdf' && (
-                <iframe
-                  src={preview}
-                  width="100%"
-                  height="100%"
-                  style={{ maxWidth: '500px' }}
-                />
-              )}
-              {fileType === 'unknown' && (
-                <Box sx={{ padding: 2, textAlign: 'center' }}>
-                  File processed successfully. Click download to save the
-                  result.
-                </Box>
-              )}
-            </Box>
-          )
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ px: 2, textAlign: 'center' }}
+          >
+            Result will appear here
+          </Typography>
         )}
       </Box>
       <ResultFooter

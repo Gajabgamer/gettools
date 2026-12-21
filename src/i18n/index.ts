@@ -1,7 +1,6 @@
 import i18n, { Namespace, ParseKeys } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import Backend from 'i18next-http-backend';
-import LanguageDetector from 'i18next-browser-languagedetector';
 
 export const validNamespaces = [
   'string',
@@ -26,32 +25,16 @@ export type FullI18nKey = {
 
 i18n
   .use(Backend)
-  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    supportedLngs: [
-      'en',
-      'de',
-      'es',
-      'fr',
-      'pt',
-      'ja',
-      'hi',
-      'nl',
-      'ru',
-      'uk',
-      'zh'
-    ],
+    lng: 'en',
+    supportedLngs: ['en'],
     fallbackLng: 'en',
     interpolation: {
-      escapeValue: false // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
+      escapeValue: false
     },
     backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json'
-    },
-    detection: {
-      lookupLocalStorage: 'lang',
-      caches: ['localStorage'] // cache the detected lang back to localStorage
+      loadPath: '/locales/en/{{ns}}.json'
     }
   });
 

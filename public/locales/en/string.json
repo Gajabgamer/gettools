@@ -6,27 +6,27 @@
     "inputTitle": "Input Data",
     "optionsTitle": "Base64 Options",
     "resultTitle": "Result",
-    "shortDescription": "Encode or decode data using Base64.",
-    "title": "Base64 Encoder/Decoder",
+    "shortDescription": "Encode or decode data using Base64",
+    "title": "BASE64 Encoder/Decoder",
     "toolInfo": {
       "description": "Base64 is an encoding scheme that represents data in an ASCII string format by translating it into a radix-64 representation. Although it can be used to encode strings, it is commonly used to encode binary data for transmission over media that are designed to deal with textual data.",
-      "title": "What is Base64?"
+      "title": "About BASE64"
     }
   },
   "censor": {
     "description": "utility for censoring words in text. Load your text in the input form on the left, specify all the bad words in the options, and you'll instantly get censored text in the output area.\", longDescription: 'With this online tool, you can censor certain words in any text. You can specify a list of unwanted words (such as swear words or secret words) and the program will replace them with alternative words and create a safe-to-read text. The words can be specified in a multi-line text field in the options by entering one word per line.', keywords: ['text', 'censor', 'words', 'characters'], component: lazy(() => import('./index')), i18n: { name: 'string:censor.title', description: 'string:censor.description",
-    "shortDescription": "Quickly mask bad words or replace them with alternative words.",
+    "shortDescription": "Mask bad words or replace them with alternative words",
     "title": "Text Censor"
   },
   "createPalindrome": {
-    "description": "World's simplest browser-based utility for creating palindromes from any text. Input text and instantly transform it into a palindrome that reads the same forward and backward. Perfect for word games, creating symmetrical text patterns, or exploring linguistic curiosities.",
+    "description": "Browser tool for creating palindromes from any text. Input text and instantly transform it into a palindrome that reads the same forward and backward. Perfect for word games, creating symmetrical text patterns, or exploring linguistic curiosities.",
     "shortDescription": "Create text that reads the same forward and backward",
-    "title": "Create palindrome"
+    "title": "Create Palindrome"
   },
   "emailExtractor": {
     "description": "Extract all email addresses from any text. Simply paste your text and instantly get a clean list of the email addresses found.",
     "options": {
-      "title": "Extraction options",
+      "title": "Extraction Options",
       "uniqueDesc": "Keep only unique email addresses in the results",
       "uniqueTitle": "Remove duplicates"
     },
@@ -34,9 +34,9 @@
     "title": "Email Extractor"
   },
   "extractSubstring": {
-    "description": "World's simplest browser-based utility for extracting substrings from text. Input your text and specify start and end positions to extract the desired portion. Perfect for data processing, text analysis, or extracting specific content from larger text blocks.",
+    "description": "Browser tool for extracting substrings from text. Input your text and specify start and end positions to extract the desired portion. Perfect for data processing, text analysis, or extracting specific content from larger text blocks.",
     "shortDescription": "Extract a portion of text between specified positions",
-    "title": "Extract substring"
+    "title": "Extract Substring"
   },
   "hiddenCharacterDetector": {
     "analysisOptions": "Analysis Options",
@@ -79,11 +79,11 @@
     "title": "Join Text",
     "toolInfo": {
       "description": "With this tool you can join parts of the text together. It takes a list of text values, separated by newlines, and merges them together. You can set the character that will be placed between the parts of the combined text. Also, you can ignore all empty lines and remove spaces and tabs at the end of all lines. Textabulous!",
-      "title": "What Is a Text Joiner?"
+      "title": "About a Text Joiner"
     }
   },
   "palindrome": {
-    "description": "World's simplest browser-based utility for checking if text is a palindrome. Instantly verify if your text reads the same forward and backward. Perfect for word puzzles, linguistic analysis, or validating symmetrical text patterns. Supports various delimiters and multi-word palindrome detection.",
+    "description": "Browser tool for checking if text is a palindrome. Instantly verify if your text reads the same forward and backward. Perfect for word puzzles, linguistic analysis, or validating symmetrical text patterns. Supports various delimiters and multi-word palindrome detection.",
     "shortDescription": "Check if text reads the same forward and backward",
     "title": "Palindrome"
   },
@@ -123,14 +123,14 @@
     }
   },
   "randomizeCase": {
-    "description": "World's simplest browser-based utility for randomizing text case. Input your text and instantly transform it with random upper and lower case letters. Perfect for creating unique text effects, testing case sensitivity, or generating varied text patterns.",
+    "description": "Browser tool for randomizing text case. Input your text and instantly transform it with random upper and lower case letters. Perfect for creating unique text effects, testing case sensitivity, or generating varied text patterns.",
     "shortDescription": "Randomize the case of letters in text",
-    "title": "Randomize case"
+    "title": "Randomize Case"
   },
   "removeDuplicateLines": {
-    "description": "Load your text in the input form on the left and you'll instantly get text with no duplicate lines in the output area. Powerful, free, and fast. Load text lines – get unique text lines",
-    "shortDescription": "Quickly delete all repeated lines from text",
-    "title": "Remove duplicate lines"
+    "description": "Paste text to get text with no duplicate lines in the output area. Load text lines, get unique text lines",
+    "shortDescription": "Delete all repeated lines from text",
+    "title": "Remove Duplicate Lines"
   },
   "repeat": {
     "delimiterDescription": "Delimiter for output copies.",
@@ -146,11 +146,11 @@
     "title": "Repeat Text",
     "toolInfo": {
       "description": "This tool allows you to repeat a given text multiple times with an optional separator.",
-      "title": "Repeat text"
+      "title": "Repeat Text"
     }
   },
   "reverse": {
-    "description": "World's simplest browser-based utility for reversing text. Input any text and get it instantly reversed, character by character. Perfect for creating mirror text, analyzing palindromes, or playing with text patterns. Preserves spaces and special characters while reversing.",
+    "description": "Browser tool for reversing text. Input any text and get it instantly reversed, character by character. Perfect for creating mirror text, analyzing palindromes, or playing with text patterns. Preserves spaces and special characters while reversing.",
     "inputTitle": "Text to reverse",
     "processMultiLine": "Process multi-line text",
     "processMultiLineDescription": "Each line will be reversed independently",
@@ -167,11 +167,11 @@
     "description": "Encode or decode text using ROT13 cipher.",
     "inputTitle": "Input Text",
     "resultTitle": "ROT13 Result",
-    "shortDescription": "Encode or decode text using ROT13 cipher.",
+    "shortDescription": "Encode or decode text using ROT13 cipher",
     "title": "ROT13 Encoder/Decoder",
     "toolInfo": {
       "description": "ROT13 (rotate by 13 places) is a simple letter substitution cipher that replaces a letter with the 13th letter after it in the alphabet. ROT13 is a special case of the Caesar cipher which was developed in ancient Rome. Because there are 26 letters in the English alphabet, ROT13 is its own inverse; that is, to undo ROT13, the same algorithm is applied, so the same action can be used for encoding and decoding.",
-      "title": "What Is ROT13?"
+      "title": "About ROT13"
     }
   },
   "rotate": {
@@ -182,7 +182,7 @@
     "rotateLeft": "Rotate Left",
     "rotateRight": "Rotate Right",
     "rotationOptions": "Rotation Options",
-    "shortDescription": "Shift characters in text by position.",
+    "shortDescription": "Shift characters in text by position",
     "stepDescription": "Number of positions to rotate",
     "title": "Rotate Text",
     "toolInfo": {
@@ -193,14 +193,14 @@
   "slugGenerator": {
     "description": "Convert any text into a URL-friendly slug.",
     "inputTitle": "Input Text",
-    "longDescription": "Convert any text into clean, SEO-friendly slugs for use in URLs. The tool handles spaces, special characters, accented letters, and multiple lines at once — making it easy to batch-process blog post titles, product names, or page headings into consistent, readable URL segments.",
+    "longDescription": "Convert any text into clean, SEO-friendly slugs for use in URLs. The tool handles spaces, special characters, accented letters, and multiple lines at once, making it easy to batch-process blog post titles, product names, or page headings into consistent, readable URL segments.",
     "options": {
       "caseDescription": "Preserve the original casing of the input instead of converting to lowercase",
       "caseLabel": "Case Sensitive",
       "title": "Slug Options"
     },
     "resultTitle": "URL Slugs",
-    "shortDescription": "Generate URL-friendly slugs from text.",
+    "shortDescription": "Generate URL-friendly slugs from text",
     "title": "Slug Generator"
   },
   "split": {
@@ -208,7 +208,7 @@
     "charBeforeChunkDescription": "Character before each chunk",
     "chunksDescription": "Number of chunks of equal length in the output.",
     "chunksTitle": "Use a Number of Chunks",
-    "description": "World's simplest browser-based utility for splitting text. Input your text and specify a separator to split it into multiple parts. Perfect for data processing, text manipulation, or extracting specific content from larger text blocks.",
+    "description": "Browser tool for splitting text. Input your text and specify a separator to split it into multiple parts. Perfect for data processing, text manipulation, or extracting specific content from larger text blocks.",
     "lengthDescription": "Number of characters that will be put in each output chunk.",
     "lengthTitle": "Use Length for Splitting",
     "outputSeparatorDescription": "Character that will be put between the split chunks. (It's newline \"\\n\" by default.)",
@@ -238,7 +238,7 @@
     "title": "Text Statistics",
     "toolInfo": {
       "description": "This tool allows you to analyze text and generate comprehensive statistics including character count, word count, line count, and frequency analysis of characters and words.",
-      "title": "What is a {{title}}?"
+      "title": "About a {{title}}"
     },
     "wordDelimitersDescription": "Enter custom Regex to count Words or leave it blank for default.",
     "wordDelimitersPlaceholder": "eg. \\s.,;:!?\"«»()…",
@@ -284,7 +284,7 @@
     "resultTitle": "Text with replacements",
     "searchPatternDescription": "Enter the text pattern that you want to replace.",
     "searchText": "Search text",
-    "shortDescription": "Quickly replace text in your content",
+    "shortDescription": "Replace text in your content",
     "title": "Text Replacer",
     "toolInfo": {
       "description": "Easily replace specific text in your content with this simple, browser-based tool. Just input your text, set the text you want to replace and the replacement value, and instantly get the updated version.",
@@ -297,9 +297,9 @@
     "dotSymbolDescription": "Symbol that will correspond to the dot in Morse code.",
     "longSignal": "Long Signal",
     "resultTitle": "Morse code",
-    "shortDescription": "Quickly encode text to morse",
+    "shortDescription": "Encode text to morse",
     "shortSignal": "Short Signal",
-    "title": "String To morse"
+    "title": "Text to Morse"
   },
   "truncate": {
     "addTruncationIndicator": "Add Truncation Indicator",
@@ -322,7 +322,7 @@
     "title": "Truncate Text",
     "toolInfo": {
       "description": "Load your text in the input form on the left and you will automatically get truncated text on the right.",
-      "title": "Truncate text"
+      "title": "Truncate Text"
     },
     "truncationSide": "Truncation Side"
   },
@@ -334,7 +334,7 @@
     "inputTitle": "Input",
     "optionsTitle": "Mode",
     "resultTitle": "Processed Output",
-    "shortDescription": "Encode or decode text using Unicode escape sequences.",
+    "shortDescription": "Encode or decode text using Unicode escape sequences",
     "title": "Unicode Encoder / Decoder",
     "toolInfo": {
       "description": "This tool lets you convert plain text into Unicode escape sequences (e.g., \\uXXXX) and decode Unicode escape sequences back into standard text. You can also choose whether the hexadecimal output is formatted in uppercase or lowercase when encoding.",
@@ -355,8 +355,8 @@
     "toolInfo": {
       "description": "Load your string and it will automatically get URL-unescaped.",
       "longDescription": "This tool URL-decodes a previously URL-encoded string. URL-decoding is the inverse operation of URL-encoding. All percent-encoded characters get decoded to characters that you can understand. Some of the most well known percent-encoded values are %20 for a space, %3a for a colon, %2f for a slash, and %3f for a question mark. The two digits following the percent sign are character's char code values in hex.",
-      "shortDescription": "Quickly URL-unescape a string.",
-      "title": "String URL decoder"
+      "shortDescription": "URL-unescape a string",
+      "title": "String URL Decoder"
     }
   },
   "urlEditor": {
@@ -383,7 +383,7 @@
     "toolInfo": {
       "description": "Paste a URL and click \"Parse URL\" to inspect and edit its components.",
       "longDescription": "This tool parses a URL into its components and lets you edit the protocol, host, path, fragment, and query parameters visually. After changing the input URL, click \"Parse URL\" again to refresh the parsed details. You can add, remove, or modify any part and copy the generated URL. No server requests.",
-      "shortDescription": "Inspect and edit URL components and query parameters.",
+      "shortDescription": "Inspect and edit URL components and query parameters",
       "title": "URL Editor"
     },
     "urlDetails": "URL Details",
@@ -400,8 +400,8 @@
     "toolInfo": {
       "description": "Load your string and it will automatically get URL-escaped.",
       "longDescription": "This tool URL-encodes a string. Special URL characters get converted to percent-sign encoding. This encoding is called percent-encoding because each character's numeric value gets converted to a percent sign followed by a two-digit hexadecimal value. The hex values are determined based on the character's codepoint value. For example, a space gets escaped to %20, a colon to %3a, a slash to %2f. Characters that are not special stay unchanged. In case you also need to convert non-special characters to percent-encoding, then we've also added an extra option that lets you do that. Select the encode-non-special-chars option to enable this behavior.",
-      "shortDescription": "Quickly URL-escape a string.",
-      "title": "String URL encoder"
+      "shortDescription": "URL-escape a string",
+      "title": "String URL Encoder"
     }
   },
   "bcrypt": {
@@ -416,7 +416,7 @@
       "saltDesc": "Set the number of salt rounds used for hashing."
     },
     "toolInfo": {
-      "title": "What is Bcrypt?",
+      "title": "About Bcrypt",
       "longDescription": "Bcrypt is a password hashing algorithm designed to securely hash passwords and other sensitive strings. The number of salt rounds controls the computational cost of the hashing process."
     }
   }

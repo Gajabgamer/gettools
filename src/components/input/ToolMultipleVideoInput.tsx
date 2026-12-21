@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import InputHeader from '../InputHeader';
 import InputFooter from './InputFooter';
@@ -29,6 +29,7 @@ export default function ToolMultipleVideoInput({
   type
 }: MultiVideoInputComponentProps) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { isDragging, dropHandlers, addFiles } = useFileDrop({
@@ -113,14 +114,16 @@ export default function ToolMultipleVideoInput({
         sx={{
           width: '100%',
           height: '300px',
-          border: value?.length ? 0 : 1,
-          borderRadius: 2,
-          boxShadow: '5',
-          bgcolor: 'background.paper',
+          borderRadius: '12px',
+          bgcolor: isDragging ? 'primary.light' : 'background.paper',
+          border: value?.length
+            ? `1px solid ${theme.palette.divider}`
+            : `1.5px dashed ${isDragging ? 'primary.main' : 'divider'}`,
           position: 'relative',
-          borderColor: isDragging ? 'primary.main' : undefined,
-          borderWidth: isDragging ? 2 : undefined,
-          borderStyle: isDragging ? 'dashed' : undefined
+          overflow: 'hidden',
+          transition:
+            'border-color 150ms ease-out, background-color 150ms ease-out',
+          '&:hover': value?.length ? {} : { borderColor: 'primary.main' }
         }}
         {...dropHandlers}
       >

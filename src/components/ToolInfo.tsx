@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 interface ExampleProps {
   title: string;
@@ -7,13 +7,22 @@ interface ExampleProps {
 
 export default function ToolInfo({ title, description }: ExampleProps) {
   return (
-    <Stack direction={'row'} alignItems={'center'} spacing={2} mt={4}>
-      <Box>
-        <Typography mb={2} fontSize={30} color={'primary'}>
-          {title}
-        </Typography>
-        <Typography fontSize={20}>{description}</Typography>
-      </Box>
-    </Stack>
+    <Box
+      mt={4}
+      p={2.5}
+      sx={{
+        borderRadius: 2.5,
+        bgcolor: 'background.paper',
+        border: 1,
+        borderColor: 'divider'
+      }}
+    >
+      <Typography mb={1} fontSize={18} fontWeight={600} color="text.primary">
+        {title}
+      </Typography>
+      <Typography fontSize={14} color="text.secondary" lineHeight={1.65}>
+        {description}
+      </Typography>
+    </Box>
   );
 }

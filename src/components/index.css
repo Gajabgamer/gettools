@@ -1,11 +1,208 @@
+:root {
+  color-scheme: light dark;
+  --gt-accent-light: #4d61da;
+  --gt-accent-dark: #8596f5;
+  --gt-accent: light-dark(var(--gt-accent-light), var(--gt-accent-dark));
+  --gt-scroll-thumb: light-dark(#9aa3b5, #475066);
+  --gt-scroll-track: transparent;
+  --gt-target-size: 24px;
+  accent-color: var(--gt-accent);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --gt-target-size: 44px;
+  }
+}
+
+html {
+  scroll-padding-top: calc(68px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
 a {
-  color: #1c76ce;
+  color: inherit;
 }
 
-a:hover {
-  color: #030362;
+:where(a, code) {
+  overflow-wrap: anywhere;
 }
 
-* {
-  font-family: Quicksand,sans-serif!important;
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+}
+
+img,
+video {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* Clear, accessible keyboard-only focus rings (WCAG 1.4.11) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean thin scrollbars without native arrow buttons */
+@supports not selector(::-webkit-scrollbar) {
+  :root,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--gt-scroll-thumb) var(--gt-scroll-track);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--gt-scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gt-scroll-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: light-dark(#7c8699, #5c6782);
+}
+
+/* Override Filerobot Image Editor's scrollbar-color (which disables ::-webkit-scrollbar in Chromium) */
+.FIE_root,
+.FIE_root *,
+#SfxPopper,
+#SfxPopper * {
+  scrollbar-color: auto !important;
+  scrollbar-width: auto !important;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .FIE_root,
+  .FIE_root *,
+  #SfxPopper,
+  #SfxPopper * {
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--gt-scroll-thumb) transparent !important;
+  }
+}
+
+.FIE_root *::-webkit-scrollbar,
+#SfxPopper *::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.FIE_root *::-webkit-scrollbar-button,
+#SfxPopper *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.FIE_root *::-webkit-scrollbar-track,
+#SfxPopper *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.FIE_root *::-webkit-scrollbar-thumb,
+#SfxPopper *::-webkit-scrollbar-thumb {
+  background: light-dark(rgba(77, 97, 218, 0.24), rgba(133, 150, 245, 0.3));
+  border-radius: 999px;
+}
+
+.FIE_root *::-webkit-scrollbar-thumb:hover,
+#SfxPopper *::-webkit-scrollbar-thumb:hover {
+  background: light-dark(rgba(77, 97, 218, 0.44), rgba(133, 150, 245, 0.5));
+}
+
+/* Keep Iconify glyphs cleanly aligned */
+.iconify {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Stretched-link card pattern (semantic <article> + native title <Link>) */
+.gt-card {
+  position: relative;
+}
+
+.gt-card a.gt-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gt-card a.gt-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.gt-card a.gt-card-link:focus-visible {
+  outline: none;
+}
+
+.gt-card:has(a.gt-card-link:focus-visible) {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: 2px;
+}
+
+.gt-card:has(a.gt-card-link) button,
+.gt-card:has(a.gt-card-link) a:not(.gt-card-link) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Touch-safe target sizes for compact icon buttons */
+.gt-icon-btn {
+  min-inline-size: var(--gt-target-size);
+  min-block-size: var(--gt-target-size);
 }

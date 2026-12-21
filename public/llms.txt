@@ -1,0 +1,54 @@
+# GetTools
+
+> Free, privacy-first browser utilities for images, PDFs, video, audio, text, JSON, CSV, XML, lists, numbers, and dates. All processing happens locally in the browser with no server uploads or account sign-up required.
+
+## Site
+- URL: https://gettools.tech/
+- Guides Index: https://gettools.tech/guides
+- Blog Index: https://gettools.tech/blog
+- About: https://gettools.tech/about
+- Privacy Policy: https://gettools.tech/privacy
+- Terms of Service: https://gettools.tech/terms
+- Contact: https://gettools.tech/contact
+- Sitemap: https://gettools.tech/sitemap.xml
+- License: MIT open-source utility engine (powered by OmniTools)
+
+## Blog Posts
+- [How to Format and Inspect Sensitive JSON Without Uploading It](https://gettools.tech/blog/format-sensitive-json-privately-in-browser)
+
+## Use-Case Guides (19)
+- [Compress Image to 50KB Online](https://gettools.tech/use-cases/compress-image-to-50kb)
+- [Resize Passport & ID Photo Online](https://gettools.tech/use-cases/resize-passport-photo-online)
+- [Remove Image Background for Profile Photos](https://gettools.tech/use-cases/remove-image-background-for-profile)
+- [Convert JPG to PNG Online](https://gettools.tech/use-cases/convert-jpg-to-png-transparent)
+- [Compress PNG Without Losing Quality](https://gettools.tech/use-cases/compress-png-without-losing-quality)
+- [Add Watermark to Photos Online](https://gettools.tech/use-cases/add-watermark-to-photos)
+- [Create QR Code for Wi-Fi, URL, or Text](https://gettools.tech/use-cases/create-qr-code-for-wifi-or-url)
+- [Merge PDF Files Privately in Your Browser](https://gettools.tech/use-cases/merge-pdf-files-privately)
+- [Split PDF & Extract Specific Pages](https://gettools.tech/use-cases/split-pdf-extract-pages)
+- [Convert PDF Pages to PNG Images](https://gettools.tech/use-cases/convert-pdf-to-png-images)
+- [Password Protect a PDF Online](https://gettools.tech/use-cases/password-protect-pdf-online)
+- [Extract Text from Screenshot Online (OCR)](https://gettools.tech/use-cases/extract-text-from-screenshot)
+- [Trim Video Online Without Watermark](https://gettools.tech/use-cases/trim-video-without-watermark)
+- [Extract MP3 Audio from Video Online](https://gettools.tech/use-cases/extract-mp3-audio-from-video)
+- [Format, Prettify & Validate JSON Online](https://gettools.tech/use-cases/format-and-validate-json)
+- [Convert JSON to CSV for Excel & Sheets](https://gettools.tech/use-cases/convert-json-to-csv-for-excel)
+- [Remove Duplicate Lines from Text or Lists](https://gettools.tech/use-cases/remove-duplicate-lines-from-list)
+- [Compare Two Texts Side by Side (Diff)](https://gettools.tech/use-cases/compare-two-texts-side-by-side)
+- [Convert Unix Timestamp to Human Date](https://gettools.tech/use-cases/convert-unix-timestamp-to-date)
+
+## Tool Categories
+- [Image Tools](https://gettools.tech/categories/image-generic)
+- [PDF Tools](https://gettools.tech/categories/pdf)
+- [Text Tools](https://gettools.tech/categories/string)
+- [Video Tools](https://gettools.tech/categories/video)
+- [Audio Tools](https://gettools.tech/categories/audio)
+- [Time Tools](https://gettools.tech/categories/time)
+- [JSON Tools](https://gettools.tech/categories/json)
+- [CSV Tools](https://gettools.tech/categories/csv)
+- [List Tools](https://gettools.tech/categories/list)
+- [Number Tools](https://gettools.tech/categories/number)
+- [XML Tools](https://gettools.tech/categories/xml)
+- [PNG Tools](https://gettools.tech/categories/png)
+- [GIF Tools](https://gettools.tech/categories/gif)
+- [Converter Tools](https://gettools.tech/categories/converters)

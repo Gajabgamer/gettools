@@ -8,7 +8,7 @@
     "settingSpeed": "Setting Speed",
     "shortDescription": "Change the speed of audio files",
     "speedDescription": "Default multiplier: 2 means 2x faster",
-    "title": "Change audio speed"
+    "title": "Change Audio Speed"
   },
   "extractAudio": {
     "description": "Extract audio track from video files.",
@@ -17,11 +17,11 @@
     "outputFormat": "Output Format",
     "outputFormatDescription": "Select the format for the audio to be extracted as.",
     "resultTitle": "Extracted Audio",
-    "shortDescription": "Extract audio from video files (MP4, MOV, etc.) to AAC, MP3, or WAV.",
+    "shortDescription": "Extract audio from video files (MP4, MOV, etc.) to AAC, MP3, or WAV",
     "title": "Extract Audio from Video",
     "toolInfo": {
       "description": "This tool allows you to extract the audio track from video files. You can choose from different audio formats including AAC, MP3, and WAV.",
-      "title": "What is {{title}}?"
+      "title": "About {{title}}"
     }
   },
   "mergeAudio": {
@@ -30,10 +30,10 @@
     "longDescription": "This tool allows you to merge multiple audio files into a single file by concatenating them in the order you upload them. Perfect for combining podcast segments, music tracks, or any audio files that need to be joined together. Supports various audio formats including MP3, AAC, and WAV.",
     "outputFormat": "Output Format",
     "resultTitle": "Merged Audio",
-    "shortDescription": "Merge multiple audio files into one (MP3, AAC, WAV).",
+    "shortDescription": "Merge multiple audio files into one (MP3, AAC, WAV)",
     "title": "Merge Audio",
     "toolInfo": {
-      "title": "What is {{title}}?"
+      "title": "About {{title}}"
     }
   },
   "trim": {
@@ -44,14 +44,14 @@
     "longDescription": "This tool allows you to trim audio files by specifying start and end times with sub-second precision. You can extract specific segments from longer audio files, remove unwanted parts, or create shorter clips. Supports various audio formats including MP3, AAC, and WAV. Perfect for podcast editing, music production, or any audio editing needs.",
     "outputFormat": "Output Format",
     "resultTitle": "Trimmed Audio",
-    "shortDescription": "Trim audio files to extract specific time segments with sub-second precision (MP3, AAC, WAV).",
+    "shortDescription": "Trim audio files to extract specific time segments with sub-second precision (MP3, AAC, WAV)",
     "startTime": "Start Time",
     "startTimeDescription": "Start time in format HH:MM:SS.mmm (e.g., 00:00:30.820)",
     "timeSettings": "Time Settings",
     "title": "Trim Audio",
     "toolInfo": {
       "longDescription": "This tool allows you to trim audio files by specifying start and end times with sub-second precision. You can extract specific segments from longer audio files, remove unwanted parts, or create shorter clips. Supports various audio formats including MP3, AAC, and WAV. Perfect for podcast editing, music production, or any audio editing needs.",
-      "title": "What is {{title}}?"
+      "title": "About {{title}}"
     }
   },
   "loop": {
@@ -64,7 +64,7 @@
     "title": "Loop Audio",
     "toolInfo": {
       "description": "This tool allows you to create a looping audio file by repeating the original audio multiple times. You can specify how many times the audio should loop.",
-      "title": "What is {{title}}?"
+      "title": "About {{title}}"
     }
   }
 }

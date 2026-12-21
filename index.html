@@ -2,18 +2,84 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-title" content="OmniTools" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#F6F7FB" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101319" media="(prefers-color-scheme: dark)" />
+  <meta
+    name="description"
+    content="GetTools offers free browser tools for images, PDFs, video, audio, text, JSON, CSV, and everyday utilities. Files stay on your device."
+  />
+  <meta property="og:site_name" content="GetTools" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="GetTools | Free Browser Utilities" />
+  <meta
+    property="og:description"
+    content="Free browser tools for images, PDFs, video, audio, text, JSON, CSV, and more. Files stay on your device."
+  />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=4" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=4" />
+  <link rel="shortcut icon" href="/favicon.ico?v=4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+  <meta name="apple-mobile-web-app-title" content="GetTools" />
   <link rel="manifest" href="/site.webmanifest" />
-  <link href="/assets/fonts/quicksand/quick-sand.css" rel="stylesheet" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OmniTools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="google-adsense-account" content="ca-pub-8833004324469113" />
+  <script
+    async
+    src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8833004324469113"
+    crossorigin="anonymous"
+  ></script>
+  <title>GetTools | Free Browser Utilities</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://gettools.tech/#website",
+          "url": "https://gettools.tech/",
+          "name": "GetTools",
+          "description": "Free browser-based utilities for images, PDFs, video, audio, text, JSON, CSV, numbers, and dates. Files stay on your device.",
+          "inLanguage": "en",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://gettools.tech/?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://gettools.tech/#webapp",
+          "name": "GetTools",
+          "url": "https://gettools.tech/",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any",
+          "browserRequirements": "Requires a modern browser with JavaScript enabled.",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "description": "Collection of 134 free, client-side online utilities for editing images, PDFs, video, audio, text, and structured data without uploading files to a server."
+        }
+      ]
+    }
+  </script>
 </head>
 <body>
-<div id="root"></div>
-<script type="module" src="/src/index.tsx"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/index.tsx"></script>
 </body>
 </html>

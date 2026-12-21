@@ -8,24 +8,40 @@ type OwnProps = {
   onOwnChange: (value: string) => void;
   placeholder?: string;
 };
+
 const TextFieldWithDesc = ({
   description,
   value,
   onOwnChange,
   placeholder,
+  sx,
   ...props
 }: TextFieldProps & OwnProps) => {
   return (
-    <Box mb={3}>
+    <Box mb={1.75} sx={{ maxWidth: 320 }}>
       <TextField
+        fullWidth
+        size="small"
         placeholder={placeholder}
-        sx={{ backgroundColor: 'background.paper' }}
         value={value}
         onChange={(event) => onOwnChange(event.target.value)}
+        sx={[
+          {
+            '& .MuiInputBase-input': { fontSize: '0.875rem' }
+          },
+          ...(Array.isArray(sx) ? sx : sx ? [sx] : [])
+        ]}
         {...props}
       />
       {description && (
-        <Typography fontSize={12} mt={1}>
+        <Typography
+          sx={{
+            mt: 0.6,
+            fontSize: '0.75rem',
+            lineHeight: 1.45,
+            color: 'text.secondary'
+          }}
+        >
           {description}
         </Typography>
       )}

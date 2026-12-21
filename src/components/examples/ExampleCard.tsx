@@ -3,7 +3,6 @@ import {
   Card,
   CardContent,
   Stack,
-  TextField,
   Typography,
   useTheme
 } from '@mui/material';
@@ -33,94 +32,86 @@ export default function ExampleCard<T>({
   const theme = useTheme();
   return (
     <Card
-      raised
-      onClick={() => {
-        changeInputResult(sampleText, sampleOptions);
-      }}
+      onClick={() => changeInputResult(sampleText, sampleOptions)}
       sx={{
-        bgcolor: 'background.lightSecondary',
+        bgcolor: 'background.paper',
         height: '100%',
-        overflow: 'hidden',
-        borderRadius: 2,
-        transition: 'background-color 0.3s ease',
+        borderRadius: '12px',
+        border: `1px solid ${theme.palette.divider}`,
         cursor: 'pointer',
+        transition:
+          'border-color 150ms ease-out, background-color 150ms ease-out',
         '&:hover': {
-          boxShadow: `12px 9px 11px 2px ${
-            theme.palette.mode === 'dark' ? theme.palette.grey[900] : '#b8b9be'
-          }, -6px -6px 12px ${theme.palette.mode === 'dark' ? 'black' : '#fff'}`
+          borderColor: 'primary.main',
+          bgcolor: 'background.lightSecondary'
         }
       }}
     >
-      <CardContent>
-        <Box display="flex" justifyContent="space-between" borderRadius="5px">
-          <Typography variant="h5" component="h2">
-            {title}
-          </Typography>
-        </Box>
-        <Stack direction={'column'} alignItems={'center'} spacing={2}>
-          <Typography variant="body2" color="text.secondary">
-            {description}
-          </Typography>
+      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+        <Typography
+          component="h3"
+          sx={{
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            color: 'text.primary',
+            mb: 0.5
+          }}
+        >
+          {title}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ fontSize: '0.78rem', mb: 1.5 }}
+        >
+          {description}
+        </Typography>
 
+        <Stack spacing={1} alignItems="stretch">
           {sampleText && (
             <Box
+              component="pre"
               sx={{
-                display: 'flex',
-                zIndex: '2',
-                width: '100%',
-                height: '100%',
-                bgcolor: 'transparent',
-                padding: '5px 10px',
-                borderRadius: '5px',
-                boxShadow:
-                  'inset 2px 2px 5px #b8b9be, inset -3px -3px 7px #fff;'
+                m: 0,
+                p: 1.25,
+                borderRadius: '8px',
+                border: `1px solid ${theme.palette.divider}`,
+                bgcolor: 'background.default',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '0.75rem',
+                color: 'text.primary',
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                maxHeight: 110,
+                overflow: 'auto'
               }}
             >
-              <TextField
-                value={sampleText}
-                disabled
-                fullWidth
-                multiline
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    zIndex: '-1',
-                    '& fieldset': {
-                      border: 'none'
-                    }
-                  }
-                }}
-              />
+              {sampleText}
             </Box>
           )}
 
-          <ArrowDownwardIcon />
+          <Box display="flex" justifyContent="center">
+            <ArrowDownwardIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+          </Box>
+
           <Box
+            component="pre"
             sx={{
-              display: 'flex',
-              zIndex: '2',
-              width: '100%',
-              height: '100%',
-              bgcolor: 'transparent',
-              padding: '5px 10px',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              boxShadow: 'inset 2px 2px 5px #b8b9be, inset -3px -3px 7px #fff;'
+              m: 0,
+              p: 1.25,
+              borderRadius: '8px',
+              border: `1px solid ${theme.palette.divider}`,
+              bgcolor: 'background.default',
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: '0.75rem',
+              color: 'text.primary',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              maxHeight: 110,
+              overflow: 'auto'
             }}
           >
-            <TextField
-              value={sampleResult}
-              disabled
-              fullWidth
-              multiline
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  zIndex: '-1',
-                  '& fieldset': {
-                    border: 'none'
-                  }
-                }
-              }}
-            />
+            {sampleResult}
           </Box>
 
           <ExampleOptions options={sampleOptions} getGroups={getGroups} />

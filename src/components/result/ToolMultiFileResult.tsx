@@ -78,11 +78,11 @@ export default function ToolMultiFileResult({
           display: 'flex',
           flexDirection: 'column',
           gap: 2,
-          border: 1,
-          borderRadius: 2,
-          boxShadow: '5',
+          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: '12px',
           bgcolor: 'background.paper',
           alignItems: 'center',
+          justifyContent: value.length > 0 || loading ? 'flex-start' : 'center',
           p: 2
         }}
       >
@@ -93,16 +93,15 @@ export default function ToolMultiFileResult({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: globalInputHeight
+              height: '100%'
             }}
           >
-            <CircularProgress />
-            <Typography variant="body2" sx={{ mt: 2 }}>
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
               {loadingText || t('toolMultiFileResult.loading')}
             </Typography>
           </Box>
-        ) : (
-          value.length > 0 &&
+        ) : value.length > 0 ? (
           value.map((file, idx) => {
             const preview = URL.createObjectURL(file);
             const fileType = getFileType(file);
@@ -153,6 +152,14 @@ export default function ToolMultiFileResult({
               </Box>
             );
           })
+        ) : (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ px: 2, textAlign: 'center' }}
+          >
+            Processed files will appear here
+          </Typography>
         )}
       </Box>
       <ResultFooter

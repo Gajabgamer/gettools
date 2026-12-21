@@ -2,7 +2,7 @@ import { Divider } from '@mui/material';
 import React from 'react';
 
 type SeparatorProps = {
-  backgroundColor: string;
+  backgroundColor?: string;
   margin: string;
 };
 
@@ -11,10 +11,8 @@ export default function Separator({ backgroundColor, margin }: SeparatorProps) {
     <Divider
       orientation="horizontal"
       variant="fullWidth"
-      className="my-4"
       sx={{
-        backgroundColor: backgroundColor,
-        height: '2px',
+        borderColor: backgroundColor ?? 'divider',
         marginTop: margin,
         marginBottom: margin
       }}

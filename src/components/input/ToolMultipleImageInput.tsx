@@ -121,14 +121,18 @@ export default function ToolMultiImageInput({
         sx={{
           width: '100%',
           height: '300px',
-          border: value?.length ? 0 : 1,
-          borderRadius: 2,
-          boxShadow: '5',
-          bgcolor: 'background.paper',
+          borderRadius: '12px',
+          bgcolor: isDragging ? 'primary.light' : 'background.paper',
+          border: value?.length
+            ? `1px solid ${theme.palette.divider}`
+            : `1.5px dashed ${
+                isDragging ? theme.palette.primary.main : theme.palette.divider
+              }`,
           position: 'relative',
-          borderColor: isDragging ? theme.palette.primary.main : undefined,
-          borderWidth: isDragging ? 2 : 1,
-          borderStyle: isDragging ? 'dashed' : 'solid'
+          overflow: 'hidden',
+          transition:
+            'border-color 150ms ease-out, background-color 150ms ease-out',
+          '&:hover': value?.length ? {} : { borderColor: 'primary.main' }
         }}
         {...dropHandlers}
       >

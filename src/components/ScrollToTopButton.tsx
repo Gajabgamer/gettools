@@ -1,47 +1,42 @@
 import { useState, useEffect } from 'react';
-import Button from '@mui/material/Button';
+import { IconButton, useTheme } from '@mui/material';
 import { Icon } from '@iconify/react';
 
 export default function ScrollToTopButton() {
+  const theme = useTheme();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const toggleVisibility = () => {
-      setVisible(window.scrollY > 100);
+      setVisible(window.scrollY > 240);
     };
-
     window.addEventListener('scroll', toggleVisibility);
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   if (!visible) return null;
 
   return (
-    <Button
-      onClick={scrollToTop}
-      variant="contained"
-      color="primary"
+    <IconButton
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Scroll to top"
       sx={{
         position: 'fixed',
-        bottom: 20,
+        bottom: 64,
         right: 20,
-        zIndex: 9999,
-        minWidth: '40px',
-        width: '40px',
-        height: '40px',
-        borderRadius: '50%',
-        padding: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
+        zIndex: 1200,
+        width: 40,
+        height: 40,
+        bgcolor: 'background.paper',
+        color: 'primary.main',
+        border: `1px solid ${theme.palette.divider}`,
+        '&:hover': {
+          bgcolor: 'primary.light',
+          borderColor: 'primary.main'
+        }
       }}
-      aria-label="Scroll to top"
     >
-      <Icon icon="mdi:arrow-up" fontSize={24} style={{ color: 'white' }} />
-    </Button>
+      <Icon icon="mdi:arrow-up" fontSize={20} />
+    </IconButton>
   );
 }

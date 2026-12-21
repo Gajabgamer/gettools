@@ -6,7 +6,7 @@
     "outputFormat": "output Format",
     "outputFormatDescription": "Select the desired output audio format",
     "outputTitle": "Converted Audio",
-    "shortDescription": "Convert audio files to various formats.",
+    "shortDescription": "Convert audio files to various formats",
     "title": "Audio Converter"
   },
   "convertToJPG": {
@@ -34,8 +34,8 @@
       "title": "Conversion Settings"
     },
     "resultTitle": "WEBP Images",
-    "shortDescription": "Convert Images to WebP Format with quality control.",
-    "title": "Convert Images to WebP"
+    "shortDescription": "Convert Images to WebP Format with quality control",
+    "title": "Convert Images to WEBP"
   },
   "videoToGif": {
     "description": "Convert video files to animated GIF format. Extract specific time ranges and create shareable animated images.",

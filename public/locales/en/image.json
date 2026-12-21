@@ -5,24 +5,24 @@
       "colorOption": "Replace a specific color",
       "selectorDescription": "Replace this color (from color)",
       "similarityDescription": "Match this % of similar colors of the from color. For example, 10% white will match white and a little bit of gray.",
-      "title": "From color",
+      "title": "From Color",
       "transparentOption": "Replace transparent pixels"
     },
     "inputTitle": "Input image",
     "resultTitle": "Result image",
-    "shortDescription": "Quickly swap colors in a image",
-    "title": "Change colors in image",
+    "shortDescription": "Swap colors in an image",
+    "title": "Change Colors in Image",
     "toColor": {
       "colorOption": "Replace with a specific color",
       "selectorDescription": "With this color (to color)",
-      "title": "To color",
+      "title": "To Color",
       "transparentOption": "Replace with transparent"
     }
   },
   "changeOpacity": {
     "description": "Easily adjust the transparency of your images. Simply upload your image, use the slider to set the desired opacity level between 0 (fully transparent) and 1 (fully opaque), and download the modified image.",
     "shortDescription": "Adjust transparency of images",
-    "title": "Change image Opacity",
+    "title": "Change Image Opacity",
     "inputTitle": "Input image",
     "resultTitle": "Processed Image",
     "options": {
@@ -61,9 +61,9 @@
     "inputTitle": "Images Input",
     "maxFileSizeDescription": "Maximum output file size per image in megabytes",
     "originalSize": "Total original size",
-    "qualityDescription": "Image quality percentage — lower value means smaller file size",
+    "qualityDescription": "Image quality percentage, lower value means smaller file size",
     "resultTitle": "Compressed images",
-    "shortDescription": "Compress one or multiple images at once.",
+    "shortDescription": "Compress one or multiple images at once",
     "someFailedToCompress": "Some images could not be compressed and were skipped.",
     "title": "Compress Images"
   },
@@ -85,29 +85,29 @@
     "maxOutputSizeDescription": "Maximum output size in kilobytes. The palette is shrunk until the PNG fits. Use 0 for no limit",
     "noStatsYet": "Upload PNGs to see how much was saved",
     "originalSize": "Original size",
-    "qualityDescription": "Quality percentage (1-100) — lower values keep fewer colors and give a smaller file",
+    "qualityDescription": "Quality percentage (1-100), lower values keep fewer colors and give a smaller file",
     "resultTitle": "Compressed PNGs",
-    "shortDescription": "Quickly compress a PNG",
+    "shortDescription": "Compress a PNG",
     "someFailed": "These files could not be compressed: {{files}}",
     "targetNotReached": "The maximum output size could not be reached, even with the smallest palette. The picture was compressed as much as possible.",
     "targetNotReachedFiles": "The maximum output size could not be reached for: {{files}}. They were compressed as much as possible.",
-    "title": "Compress png"
+    "title": "Compress PNG"
   },
   "convertJgpToPng": {
     "description": "Quickly convert your JPG images to PNG. Just import your PNG image in the editor on the left",
-    "shortDescription": "Quickly convert your JPG images to PNG",
+    "shortDescription": "Convert your JPG images to PNG",
     "title": "Convert JPG to PNG"
   },
   "createTransparent": {
     "description": "Create a transparent version of an image by removing the chosen background color.",
-    "shortDescription": "Quickly make an image transparent",
-    "title": "Create transparent PNG"
+    "shortDescription": "Make an image transparent",
+    "title": "Create Transparent PNG"
   },
   "crop": {
     "description": "Crop images to remove unwanted areas.",
     "inputTitle": "Input image",
     "resultTitle": "Cropped image",
-    "shortDescription": "Crop images quickly.",
+    "shortDescription": "Crop images quickly",
     "title": "Crop Image"
   },
   "editor": {
@@ -117,7 +117,7 @@
   },
   "imageToText": {
     "description": "Extract text from images (JPG, PNG) using optical character recognition (OCR).",
-    "shortDescription": "Extract text from images using OCR.",
+    "shortDescription": "Extract text from images using OCR",
     "title": "Image to Text (OCR)",
     "inputTitle": "Input Image",
     "resultTitle": "Extracted Text",
@@ -272,10 +272,10 @@
       "website": "Website (optional)"
     },
     "result": {
-      "title": "Generated QR code"
+      "title": "Generated QR Code"
     },
     "resultOutput": "Generated QR code",
-    "shortDescription": "Create customized QR codes for various data formats.",
+    "shortDescription": "Create customized QR codes for various data formats",
     "title": "QR Code Generator"
   },
   "removeBackground": {
@@ -302,7 +302,7 @@
     "setHeightDescription": "Specify the height in pixels and calculate width based on aspect ratio.",
     "setWidth": "Set Width",
     "setWidthDescription": "Specify the width in pixels and calculate height based on aspect ratio.",
-    "shortDescription": "Resize one or multiple images at once.",
+    "shortDescription": "Resize one or multiple images at once",
     "title": "Resize Image",
     "toolInfo": {
       "description": "This tool allows you to resize one or multiple JPG, PNG, SVG, or GIF images at once. Upload a single image or a batch of images and resize them by specifying dimensions in pixels or by percentage, with options to maintain the original aspect ratio. When processing multiple images, results are bundled into a ZIP file for easy download.",
@@ -322,7 +322,7 @@
       "presetTitle": "Preset Angle"
     },
     "resultTitle": "Rotated images",
-    "shortDescription": "Rotate an image easily.",
+    "shortDescription": "Rotate an image easily",
     "title": "Rotate Image"
   },
   "split": {
@@ -335,7 +335,7 @@
         "label": "Padding"
       },
       "selectPageFormat": "Select page format",
-      "title": "Page parameters"
+      "title": "Page Parameters"
     },
     "resultTitle": "Split PDF",
     "scaleParameters": {
@@ -347,13 +347,13 @@
         "description": "Number of play squares across (horizontal or vertical) used for scaling",
         "label": "Squares quantity"
       },
-      "title": "Scale parameters",
+      "title": "Scale Parameters",
       "unitsPerOneSquare": {
         "description": "Physical size of one square in the selected units",
         "label": "Units per square"
       }
     },
-    "shortDescription": "Split a large image into multiple pages (PDF).",
+    "shortDescription": "Split a large image into multiple pages (PDF)",
     "title": "Split Image into Pages",
     "units": {
       "options": {
@@ -394,7 +394,7 @@
     "title": "Watermark Images",
     "toolInfo": {
       "longDescription": "An image watermark tool lets you add customizable text watermarks to one or more images. You can automatically use each image's filename as the watermark or apply the same custom text to every image. Watermarks help protect your work, identify ownership, promote your brand, and organize image collections. Customize the font size, opacity, color, and position while preserving the original image quality.",
-      "title": "What is Watermark Images ?"
+      "title": "About Watermark Images"
     }
   }
 }

@@ -19,19 +19,45 @@ const CheckboxWithDesc = ({
   };
 
   return (
-    <Box mb={3}>
+    <Box mb={1.75}>
       <FormControlLabel
+        sx={{
+          alignItems: 'center',
+          m: 0,
+          gap: 0.75
+        }}
         control={
           <Checkbox
+            size="small"
+            sx={{ p: 0.25 }}
             checked={checked}
             onChange={handleChange}
             disabled={disabled}
           />
         }
-        label={title}
+        label={
+          <Typography
+            component="span"
+            sx={{
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              color: 'text.primary'
+            }}
+          >
+            {title}
+          </Typography>
+        }
       />
       {description && (
-        <Typography fontSize={12} mt={1}>
+        <Typography
+          sx={{
+            pl: '30px',
+            mt: 0.35,
+            fontSize: '0.75rem',
+            lineHeight: 1.45,
+            color: 'text.secondary'
+          }}
+        >
           {description}
         </Typography>
       )}

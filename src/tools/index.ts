@@ -55,85 +55,85 @@ const categoriesConfig: {
 }[] = [
   {
     type: 'string',
-    icon: 'solar:text-bold-duotone',
+    icon: 'lucide:type',
     value: 'translation:categories.string.description',
     title: 'translation:categories.string.title'
   },
   {
     type: 'png',
-    icon: 'ph:file-png-thin',
+    icon: 'lucide:file-image',
     value: 'translation:categories.png.description',
     title: 'translation:categories.png.title'
   },
   {
     type: 'number',
-    icon: 'lsicon:number-filled',
+    icon: 'lucide:hash',
     value: 'translation:categories.number.description',
     title: 'translation:categories.number.title'
   },
   {
     type: 'gif',
-    icon: 'material-symbols-light:gif-rounded',
+    icon: 'lucide:clapperboard',
     value: 'translation:categories.gif.description',
     title: 'translation:categories.gif.title'
   },
   {
     type: 'list',
-    icon: 'solar:list-bold-duotone',
+    icon: 'lucide:list',
     value: 'translation:categories.list.description',
     title: 'translation:categories.list.title'
   },
   {
     type: 'json',
-    icon: 'lets-icons:json-light',
+    icon: 'lucide:braces',
     value: 'translation:categories.json.description',
     title: 'translation:categories.json.title'
   },
   {
     type: 'csv',
-    icon: 'material-symbols-light:csv-outline',
+    icon: 'lucide:table',
     value: 'translation:categories.csv.description',
     title: 'translation:categories.csv.title'
   },
   {
     type: 'video',
-    icon: 'lets-icons:video-light',
+    icon: 'lucide:video',
     value: 'translation:categories.video.description',
     title: 'translation:categories.video.title'
   },
   {
     type: 'pdf',
-    icon: 'tabler:pdf',
+    icon: 'lucide:file-text',
     value: 'translation:categories.pdf.description',
     title: 'translation:categories.pdf.title'
   },
   {
     type: 'time',
-    icon: 'fluent-mdl2:date-time',
+    icon: 'lucide:clock',
     value: 'translation:categories.time.description',
     title: 'translation:categories.time.title'
   },
   {
     type: 'image-generic',
-    icon: 'material-symbols-light:image-outline-rounded',
+    icon: 'lucide:image',
     value: 'translation:categories.image-generic.description',
     title: 'translation:categories.image-generic.title'
   },
   {
     type: 'audio',
-    icon: 'ic:twotone-audiotrack',
+    icon: 'lucide:music',
     value: 'translation:categories.audio.description',
     title: 'translation:categories.audio.title'
   },
   {
     type: 'xml',
-    icon: 'mdi-light:xml',
+    icon: 'lucide:code-2',
     value: 'translation:categories.xml.description',
     title: 'translation:categories.xml.title'
   },
   {
     type: 'converters',
-    icon: 'streamline-plump:convert-pdf-1',
+    icon: 'lucide:arrow-left-right',
     value: 'translation:categories.converters.description',
     title: 'translation:categories.converters.title'
   }

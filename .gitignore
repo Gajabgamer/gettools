@@ -46,3 +46,7 @@ dist.zip
 error.txt
 
 .idea/
+
+# local blog & X drafts (review before publishing)
+/drafts/
+src/content/blog/drafts/

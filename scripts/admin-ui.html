@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GetTools Admin Studio (Local Only)</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #5b6478;
+      --border: #e2e6f0;
+      --accent: #4d61da;
+      --accent-soft: rgba(77, 97, 218, 0.1);
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1rem; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center; font-size: 0.9rem; font-weight: 800;
+    }
+    .badge {
+      font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav.tabs button {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    }
+    nav.tabs button.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(77,97,218,0.2); }
+    main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    h2 { margin: 0 0 6px; font-size: 1.05rem; }
+    p.sub { margin: 0 0 14px; color: var(--muted); font-size: 0.85rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin: 12px 0 4px; color: var(--text); }
+    input, textarea, select {
+      width: 100%; border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; font: inherit; font-size: 0.88rem; background: #fff; color: var(--text);
+    }
+    input:focus, textarea:focus, select:focus { outline: 2px solid rgba(77,97,218,0.25); border-color: var(--accent); }
+    textarea { min-height: 96px; resize: vertical; }
+    textarea.mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.82rem; min-height: 310px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 140px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--border); background: #fafbfe; color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { opacity: 0.92; color: #fff; }
+    .btn.done { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+    .btn.danger { color: var(--danger); border-color: #fecaca; }
+    .btn:disabled { opacity: 0.72; cursor: not-allowed; }
+    .news-item, .post-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      margin-bottom: 10px; background: #fafbfe;
+    }
+    .news-item.used { background: #f3f7f4; border-color: #d1e7d5; }
+    .news-item strong, .post-item strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+    .meta { font-size: 0.75rem; color: var(--muted); }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .banner {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.84rem;
+      margin-bottom: 14px; border: 1px solid #bbf7d0; background: var(--ok-bg); color: var(--ok);
+    }
+    .banner.warn { border-color: #fde68a; background: var(--warn-bg); color: var(--warn); }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 0.85rem; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+      display: none;
+    }
+    .toast.error { background: #991b1b; }
+    .toast.show { display: block; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .char-count { font-size: 0.75rem; font-family: "JetBrains Mono", monospace; color: var(--muted); float: right; }
+    .char-count.over { color: var(--danger); font-weight: 700; }
+    .url-bar {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      background: #f4f6fa; border: 1px solid var(--border); border-radius: 8px;
+      font-family: "JetBrains Mono", monospace; font-size: 0.78rem; margin-top: 10px;
+      word-break: break-all;
+    }
+    .key-status { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark">G</div>
+      <span>GetTools Admin Studio</span>
+      <span class="badge">Local Only · 127.0.0.1</span>
+    </div>
+    <nav class="tabs">
+      <button class="active" data-tab="news">1. News &amp; Story</button>
+      <button data-tab="editor">2. Posts &amp; Editor</button>
+      <button data-tab="x">3. Post to X</button>
+      <button data-tab="settings">4. API Keys</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: NEWS & GENERATE -->
+    <section id="tab-news" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Tech News &amp; Stories</h2>
+          <p class="sub">Pick any engaging tech topic (AI, outages, open source, web, security, startups). Stories already drafted are locked automatically.</p>
+          <div class="chips" id="topicChips">
+            <button class="chip" data-q="AI">AI</button>
+            <button class="chip" data-q="open source">Open Source</button>
+            <button class="chip" data-q="javascript">Web Dev</button>
+            <button class="chip" data-q="security">Security &amp; Outages</button>
+            <button class="chip" data-q="startup">Startups</button>
+            <button class="chip" data-q="linux">Hardware &amp; Linux</button>
+          </div>
+          <div class="row" style="margin-bottom: 12px;">
+            <input id="newsQuery" value="AI" placeholder="Search any tech topic..." />
+            <button class="btn primary" id="fetchNewsBtn" style="flex: 0 0 auto;">Fetch News</button>
+          </div>
+          <div id="newsMeta" class="hint" style="margin-bottom: 10px;"></div>
+          <div id="newsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Write Human Tech Story + X Post</h2>
+          <p class="sub">Story-driven, human-readable format built for reader retention. One blog per story rule keeps your feed clean.</p>
+
+          <label for="genTopic">Story Topic / Headline</label>
+          <input id="genTopic" placeholder="e.g. Why a tiny 3-line CSS bug broke half the web" />
+
+          <label for="genUrl">Source URL (optional, for factual grounding)</label>
+          <input id="genUrl" placeholder="https://..." />
+
+          <div class="row">
+            <div>
+              <label for="genType">Story Style</label>
+              <select id="genType">
+                <option value="story">Tech Story (high retention)</option>
+                <option value="explainer">Deep-Dive Explainer</option>
+                <option value="release">News / Release Breakdown</option>
+                <option value="workflow">Developer Workflow / Tutorial</option>
+              </select>
+            </div>
+            <div>
+              <label for="genTool">Optional GetTools Tie-In</label>
+              <select id="genTool"><option value="">None — pure tech story (recommended)</option></select>
+            </div>
+          </div>
+
+          <label for="genAngle">Your Own Take / Opinion (makes it sound human)</label>
+          <textarea id="genAngle" placeholder="e.g. What surprised me most about this, or why I think it matters for builders..."></textarea>
+
+          <label for="genNotes">Key Facts / Notes (optional)</label>
+          <textarea id="genNotes" placeholder="Paste context, quotes, or details you want grounded in the story..."></textarea>
+
+          <div class="actions" style="margin-top: 16px;">
+            <button class="btn primary" id="generateBtn">Generate Story with Gemini</button>
+            <button class="btn" id="resetGenBtn" style="display:none;">Start New Story</button>
+          </div>
+          <div id="genStatus" class="hint" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: POSTS & EDITOR -->
+    <section id="tab-editor" class="panel">
+      <div class="grid-2" style="grid-template-columns: minmax(260px, 0.45fr) minmax(0, 1fr);">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0;">Your Posts</h2>
+            <button class="btn" id="newPostBtn" style="padding:5px 10px;">+ New Post</button>
+          </div>
+          <p class="sub" style="margin-bottom:12px;">Tracks Draft, Published, and X-posted status so you never publish or share twice.</p>
+          <div id="postsList"></div>
+          <div class="actions" style="margin-top:14px;">
+            <button class="btn" id="rebuildSitemapBtn">Refresh sitemap.xml</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="margin:0;">Post Editor</h2>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span id="edXBadge" class="badge ok" style="display:none;">✓ Posted to X</span>
+              <span id="edStatusBadge" class="badge warn">New Draft</span>
+            </div>
+          </div>
+
+          <div class="url-bar">
+            <span id="edUrlPreview">https://gettools.tech/blog/your-slug</span>
+            <button class="btn" id="copyBlogUrlBtn" style="margin-left:auto; padding:4px 9px; font-size:0.76rem;">Copy URL</button>
+          </div>
+
+          <label for="edTitle">Title</label>
+          <input id="edTitle" placeholder="Intriguing, honest, human headline" />
+
+          <div class="row">
+            <div>
+              <label for="edSlug">URL Slug</label>
+              <input id="edSlug" placeholder="story-slug" />
+            </div>
+            <div>
+              <label for="edCategory">Category</label>
+              <select id="edCategory">
+                <option>Tech News</option>
+                <option>AI</option>
+                <option>Engineering</option>
+                <option>Open Source</option>
+                <option>Web</option>
+                <option>Security</option>
+                <option>Startups</option>
+                <option>Dev Life</option>
+                <option>Data</option>
+                <option>Tools</option>
+                <option>Dev Tips</option>
+              </select>
+            </div>
+            <div>
+              <label for="edMinutes">Read Min</label>
+              <input id="edMinutes" type="number" min="1" max="30" value="4" />
+            </div>
+          </div>
+
+          <label for="edDesc">Meta Description (120–155 chars)</label>
+          <input id="edDesc" placeholder="Compelling summary for search results and link previews" />
+
+          <label for="edTools">Optional Related Tool Routes (comma separated, leave blank for pure stories)</label>
+          <input id="edTools" placeholder="/json/prettify" />
+
+          <label for="edBody">Markdown Story (fact-check any [VERIFY] markers before publishing)</label>
+          <textarea id="edBody" class="mono" placeholder="Start with a vivid opening line..."></textarea>
+
+          <div class="actions" style="margin-top:14px;">
+            <button class="btn" id="saveDraftBtn">Save Draft</button>
+            <button class="btn primary" id="publishBtn">Publish to Blog</button>
+            <button class="btn" id="goToXBtn">Align &amp; Post to X →</button>
+            <button class="btn danger" id="deletePostBtn" style="margin-left:auto;">Delete Draft</button>
+          </div>
+          <div class="hint">Published posts save to <code>src/content/blog/&lt;slug&gt;.md</code>. Run <code>npm run build</code> and push to deploy live.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: POST TO X -->
+    <section id="tab-x" class="panel">
+      <div class="card" style="max-width: 780px; margin: 0 auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+          <h2 style="margin:0;">Post to X (Auto-Aligned · 1 Blog = 1 Post)</h2>
+          <span id="xActiveSlug" class="badge">No post selected</span>
+        </div>
+        <p class="sub">Main post stays link-free for better reach. Reply 1 drops your blog link underneath. Once posted, this article locks so it is never shared twice by mistake.</p>
+
+        <div id="xPostedBanner" class="banner" style="display:none;"></div>
+        <div id="xLinkWarning" class="banner warn" style="display:none;">Tip: Main Post contains a URL. Move the link into Reply 1 for better X reach.</div>
+
+        <label for="xMain">Main Post (keep under 280 chars, zero links) <span id="xMainCount" class="char-count">0/280</span></label>
+        <textarea id="xMain" placeholder="Opening hook or sharp story takeaway..."></textarea>
+
+        <label for="xReply">Reply 1 (auto-threaded under Main Post) <span id="xReplyCount" class="char-count">0/280</span></label>
+        <textarea id="xReply" style="min-height:80px;" placeholder="Full story here: https://gettools.tech/blog/..."></textarea>
+
+        <div class="actions" style="margin-top: 16px;">
+          <button class="btn primary" id="postXApiBtn">Post Directly to X (Auto-Reply)</button>
+          <button class="btn" id="openXComposerBtn">Zero-Key Mode: Open X Composer</button>
+          <button class="btn" id="copyXReplyBtn">Copy Reply 1</button>
+          <button class="btn" id="markPostedBtn" style="display:none;">Mark as Posted (Lock 1×)</button>
+        </div>
+
+        <div id="xResult" class="hint" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: API KEYS -->
+    <section id="tab-settings" class="panel">
+      <div class="card" style="max-width: 720px; margin: 0 auto;">
+        <h2>Private API Keys (Saved Locally Once)</h2>
+        <p class="sub">Stored strictly in your gitignored <code>.env.local</code> file on this computer. Never exposed to visitors or deployed to Cloudflare.</p>
+
+        <label for="setGemini" class="key-status"><span>Gemini API Key (Google AI Studio free tier)</span><span id="st_GEMINI_API_KEY" class="badge">Not set</span></label>
+        <input id="setGemini" type="password" autocomplete="off" placeholder="AIza..." />
+
+        <div class="row">
+          <div>
+            <label for="setModel">Gemini Model</label>
+            <input id="setModel" placeholder="gemini-2.5-flash" />
+          </div>
+          <div>
+            <label for="setSiteUrl">Site URL</label>
+            <input id="setSiteUrl" placeholder="https://gettools.tech" />
+          </div>
+        </div>
+
+        <label for="setNews" class="key-status"><span>NewsAPI Key (optional — Hacker News fallback works free)</span><span id="st_NEWS_API_KEY" class="badge">Not set</span></label>
+        <input id="setNews" type="password" autocomplete="off" placeholder="newsapi.org API key" />
+
+        <hr style="border:none; border-top:1px solid var(--border); margin: 22px 0;" />
+        <h2 style="font-size:0.95rem;">X (Twitter) Direct Posting Keys (Optional, OAuth 1.0a)</h2>
+        <p class="sub">From your X Developer Portal app (Read and Write permissions). Leave blank if using Zero-Key Composer mode.</p>
+
+        <label for="setXKey" class="key-status"><span>X API Key (Consumer Key)</span><span id="st_X_API_KEY" class="badge">Not set</span></label>
+        <input id="setXKey" type="password" autocomplete="off" placeholder="Consumer Key" />
+
+        <label for="setXSecret" class="key-status"><span>X API Secret (Consumer Secret)</span><span id="st_X_API_SECRET" class="badge">Not set</span></label>
+        <input id="setXSecret" type="password" autocomplete="off" placeholder="Consumer Secret" />
+
+        <label for="setXToken" class="key-status"><span>X Access Token</span><span id="st_X_ACCESS_TOKEN" class="badge">Not set</span></label>
+        <input id="setXToken" type="password" autocomplete="off" placeholder="Access Token" />
+
+        <label for="setXTokenSecret" class="key-status"><span>X Access Token Secret</span><span id="st_X_ACCESS_TOKEN_SECRET" class="badge">Not set</span></label>
+        <input id="setXTokenSecret" type="password" autocomplete="off" placeholder="Access Token Secret" />
+
+        <div class="actions" style="margin-top: 18px;">
+          <button class="btn primary" id="saveSettingsBtn">Save Keys to .env.local</button>
+        </div>
+        <div class="hint">Existing keys are masked and kept untouched if you leave their input blank.</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      siteUrl: 'https://gettools.tech',
+      posts: [],
+      usedSources: {},
+      catalog: [],
+      activePost: null,
+      lastArticles: [],
+      isDirty: false,
+      generatedFingerprint: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg, isError = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function slugify(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 68);
+    }
+
+    function currentGenFingerprint() {
+      return `${$('genTopic').value.trim()}||${$('genUrl').value.trim()}`;
+    }
+
+    function findExistingBySource(url) {
+      const clean = String(url || '').trim();
+      if (!clean) return null;
+      const postMatch = state.posts.find((p) => p.sourceUrl && p.sourceUrl.trim() === clean);
+      if (postMatch) return { slug: postMatch.slug, bucket: postMatch.bucket, post: postMatch };
+      const rec = state.usedSources[clean];
+      if (rec) return { slug: rec.slug, bucket: 'draft', post: state.posts.find((p) => p.slug === rec.slug) || null };
+      return null;
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('#topicChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        $('newsQuery').value = chip.dataset.q;
+        $('fetchNewsBtn').click();
+      });
+    });
+
+    function syncGenerateButton() {
+      const btn = $('generateBtn');
+      const status = $('genStatus');
+      const resetBtn = $('resetGenBtn');
+      const existing = findExistingBySource($('genUrl').value);
+
+      if (existing) {
+        btn.disabled = true;
+        btn.className = 'btn done';
+        btn.textContent = existing.bucket === 'published' ? '✓ Already Published (1× Rule)' : '✓ Already Drafted (1× Rule)';
+        status.textContent = `Source already used for "${existing.slug}". Open it in Posts & Editor instead of generating twice.`;
+        resetBtn.style.display = 'inline-flex';
+        return;
+      }
+
+      if (state.generatedFingerprint && state.generatedFingerprint === currentGenFingerprint()) {
+        btn.disabled = true;
+        btn.className = 'btn done';
+        btn.textContent = '✓ Draft Created';
+        status.textContent = 'Review your draft in Tab 2, or click Start New Story for a different topic.';
+        resetBtn.style.display = 'inline-flex';
+        return;
+      }
+
+      btn.disabled = false;
+      btn.className = 'btn primary';
+      btn.textContent = 'Generate Story with Gemini';
+      status.textContent = '';
+      resetBtn.style.display = 'none';
+    }
+
+    $('genTopic').addEventListener('input', syncGenerateButton);
+    $('genUrl').addEventListener('input', syncGenerateButton);
+    $('resetGenBtn').onclick = () => {
+      $('genTopic').value = '';
+      $('genUrl').value = '';
+      $('genAngle').value = '';
+      $('genNotes').value = '';
+      state.generatedFingerprint = null;
+      syncGenerateButton();
+    };
+
+    function syncEditorButtons() {
+      const saveBtn = $('saveDraftBtn');
+      const pubBtn = $('publishBtn');
+      const delBtn = $('deletePostBtn');
+      const hasPost = Boolean(state.activePost);
+      const isPub = state.activePost?.bucket === 'published';
+
+      if (!hasPost) {
+        saveBtn.disabled = false;
+        saveBtn.className = 'btn';
+        saveBtn.textContent = 'Save Draft';
+        pubBtn.disabled = false;
+        pubBtn.className = 'btn primary';
+        pubBtn.textContent = 'Publish to Blog';
+        delBtn.style.display = 'none';
+        return;
+      }
+
+      delBtn.style.display = isPub ? 'none' : 'inline-flex';
+
+      if (!state.isDirty && !isPub) {
+        saveBtn.disabled = true;
+        saveBtn.className = 'btn done';
+        saveBtn.textContent = '✓ Draft Saved';
+        pubBtn.disabled = false;
+        pubBtn.className = 'btn primary';
+        pubBtn.textContent = 'Publish to Blog';
+      } else if (!state.isDirty && isPub) {
+        saveBtn.disabled = false;
+        saveBtn.className = 'btn';
+        saveBtn.textContent = 'Move to Drafts';
+        pubBtn.disabled = true;
+        pubBtn.className = 'btn done';
+        pubBtn.textContent = '✓ Published Live';
+      } else if (state.isDirty && isPub) {
+        saveBtn.disabled = false;
+        saveBtn.className = 'btn';
+        saveBtn.textContent = 'Save as Draft';
+        pubBtn.disabled = false;
+        pubBtn.className = 'btn primary';
+        pubBtn.textContent = 'Update Published Post';
+      } else {
+        saveBtn.disabled = false;
+        saveBtn.className = 'btn';
+        saveBtn.textContent = 'Save Changes';
+        pubBtn.disabled = false;
+        pubBtn.className = 'btn primary';
+        pubBtn.textContent = 'Publish to Blog';
+      }
+    }
+
+    function syncXButtons() {
+      const xPack = state.activePost?.xPack || {};
+      const isPosted = Boolean(xPack.postedAt);
+      const postBtn = $('postXApiBtn');
+      const compBtn = $('openXComposerBtn');
+      const markBtn = $('markPostedBtn');
+      const banner = $('xPostedBanner');
+      const edXBadge = $('edXBadge');
+
+      $('xActiveSlug').textContent = state.activePost?.slug ? `/blog/${state.activePost.slug}` : 'No post selected';
+      edXBadge.style.display = isPosted ? 'inline-block' : 'none';
+
+      if (isPosted) {
+        banner.style.display = 'block';
+        banner.textContent = `✓ Posted to X on ${String(xPack.postedAt).slice(0, 10)}. One-blog-one-post lock is active${xPack.postedUrl ? ` — ${xPack.postedUrl}` : ''}.`;
+        postBtn.disabled = true;
+        postBtn.className = 'btn done';
+        postBtn.textContent = '✓ Posted to X (Locked)';
+        compBtn.disabled = true;
+        compBtn.className = 'btn done';
+        compBtn.textContent = '✓ Already Shared';
+        markBtn.style.display = 'none';
+      } else {
+        banner.style.display = 'none';
+        postBtn.disabled = false;
+        postBtn.className = 'btn primary';
+        postBtn.textContent = 'Post Directly to X (Auto-Reply)';
+        compBtn.disabled = false;
+        compBtn.className = 'btn';
+        compBtn.textContent = 'Zero-Key Mode: Open X Composer';
+        markBtn.style.display = state.activePost?.slug ? 'inline-flex' : 'none';
+        markBtn.disabled = false;
+        markBtn.className = 'btn';
+        markBtn.textContent = 'Mark as Posted (Lock 1×)';
+      }
+    }
+
+    function updateCounters() {
+      const mVal = $('xMain').value;
+      const rVal = $('xReply').value;
+      $('xMainCount').textContent = `${mVal.length}/280`;
+      $('xMainCount').className = 'char-count' + (mVal.length > 280 ? ' over' : '');
+      $('xReplyCount').textContent = `${rVal.length}/280`;
+      $('xReplyCount').className = 'char-count' + (rVal.length > 280 ? ' over' : '');
+      $('xLinkWarning').style.display = /https?:\/\//i.test(mVal) ? 'block' : 'none';
+    }
+    $('xMain').addEventListener('input', updateCounters);
+    $('xReply').addEventListener('input', updateCounters);
+
+    function updateEditorUrl() {
+      const s = slugify($('edSlug').value || $('edTitle').value) || 'your-slug';
+      $('edUrlPreview').textContent = `${state.siteUrl}/blog/${s}`;
+    }
+
+    ['edTitle', 'edSlug', 'edCategory', 'edMinutes', 'edDesc', 'edTools', 'edBody'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        state.isDirty = true;
+        if (id === 'edTitle' && !state.activePost) {
+          $('edSlug').value = slugify($('edTitle').value);
+        }
+        updateEditorUrl();
+        syncEditorButtons();
+      });
+    });
+
+    function fillEditor(post) {
+      state.activePost = post;
+      state.isDirty = false;
+      $('edTitle').value = post?.title || '';
+      $('edSlug').value = post?.slug || '';
+      $('edCategory').value = post?.category || 'Tech News';
+      $('edMinutes').value = post?.readMinutes || 4;
+      $('edDesc').value = post?.description || '';
+      $('edTools').value = (post?.relatedTools || []).join(', ');
+      $('edBody').value = post?.body || '';
+      const isPub = post?.bucket === 'published';
+      $('edStatusBadge').textContent = !post ? 'New Draft' : isPub ? 'Published' : 'Draft';
+      $('edStatusBadge').className = 'badge ' + (isPub ? 'ok' : 'warn');
+      updateEditorUrl();
+
+      const blogUrl = `${state.siteUrl}/blog/${post?.slug || slugify($('edSlug').value)}`;
+      if (post?.xPack) {
+        $('xMain').value = post.xPack.mainPost || '';
+        $('xReply').value = post.xPack.replyLink || '';
+      } else if (post?.title) {
+        $('xMain').value = `${post.title}\n\n${post.description || ''}`.slice(0, 260);
+        $('xReply').value = `Full story here:\n${blogUrl}`;
+      } else {
+        $('xMain').value = '';
+        $('xReply').value = '';
+      }
+      updateCounters();
+      syncEditorButtons();
+      syncXButtons();
+    }
+
+    function renderNews() {
+      const list = $('newsList');
+      list.innerHTML = '';
+      state.lastArticles.forEach((a) => {
+        const used = findExistingBySource(a.url);
+        const item = document.createElement('div');
+        item.className = 'news-item' + (used ? ' used' : '');
+        const badgeHtml = used
+          ? `<span class="badge ok">✓ ${used.bucket === 'published' ? 'Published' : 'Drafted'}</span>`
+          : '';
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+            <strong></strong>${badgeHtml}
+          </div>
+          <div class="meta"></div>
+          <div class="actions">
+            <button class="btn ${used ? 'done' : 'primary'}" style="padding:4px 10px; font-size:0.76rem;" ${used ? 'disabled' : ''}>${used ? '✓ Already Used' : 'Use for Story'}</button>
+            ${used?.post ? '<button class="btn" data-open="1" style="padding:4px 10px; font-size:0.76rem;">Open Draft</button>' : ''}
+            <a class="btn" target="_blank" rel="noopener noreferrer" style="padding:4px 10px; font-size:0.76rem; text-decoration:none;">Source</a>
+          </div>
+        `;
+        item.querySelector('strong').textContent = a.title;
+        item.querySelector('.meta').textContent = a.source + (a.publishedAt ? ` · ${a.publishedAt.slice(0, 10)}` : '');
+        item.querySelector('a').href = a.url;
+        if (!used) {
+          item.querySelector('button').onclick = () => {
+            $('genTopic').value = a.title;
+            $('genUrl').value = a.url;
+            $('genNotes').value = a.summary || '';
+            state.generatedFingerprint = null;
+            syncGenerateButton();
+            toast('Loaded story into Gemini writer.');
+          };
+        }
+        const openBtn = item.querySelector('[data-open="1"]');
+        if (openBtn && used?.post) {
+          openBtn.onclick = () => {
+            fillEditor(used.post);
+            switchTab('editor');
+          };
+        }
+        list.appendChild(item);
+      });
+    }
+
+    async function loadSettings() {
+      const data = await api('/api/settings');
+      state.siteUrl = (data.masked.SITE_URL || data.defaults.SITE_URL).replace(/\/+$/, '');
+      $('setModel').value = data.masked.GEMINI_MODEL || data.defaults.GEMINI_MODEL;
+      $('setSiteUrl').value = state.siteUrl;
+      const ids = {
+        GEMINI_API_KEY: 'setGemini',
+        NEWS_API_KEY: 'setNews',
+        X_API_KEY: 'setXKey',
+        X_API_SECRET: 'setXSecret',
+        X_ACCESS_TOKEN: 'setXToken',
+        X_ACCESS_TOKEN_SECRET: 'setXTokenSecret'
+      };
+      for (const [k, inputId] of Object.entries(ids)) {
+        const badge = $(`st_${k}`);
+        if (badge) {
+          badge.textContent = data.configured[k] ? `Saved (${data.masked[k]})` : 'Not set';
+          badge.className = 'badge ' + (data.configured[k] ? 'ok' : '');
+        }
+        $(inputId).value = '';
+      }
+      updateEditorUrl();
+    }
+
+    async function loadCatalog() {
+      const { tools } = await api('/api/catalog');
+      state.catalog = tools;
+      const sel = $('genTool');
+      tools.forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = t.route;
+        opt.textContent = `${t.name} (${t.route})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function loadPosts() {
+      const data = await api('/api/posts');
+      state.posts = data.posts || [];
+      state.usedSources = data.usedSources || {};
+      const list = $('postsList');
+      list.innerHTML = '';
+      if (!state.posts.length) {
+        list.innerHTML = '<p class="hint">No posts yet. Generate a story in Tab 1 or click + New Post.</p>';
+      } else {
+        state.posts.forEach((p) => {
+          const el = document.createElement('div');
+          el.className = 'post-item';
+          const statusBadge = p.bucket === 'published'
+            ? '<span class="badge ok">Published</span>'
+            : '<span class="badge warn">Draft</span>';
+          const xBadge = p.xPack?.postedAt
+            ? '<span class="badge ok">✓ X</span>'
+            : '';
+          el.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:start; gap:6px;">
+              <strong></strong>
+              <div style="display:flex; gap:4px;">${xBadge}${statusBadge}</div>
+            </div>
+            <div class="meta">${p.category || 'Tech'} · ${p.date || ''}</div>
+            <div class="actions">
+              <button class="btn" style="padding:4px 9px; font-size:0.75rem;">Open</button>
+              <button class="btn" style="padding:4px 9px; font-size:0.75rem;">Copy URL</button>
+            </div>
+          `;
+          el.querySelector('strong').textContent = p.title;
+          const [editBtn, copyBtn] = el.querySelectorAll('button');
+          editBtn.onclick = () => fillEditor(p);
+          copyBtn.onclick = async () => {
+            await navigator.clipboard.writeText(`${state.siteUrl}/blog/${p.slug}`);
+            copyBtn.textContent = '✓ Copied';
+            copyBtn.className = 'btn done';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy URL';
+              copyBtn.className = 'btn';
+            }, 1500);
+          };
+          list.appendChild(el);
+        });
+      }
+      renderNews();
+      syncGenerateButton();
+    }
+
+    $('fetchNewsBtn').onclick = async () => {
+      const btn = $('fetchNewsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      try {
+        const q = encodeURIComponent($('newsQuery').value.trim() || 'AI technology');
+        const data = await api(`/api/news?q=${q}`);
+        state.lastArticles = data.articles || [];
+        $('newsMeta').textContent = `Source: ${data.provider} · ${state.lastArticles.length} stories`;
+        renderNews();
+        btn.textContent = 'Refresh News';
+      } catch (e) {
+        toast(e.message, true);
+        btn.textContent = 'Fetch News';
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    $('generateBtn').onclick = async () => {
+      const btn = $('generateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Writing Story...';
+      try {
+        const payload = {
+          topic: $('genTopic').value.trim(),
+          url: $('genUrl').value.trim(),
+          type: $('genType').value,
+          toolRoute: $('genTool').value,
+          angle: $('genAngle').value.trim(),
+          notes: $('genNotes').value.trim()
+        };
+        const { post } = await api('/api/generate', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        state.generatedFingerprint = currentGenFingerprint();
+        await loadPosts();
+        fillEditor(post);
+        switchTab('editor');
+        toast('Story draft + X post created!');
+      } catch (e) {
+        toast(e.message, true);
+        syncGenerateButton();
+      }
+    };
+
+    async function saveCurrent(bucket) {
+      const slug = slugify($('edSlug').value || $('edTitle').value);
+      if (!slug || !$('edTitle').value.trim()) {
+        toast('Title and slug are required.', true);
+        return;
+      }
+      const btn = bucket === 'published' ? $('publishBtn') : $('saveDraftBtn');
+      btn.disabled = true;
+      btn.textContent = bucket === 'published' ? 'Publishing...' : 'Saving...';
+      try {
+        const payload = {
+          title: $('edTitle').value.trim(),
+          slug,
+          date: state.activePost?.date || new Date().toISOString().slice(0, 10),
+          category: $('edCategory').value,
+          readMinutes: Number($('edMinutes').value) || 4,
+          description: $('edDesc').value.trim(),
+          relatedTools: $('edTools').value.split(',').map((s) => s.trim()).filter(Boolean),
+          sourceUrl: state.activePost?.sourceUrl || '',
+          body: $('edBody').value,
+          bucket,
+          xPack: {
+            ...(state.activePost?.xPack || {}),
+            mainPost: $('xMain').value.trim(),
+            replyLink: $('xReply').value.trim()
+          }
+        };
+        const { post } = await api('/api/posts/save', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        await loadPosts();
+        fillEditor(post);
+        toast(bucket === 'published' ? 'Published to src/content/blog/!' : 'Draft saved.');
+      } catch (e) {
+        toast(e.message, true);
+        syncEditorButtons();
+      }
+    }
+
+    $('saveDraftBtn').onclick = () => saveCurrent('draft');
+    $('publishBtn').onclick = () => saveCurrent('published');
+    $('newPostBtn').onclick = () => fillEditor(null);
+    $('goToXBtn').onclick = () => switchTab('x');
+    $('copyBlogUrlBtn').onclick = async () => {
+      await navigator.clipboard.writeText($('edUrlPreview').textContent);
+      $('copyBlogUrlBtn').textContent = '✓ Copied';
+      $('copyBlogUrlBtn').className = 'btn done';
+      setTimeout(() => {
+        $('copyBlogUrlBtn').textContent = 'Copy URL';
+        $('copyBlogUrlBtn').className = 'btn';
+      }, 1500);
+    };
+    $('deletePostBtn').onclick = async () => {
+      if (!state.activePost?.slug) return;
+      await api('/api/posts/delete', {
+        method: 'POST',
+        body: JSON.stringify({ slug: state.activePost.slug, includePublished: false })
+      });
+      fillEditor(null);
+      await loadPosts();
+      toast('Draft deleted.');
+    };
+    $('rebuildSitemapBtn').onclick = async () => {
+      const btn = $('rebuildSitemapBtn');
+      btn.disabled = true;
+      btn.textContent = 'Refreshing...';
+      try {
+        const res = await api('/api/rebuild-sitemap', { method: 'POST' });
+        btn.className = 'btn done';
+        btn.textContent = '✓ Sitemap Updated';
+        toast(res.output || 'Sitemap refreshed!');
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.className = 'btn';
+          btn.textContent = 'Refresh sitemap.xml';
+        }, 2500);
+      } catch (e) {
+        toast(e.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Refresh sitemap.xml';
+      }
+    };
+
+    $('postXApiBtn').onclick = async () => {
+      const btn = $('postXApiBtn');
+      btn.disabled = true;
+      btn.textContent = 'Posting Thread...';
+      $('xResult').textContent = '';
+      try {
+        const data = await api('/api/x/post', {
+          method: 'POST',
+          body: JSON.stringify({
+            slug: state.activePost?.slug || '',
+            mainPost: $('xMain').value.trim(),
+            replyLink: $('xReply').value.trim()
+          })
+        });
+        if (state.activePost) {
+          state.activePost.xPack = {
+            ...(state.activePost.xPack || {}),
+            mainPost: $('xMain').value.trim(),
+            replyLink: $('xReply').value.trim(),
+            postedAt: data.postedAt,
+            postedUrl: data.url
+          };
+        }
+        await loadPosts();
+        syncXButtons();
+        $('xResult').textContent = `Live on X: ${data.url}`;
+        toast('Posted aligned thread to X & locked 1× rule!');
+      } catch (e) {
+        toast(e.message, true);
+        $('xResult').textContent = e.message;
+        syncXButtons();
+      }
+    };
+
+    $('openXComposerBtn').onclick = async () => {
+      const main = $('xMain').value.trim();
+      const reply = $('xReply').value.trim();
+      if (reply) await navigator.clipboard.writeText(reply).catch(() => {});
+      window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(main)}`, '_blank', 'noopener,noreferrer');
+      $('openXComposerBtn').className = 'btn done';
+      $('openXComposerBtn').textContent = '✓ Opened X & Copied Reply';
+      toast('Paste Reply 1 as your first reply, then click "Mark as Posted".');
+    };
+
+    $('markPostedBtn').onclick = async () => {
+      if (!state.activePost?.slug) return;
+      try {
+        const res = await api('/api/x/mark-posted', {
+          method: 'POST',
+          body: JSON.stringify({
+            slug: state.activePost.slug,
+            mainPost: $('xMain').value.trim(),
+            replyLink: $('xReply').value.trim()
+          })
+        });
+        state.activePost.xPack = res.xPack;
+        await loadPosts();
+        syncXButtons();
+        toast('Locked as posted (1 blog = 1 X post).');
+      } catch (e) {
+        toast(e.message, true);
+      }
+    };
+
+    $('copyXReplyBtn').onclick = async () => {
+      await navigator.clipboard.writeText($('xReply').value.trim());
+      $('copyXReplyBtn').className = 'btn done';
+      $('copyXReplyBtn').textContent = '✓ Reply Copied';
+      setTimeout(() => {
+        $('copyXReplyBtn').className = 'btn';
+        $('copyXReplyBtn').textContent = 'Copy Reply 1';
+      }, 1500);
+    };
+
+    $('saveSettingsBtn').onclick = async () => {
+      const btn = $('saveSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const body = {
+          GEMINI_API_KEY: $('setGemini').value.trim(),
+          GEMINI_MODEL: $('setModel').value.trim(),
+          NEWS_API_KEY: $('setNews').value.trim(),
+          SITE_URL: $('setSiteUrl').value.trim(),
+          X_API_KEY: $('setXKey').value.trim(),
+          X_API_SECRET: $('setXSecret').value.trim(),
+          X_ACCESS_TOKEN: $('setXToken').value.trim(),
+          X_ACCESS_TOKEN_SECRET: $('setXTokenSecret').value.trim()
+        };
+        const res = await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
+        await loadSettings();
+        btn.className = 'btn done';
+        btn.textContent = '✓ Keys Saved';
+        toast(res.updatedKeys.length ? `Saved ${res.updatedKeys.join(', ')} to .env.local` : 'No new values to save.');
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.className = 'btn primary';
+          btn.textContent = 'Save Keys to .env.local';
+        }, 2000);
+      } catch (e) {
+        toast(e.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Save Keys to .env.local';
+      }
+    };
+
+    (async function init() {
+      await Promise.all([loadSettings(), loadCatalog(), loadPosts()]);
+      syncEditorButtons();
+      syncXButtons();
+    })();
+  </script>
+</body>
+</html>

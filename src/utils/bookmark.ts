@@ -1,3 +1,4 @@
+export const BOOKMARKS_UPDATED_EVENT = 'gettools:bookmarks-updated';
 const bookmarkedToolsKey = 'bookmarkedTools';
 
 export function getBookmarkedToolPaths(): string[] {
@@ -19,13 +20,12 @@ export function toggleBookmarked(toolPath: string) {
   } else {
     bookmark(toolPath);
   }
+  window.dispatchEvent(new CustomEvent(BOOKMARKS_UPDATED_EVENT));
 }
 
 function bookmark(toolPath: string) {
-  localStorage.setItem(
-    bookmarkedToolsKey,
-    [toolPath, ...getBookmarkedToolPaths()].join(',')
-  );
+  const existing = getBookmarkedToolPaths().filter((p) => p !== toolPath);
+  localStorage.setItem(bookmarkedToolsKey, [toolPath, ...existing].join(','));
 }
 
 function unbookmark(toolPath: string) {

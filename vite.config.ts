@@ -18,6 +18,22 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util']
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-mui': [
+            '@mui/material',
+            '@mui/icons-material',
+            '@emotion/react',
+            '@emotion/styled'
+          ],
+          'vendor-i18n': ['i18next', 'react-i18next', 'i18next-http-backend']
+        }
+      }
+    }
+  },
   test: {
     globals: true,
     environment: 'happy-dom',

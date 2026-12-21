@@ -1,0 +1,671 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { transformSync } from 'esbuild';
+import { marked } from 'marked';
+
+/**
+ * Generates static per-route HTML files under dist/<route>/index.html with:
+ *   1. Unique <title>, <meta name="description">, OpenGraph tags, and canonical URL
+ *   2. Route-specific JSON-LD structured data (WebSite, WebApplication, BreadcrumbList, CollectionPage, FAQPage)
+ *   3. Real semantic static HTML inside <div id="root">...</div> so crawlers,
+ *      link previewers, and AI search agents see full text before JS executes.
+ * React replaces #root cleanly on client mount (createRoot).
+ */
+const SITE_URL = (process.env.SITE_URL || 'https://gettools.tech').replace(/\/+$/, '');
+const CONTACT_EMAIL = process.env.VITE_CONTACT_EMAIL || 'hello@gettools.tech';
+const ROOT = process.cwd();
+const DIST_DIR = path.join(ROOT, 'dist');
+const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
+const LOCALES_DIR = path.join(ROOT, 'public', 'locales', 'en');
+const TOOLS_DIR = path.join(ROOT, 'src', 'pages', 'tools');
+const USE_CASES_FILE = path.join(ROOT, 'src', 'data', 'useCases.ts');
+const LEGAL_PAGES_FILE = path.join(ROOT, 'src', 'data', 'legalPages.ts');
+const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog');
+
+if (!fs.existsSync(BASE_HTML_PATH)) {
+  console.error('dist/index.html not found. Run vite build first.');
+  process.exit(1);
+}
+
+const baseHtml = fs.readFileSync(BASE_HTML_PATH, 'utf8');
+
+// Load EN locale JSONs
+const locales = {};
+for (const file of fs.readdirSync(LOCALES_DIR)) {
+  if (!file.endsWith('.json')) continue;
+  const ns = file.replace(/\.json$/, '');
+  locales[ns] = JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, file), 'utf8'));
+}
+
+function resolveKey(fullKey) {
+  if (!fullKey || !fullKey.includes(':')) return '';
+  const [ns, keyPath] = fullKey.split(':');
+  let cur = locales[ns];
+  for (const part of keyPath.split('.')) {
+    if (!cur || typeof cur !== 'object') return '';
+    cur = cur[part];
+  }
+  return typeof cur === 'string' ? cur : '';
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function loadUseCases() {
+  if (!fs.existsSync(USE_CASES_FILE)) return [];
+  let src = fs.readFileSync(USE_CASES_FILE, 'utf8');
+  // Strip TS React lazy imports and replace lazy(() => ...) with null so esbuild emits pure data
+  src = src
+    .replace(/^import\s+.*$/gm, '')
+    .replace(/component:\s*lazy\([^\n]+\)/g, 'component: null')
+    .replace(/export\s+const\s+USE_CASES[^=]*=/, 'globalThis.__USE_CASES__ =')
+    .replace(/export\s+/g, '');
+
+  const { code } = transformSync(src, { loader: 'ts', target: 'es2020' });
+  const ctx = { globalThis: {} };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  return Array.isArray(ctx.globalThis.__USE_CASES__) ? ctx.globalThis.__USE_CASES__ : [];
+}
+
+function loadLegalPages() {
+  if (!fs.existsSync(LEGAL_PAGES_FILE)) return [];
+  let src = fs.readFileSync(LEGAL_PAGES_FILE, 'utf8');
+  src = src.replace(/export\s+/g, '') + '\nglobalThis.__INFO_PAGES__ = INFO_PAGES;\n';
+  const { code } = transformSync(src, { loader: 'ts', target: 'es2020' });
+  const ctx = { globalThis: {} };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  return Array.isArray(ctx.globalThis.__INFO_PAGES__) ? ctx.globalThis.__INFO_PAGES__ : [];
+}
+
+function unquote(val) {
+  const t = String(val || '').trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    try {
+      return t.startsWith('"') ? JSON.parse(t) : t.slice(1, -1);
+    } catch {
+      return t.slice(1, -1);
+    }
+  }
+  return t;
+}
+
+function loadBlogPosts() {
+  if (!fs.existsSync(BLOG_DIR)) return [];
+  const posts = [];
+  for (const entry of fs.readdirSync(BLOG_DIR, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const raw = fs.readFileSync(path.join(BLOG_DIR, entry.name), 'utf8');
+    const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+    if (!match) continue;
+    const [, fmBlock, body] = match;
+    const meta = {};
+    for (const line of fmBlock.split(/\r?\n/)) {
+      const colon = line.indexOf(':');
+      if (colon === -1) continue;
+      meta[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
+    }
+    const status = unquote(meta.status || 'published');
+    if (status === 'draft') continue;
+    const slug = unquote(meta.slug || entry.name.replace(/\.md$/, ''));
+    let relatedTools = [];
+    try {
+      const parsed = JSON.parse(meta.relatedTools || '[]');
+      if (Array.isArray(parsed)) relatedTools = parsed;
+    } catch {}
+    posts.push({
+      title: unquote(meta.title || slug),
+      slug,
+      date: unquote(meta.date || ''),
+      updated: unquote(meta.updated || meta.date || ''),
+      description: unquote(meta.description || ''),
+      category: unquote(meta.category || 'Dev Tips'),
+      readMinutes: Number(meta.readMinutes) || 4,
+      relatedTools,
+      body: body.replace(/<!--[\s\S]*?-->/g, '').trim()
+    });
+  }
+  return posts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+function wrapStaticShell(innerHtml) {
+  return `<main class="gt-static-seo" style="max-width:1120px;margin:0 auto;padding:24px 20px;font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55">${innerHtml}</main>`;
+}
+
+function injectHeadAndBody(route, metaTitle, metaDesc, jsonLdObj, bodyHtml) {
+  const canonical = route === '/' ? `${SITE_URL}/` : `${SITE_URL}${route}`;
+  let html = baseHtml;
+
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(metaTitle)}</title>`);
+  html = html.replace(
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="description" content="${esc(metaDesc)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:title" content="${esc(metaTitle)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:description" content="${esc(metaDesc)}" />`
+  );
+
+  // Cleanly replace any existing canonical/JSON-LD block in <head>
+  html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/gi, '');
+  html = html.replace(
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
+    `<link rel="canonical" href="${canonical}" />\n  <script type="application/ld+json">${JSON.stringify(jsonLdObj)}</script>`
+  );
+
+  // Inject real semantic HTML inside <div id="root">...</div>
+  html = html.replace(
+    /<div id="root"><\/div>/i,
+    `<div id="root">${wrapStaticShell(bodyHtml)}</div>`
+  );
+
+  return html;
+}
+
+function writeRouteFile(route, html) {
+  if (route === '/') {
+    fs.writeFileSync(BASE_HTML_PATH, html, 'utf8');
+    return;
+  }
+  const outDir = path.join(DIST_DIR, route.replace(/^\/+/, ''));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+}
+
+function walkMetaFiles(dir, files = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkMetaFiles(full, files);
+    else if (entry.name === 'meta.ts') files.push(full);
+  }
+  return files;
+}
+
+const catEntries = locales.translation?.categories || {};
+const useCases = loadUseCases();
+const legalPages = loadLegalPages();
+const blogPosts = loadBlogPosts();
+const toolsList = [];
+const toolsByCat = new Map();
+
+for (const file of walkMetaFiles(TOOLS_DIR)) {
+  const src = fs.readFileSync(file, 'utf8');
+  const cat = src.match(/defineTool\(\s*['"]([^'"]+)['"]/)?.[1]?.trim();
+  const slug = src.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+/, '');
+  if (!cat || !slug) continue;
+
+  const nameKey = src.match(/\bname\s*:\s*['"]([^'"]+)['"]/)?.[1];
+  const descKey = src.match(/\bdescription\s*:\s*['"]([^'"]+)['"]/)?.[1];
+  const shortKey = src.match(/\bshortDescription\s*:\s*['"]([^'"]+)['"]/)?.[1];
+
+  const toolName = resolveKey(nameKey) || slug;
+  const toolShort = resolveKey(shortKey) || '';
+  const toolDesc =
+    resolveKey(descKey) ||
+    toolShort ||
+    `Free browser-based ${toolName} tool on GetTools. Files stay on your device.`;
+
+  const item = { cat, slug, route: `/${cat}/${slug}`, name: toolName, desc: toolDesc, short: toolShort };
+  toolsList.push(item);
+  if (!toolsByCat.has(cat)) toolsByCat.set(cat, []);
+  toolsByCat.get(cat).push(item);
+}
+
+let count = 0;
+
+// 1. Homepage (/) with full crawlable directory of categories, guides, and tools
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: 'GetTools',
+      description:
+        'Free browser-based utilities for images, PDFs, video, audio, text, JSON, CSV, numbers, and dates. Files stay on your device.',
+      inLanguage: 'en',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/?q={search_term_string}` },
+        'query-input': 'required name=search_term_string'
+      }
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE_URL}/#webapp`,
+      name: 'GetTools',
+      url: `${SITE_URL}/`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires a modern browser with JavaScript enabled.',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: `Collection of ${toolsList.length} free, client-side online utilities for editing images, PDFs, video, audio, text, and structured data without uploading files to a server.`
+    }
+  ]
+};
+
+const homeBody = [
+  `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Files stay on your device.</p></header>`,
+  `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
+    .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
+    .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
+  blogPosts.length
+    ? `<section><h2>Blog</h2><ul>${blogPosts
+        .map((b) => `<li><a href="/blog/${esc(b.slug)}">${esc(b.title)}</a></li>`)
+        .join('')}</ul><p><a href="/blog">View all ${blogPosts.length} blog posts</a></p></section>`
+    : '',
+  ...Array.from(toolsByCat.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([cat, items]) => {
+      const catTitle = catEntries[cat]?.title || `${cat} Tools`;
+      return `<section><h2><a href="/categories/${esc(cat)}">${esc(catTitle)}</a></h2><ul>${items
+        .map(
+          (t) =>
+            `<li><a href="${esc(t.route)}">${esc(t.name)}</a>${t.short ? `: ${esc(t.short)}` : ''}</li>`
+        )
+        .join('')}</ul></section>`;
+    }),
+  `<footer><nav aria-label="Site information"><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Contact</a></nav></footer>`
+].join('\n');
+
+writeRouteFile(
+  '/',
+  injectHeadAndBody(
+    '/',
+    'GetTools | Free Browser Utilities',
+    'GetTools offers free browser tools for images, PDFs, video, audio, text, JSON, CSV, and everyday utilities. Files stay on your device.',
+    homeJsonLd,
+    homeBody
+  )
+);
+count += 1;
+
+// 2. /guides hub page
+const guidesJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: 'GetTools Guides',
+      url: `${SITE_URL}/guides`,
+      description:
+        'Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser.'
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE_URL}/guides` }
+      ]
+    }
+  ]
+};
+
+const guidesBody = [
+  `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Guides</nav>`,
+  `<h1>Guides &amp; Use Cases</h1>`,
+  `<p>${useCases.length} focused guides paired with live browser tools, quick reference tables, and FAQs. Every file stays on your device.</p>`,
+  `<ul>${useCases
+    .map(
+      (g) =>
+        `<li><a href="/use-cases/${esc(g.slug)}"><strong>${esc(g.title)}</strong></a><p>${esc(g.metaDescription)}</p></li>`
+    )
+    .join('')}</ul>`
+].join('\n');
+
+writeRouteFile(
+  '/guides',
+  injectHeadAndBody(
+    '/guides',
+    'Guides & Use Cases | GetTools',
+    'Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser.',
+    guidesJsonLd,
+    guidesBody
+  )
+);
+count += 1;
+
+// 3. Individual tool pages
+for (const tool of toolsList) {
+  const catTitle = catEntries[tool.cat]?.title || `${tool.cat} Tools`;
+  const canonical = `${SITE_URL}${tool.route}`;
+  const related = (toolsByCat.get(tool.cat) || [])
+    .filter((t) => t.route !== tool.route)
+    .slice(0, 4);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: tool.name,
+        url: canonical,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        description: tool.desc
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: catTitle, item: `${SITE_URL}/categories/${tool.cat}` },
+          { '@type': 'ListItem', position: 3, name: tool.name, item: canonical }
+        ]
+      }
+    ]
+  };
+
+  const bodyHtml = [
+    `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/categories/${esc(tool.cat)}">${esc(catTitle)}</a> / ${esc(tool.name)}</nav>`,
+    `<h1>${esc(tool.name)}</h1>`,
+    `<p>${esc(tool.desc)}</p>`,
+    related.length
+      ? `<section><h2>Related Tools</h2><ul>${related
+          .map((r) => `<li><a href="${esc(r.route)}">${esc(r.name)}</a></li>`)
+          .join('')}</ul></section>`
+      : ''
+  ].join('\n');
+
+  writeRouteFile(
+    tool.route,
+    injectHeadAndBody(tool.route, `${tool.name} | GetTools`, tool.desc, jsonLd, bodyHtml)
+  );
+  count += 1;
+}
+
+// 4. Category overview pages
+for (const [cat, items] of toolsByCat.entries()) {
+  const title = catEntries[cat]?.title || `${cat} Tools`;
+  const desc =
+    catEntries[cat]?.description || `Free browser-based ${title.toLowerCase()} on GetTools.`;
+  const route = `/categories/${cat}`;
+  const canonical = `${SITE_URL}${route}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', name: title, url: canonical, description: desc },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: title, item: canonical }
+        ]
+      }
+    ]
+  };
+
+  const bodyHtml = [
+    `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / ${esc(title)}</nav>`,
+    `<h1>${esc(title)}</h1>`,
+    `<p>${esc(desc)}</p>`,
+    `<ul>${items
+      .map(
+        (t) =>
+          `<li><a href="${esc(t.route)}">${esc(t.name)}</a>${t.short ? `: ${esc(t.short)}` : ''}</li>`
+      )
+      .join('')}</ul>`
+  ].join('\n');
+
+  writeRouteFile(route, injectHeadAndBody(route, `${title} | GetTools`, desc, jsonLd, bodyHtml));
+  count += 1;
+}
+
+// 5. All 19 use-case guide pages (full unique steps, table, tips, FAQs, and links!)
+for (const g of useCases) {
+  const route = `/use-cases/${g.slug}`;
+  const canonical = `${SITE_URL}${route}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: g.title,
+        url: canonical,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        description: g.metaDescription
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE_URL}/guides` },
+          { '@type': 'ListItem', position: 3, name: g.title, item: canonical }
+        ]
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: (g.faqs || []).map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+        }))
+      }
+    ]
+  };
+
+  const tableHtml =
+    g.tableHeaders && g.tableRows
+      ? `<section><h2>${esc(g.tableHeading)}</h2><table><thead><tr>${g.tableHeaders
+          .map((h) => `<th>${esc(h)}</th>`)
+          .join('')}</tr></thead><tbody>${g.tableRows
+          .map((r) => `<tr>${r.cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table></section>`
+      : '';
+
+  const faqHtml = g.faqs?.length
+    ? `<section><h2>Frequently Asked Questions</h2>${g.faqs
+        .map((f) => `<article><h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p></article>`)
+        .join('')}</section>`
+    : '';
+
+  const bodyHtml = [
+    `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/guides">Guides</a> / ${esc(g.title)}</nav>`,
+    `<h1>${esc(g.title)}</h1>`,
+    `<p>${esc(g.intro)}</p>`,
+    `<p><a href="${esc(g.toolPath)}">Open ${esc(g.toolTitle)}</a></p>`,
+    g.steps?.length
+      ? `<section><h2>How to Use This Tool</h2><ol>${g.steps
+          .map((s) => `<li>${esc(s)}</li>`)
+          .join('')}</ol></section>`
+      : '',
+    g.tips?.length
+      ? `<section><h3>Practical Tips</h3><ul>${g.tips
+          .map((t) => `<li>${esc(t)}</li>`)
+          .join('')}</ul></section>`
+      : '',
+    tableHtml,
+    faqHtml,
+    g.relatedLinks?.length
+      ? `<section><h2>Related Tools</h2><ul>${g.relatedLinks
+          .map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`)
+          .join('')}</ul></section>`
+      : ''
+  ].join('\n');
+
+  writeRouteFile(
+    route,
+    injectHeadAndBody(route, g.metaTitle, g.metaDescription, jsonLd, bodyHtml)
+  );
+  count += 1;
+}
+
+// 6. Info & legal pages (/about, /privacy, /terms, /contact)
+for (const p of legalPages) {
+  const canonical = `${SITE_URL}${p.route}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': p.schemaType,
+        name: p.title,
+        url: canonical,
+        description: p.metaDescription,
+        isPartOf: { '@type': 'WebSite', name: 'GetTools', url: `${SITE_URL}/` }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: p.navLabel, item: canonical }
+        ]
+      }
+    ]
+  };
+
+  const contactBlock =
+    p.slug === 'contact'
+      ? `<p>Email: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>`
+      : '';
+
+  const sectionsHtml = (p.sections || [])
+    .map((s) => {
+      const paras = (s.paragraphs || []).map((t) => `<p>${esc(t)}</p>`).join('');
+      const bullets = s.bullets?.length
+        ? `<ul>${s.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
+        : '';
+      const links = s.links?.length
+        ? `<ul>${s.links
+            .map(
+              (l) =>
+                `<li><a href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(l.label)}</a></li>`
+            )
+            .join('')}</ul>`
+        : '';
+      return `<section><h2>${esc(s.heading)}</h2>${paras}${bullets}${links}</section>`;
+    })
+    .join('\n');
+
+  const bodyHtml = [
+    `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / ${esc(p.navLabel)}</nav>`,
+    `<h1>${esc(p.title)}</h1>`,
+    `<p>${esc(p.subtitle)}</p>`,
+    p.lastUpdated ? `<p><small>Last updated: ${esc(p.lastUpdated)}</small></p>` : '',
+    contactBlock,
+    sectionsHtml
+  ].join('\n');
+
+  writeRouteFile(
+    p.route,
+    injectHeadAndBody(p.route, p.metaTitle, p.metaDescription, jsonLd, bodyHtml)
+  );
+  count += 1;
+}
+
+// 7. Blog hub (/blog) & published blog articles (/blog/:slug)
+const blogIndexJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: 'GetTools Blog',
+      url: `${SITE_URL}/blog`,
+      description:
+        'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from GetTools.'
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` }
+      ]
+    }
+  ]
+};
+
+const blogIndexBody = [
+  `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Blog</nav>`,
+  `<h1>Blog</h1>`,
+  `<p>Practical developer tips, real code snippets, and workflow notes paired with free browser utilities.</p>`,
+  blogPosts.length
+    ? `<ul>${blogPosts
+        .map(
+          (b) =>
+            `<li><a href="/blog/${esc(b.slug)}"><strong>${esc(b.title)}</strong></a><p>${esc(b.description)}</p></li>`
+        )
+        .join('')}</ul>`
+    : `<p>No published posts yet.</p>`
+].join('\n');
+
+writeRouteFile(
+  '/blog',
+  injectHeadAndBody(
+    '/blog',
+    'Blog | GetTools',
+    'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from GetTools.',
+    blogIndexJsonLd,
+    blogIndexBody
+  )
+);
+count += 1;
+
+for (const post of blogPosts) {
+  const route = `/blog/${post.slug}`;
+  const canonical = `${SITE_URL}${route}`;
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        headline: post.title,
+        description: post.description,
+        url: canonical,
+        datePublished: post.date || undefined,
+        dateModified: post.updated || post.date || undefined,
+        author: { '@type': 'Organization', name: 'GetTools', url: `${SITE_URL}/about` },
+        publisher: { '@type': 'Organization', name: 'GetTools', url: `${SITE_URL}/` },
+        mainEntityOfPage: canonical
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 3, name: post.title, item: canonical }
+        ]
+      }
+    ]
+  };
+
+  const renderedArticle = marked.parse(post.body, { gfm: true, breaks: false });
+  const relatedHtml = post.relatedTools?.length
+    ? `<section><h2>Related Tools</h2><ul>${post.relatedTools
+        .map((r) => `<li><a href="${esc(r)}">${esc(r)}</a></li>`)
+        .join('')}</ul></section>`
+    : '';
+
+  const bodyHtml = [
+    `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/blog">Blog</a> / ${esc(post.title)}</nav>`,
+    `<h1>${esc(post.title)}</h1>`,
+    `<p>${esc(post.description)}</p>`,
+    post.date ? `<p><small>${esc(post.date)} · ${post.readMinutes} min read</small></p>` : '',
+    `<article>${renderedArticle}</article>`,
+    relatedHtml
+  ].join('\n');
+
+  writeRouteFile(
+    route,
+    injectHeadAndBody(route, `${post.title} | GetTools Blog`, post.description, articleJsonLd, bodyHtml)
+  );
+  count += 1;
+}
+
+console.log(`Pre-rendered full semantic HTML + SEO metadata for ${count} routes.`);

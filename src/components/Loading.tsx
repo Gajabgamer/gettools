@@ -19,7 +19,7 @@ function Loading() {
         id="spinner"
         sx={{
           '& > div': {
-            backgroundColor: 'palette.secondary.main'
+            backgroundColor: 'primary.main'
           }
         }}
       >

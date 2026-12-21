@@ -16,7 +16,7 @@
   },
   "jsonToCsv": {
     "delimiterOption": "Delimiter",
-    "description": "Convert JSON data to CSV format. Supports nested objects and arrays, automatic header detection, and configurable delimiters and quoting — ready for Excel, Google Sheets, or any spreadsheet application.",
+    "description": "Convert JSON data to CSV format. Supports nested objects and arrays, automatic header detection, and configurable delimiters and quoting, ready for Excel, Google Sheets, or any spreadsheet application.",
     "headerOption": "Headers",
     "inputTitle": "Input JSON",
     "options": {
@@ -66,7 +66,7 @@
     "title": "Minify JSON",
     "toolInfo": {
       "description": "JSON minification is the process of removing all unnecessary whitespace characters from JSON data while maintaining its validity. This includes removing spaces, newlines, and indentation that aren't required for the JSON to be parsed correctly. Minification reduces the size of JSON data, making it more efficient for storage and transmission while keeping the exact same data structure and values.",
-      "title": "What Is JSON Minification?"
+      "title": "About JSON Minification"
     }
   },
   "prettify": {
@@ -83,7 +83,7 @@
     "useSpaces": "Use Spaces",
     "useSpacesDescription": "Indent output with spaces",
     "useTabs": "Use Tabs",
-    "useTabsDescription": "Indent output with tabs."
+    "useTabsDescription": "Indent output with tabs"
   },
   "sortJson": {
     "description": "Sort JSON data by organizing arrays of objects based on a selected key in ascending or descending order, or alphabetically sort the keys of a JSON object.",
@@ -121,7 +121,7 @@
     "title": "Stringify JSON",
     "toolInfo": {
       "description": "JSON Stringify is a tool that converts JavaScript objects and arrays into their JSON string representation. It properly formats the output with customizable indentation and offers the option to escape HTML special characters, making it safe for web usage. This tool is particularly useful when you need to serialize data structures for storage or transmission, or when you need to prepare JSON data for HTML embedding.",
-      "title": "What Is JSON Stringify ?"
+      "title": "About JSON Stringify"
     }
   },
   "tsvToJson": {
@@ -138,7 +138,7 @@
     "title": "Validate JSON",
     "toolInfo": {
       "description": "JSON (JavaScript Object Notation) is a lightweight data-interchange format. JSON validation ensures that the structure of the data conforms to the JSON standard. A valid JSON object must have: - Property names enclosed in double quotes. - Properly balanced curly braces {}. - No trailing commas after the last key-value pair. - Proper nesting of objects and arrays. This tool checks the input JSON and provides feedback to help identify and fix common errors.",
-      "title": "What is JSON Validation?"
+      "title": "About JSON Validation"
     },
     "validJson": "✅ Valid JSON"
   }

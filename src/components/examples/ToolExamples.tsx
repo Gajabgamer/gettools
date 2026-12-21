@@ -1,4 +1,4 @@
-import { Box, Grid, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import ExampleCard, { ExampleCardProps } from './ExampleCard';
 import React from 'react';
 import { GetGroupsType } from '@components/options/ToolOptions';
@@ -38,33 +38,44 @@ export default function ToolExamples<T>({
   }
 
   return (
-    <Box id={'examples'} mt={4}>
-      <Box mt={4} display="flex" gap={1} alignItems="center">
-        <Typography mb={2} fontSize={30} color={'primary'}>
+    <Box id="examples" mt={1}>
+      <Stack direction="row" spacing={1} alignItems="baseline" mb={2}>
+        <Typography
+          component="h2"
+          sx={{ fontSize: '1rem', fontWeight: 600, color: 'text.primary' }}
+        >
           {t('toolExamples.title', { title })}
         </Typography>
-        <Typography mb={2} fontSize={30} color={'secondary'}>
+        <Typography variant="caption" color="text.secondary">
           {subtitle ?? t('toolExamples.subtitle')}
         </Typography>
-      </Box>
-
-      <Stack direction={'row'} alignItems={'center'} spacing={2}>
-        <Grid container spacing={2}>
-          {exampleCards.map((card, index) => (
-            <Grid item xs={12} md={6} lg={4} key={index}>
-              <ExampleCard
-                title={card.title}
-                description={card.description}
-                sampleText={card.sampleText}
-                sampleResult={card.sampleResult}
-                sampleOptions={card.sampleOptions}
-                getGroups={getGroups}
-                changeInputResult={changeInputResult}
-              />
-            </Grid>
-          ))}
-        </Grid>
       </Stack>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            md: 'repeat(2, minmax(0, 1fr))',
+            lg: 'repeat(3, minmax(0, 1fr))'
+          },
+          gap: 2
+        }}
+      >
+        {exampleCards.map((card, index) => (
+          <Box key={index} sx={{ minWidth: 0 }}>
+            <ExampleCard
+              title={card.title}
+              description={card.description}
+              sampleText={card.sampleText}
+              sampleResult={card.sampleResult}
+              sampleOptions={card.sampleOptions}
+              getGroups={getGroups}
+              changeInputResult={changeInputResult}
+            />
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }

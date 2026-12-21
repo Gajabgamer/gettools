@@ -32,17 +32,37 @@ const SelectWithDesc = <T extends string | boolean>({
   };
 
   return (
-    <Box mb={3}>
-      <Select displayEmpty value={selected} onChange={handleChange}>
+    <Box mb={1.75} sx={{ maxWidth: 320 }}>
+      <Select
+        fullWidth
+        size="small"
+        displayEmpty
+        value={selected}
+        onChange={handleChange}
+        sx={{ fontSize: '0.875rem' }}
+      >
         {options.map((option) => (
-          <MenuItem key={option.label} value={option.value.toString()}>
+          <MenuItem
+            key={option.label}
+            value={option.value.toString()}
+            sx={{ fontSize: '0.875rem' }}
+          >
             {option.label}
           </MenuItem>
         ))}
       </Select>
-      <Typography fontSize={12} mt={1}>
-        {description}
-      </Typography>
+      {description && (
+        <Typography
+          sx={{
+            mt: 0.6,
+            fontSize: '0.75rem',
+            lineHeight: 1.45,
+            color: 'text.secondary'
+          }}
+        >
+          {description}
+        </Typography>
+      )}
     </Box>
   );
 };

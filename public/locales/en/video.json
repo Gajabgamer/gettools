@@ -38,7 +38,7 @@
     "title": "Change Video Speed",
     "toolInfo": {
       "longDescription": "{{title}} allows you to adjust the playback speed of your videos directly in your browser. Speed up videos for fast-motion effects or slow them down for slow-motion playback while keeping the audio synchronized. Choose a speed multiplier between 0.25x and 4x to customize your video, then process it easily without installing additional software. This tool supports common video formats and preserves the original video quality as much as possible during processing.",
-      "title": "What is a {{title}}?"
+      "title": "About a {{title}}"
     }
   },
   "compress": {
@@ -128,7 +128,7 @@
     "title": "Loop Video",
     "toolInfo": {
       "description": "This tool allows you to create a looping video by repeating the original video multiple times. You can specify how many times the video should loop.",
-      "title": "What is {{title}}?"
+      "title": "About {{title}}"
     }
   },
   "mergeVideo": {
@@ -136,8 +136,8 @@
     "inputTitle": "Input Videos",
     "longDescription": "This tool allows you to merge or append multiple video files into a single continuous video. Simply upload your video files, arrange them in the desired order, and merge them into one file for easy sharing or editing.",
     "resultTitle": "Merged Video",
-    "shortDescription": "Append and merge videos easily.",
-    "title": "Merge videos"
+    "shortDescription": "Append and merge videos easily",
+    "title": "Merge Videos"
   },
   "resize": {
     "customDimensions": "Custom Dimensions",

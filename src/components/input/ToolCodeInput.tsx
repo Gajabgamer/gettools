@@ -75,11 +75,8 @@ export default function ToolCodeInput({
               outline: 'none !important',
               '.overflow-guard': {
                 height: '100% !important',
-                border:
-                  theme.palette.mode === 'light'
-                    ? '1px solid rgba(0, 0, 0, 0.23)'
-                    : '1px solid rgba(255, 255, 255, 0.23)',
-                borderRadius: 1,
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: '10px',
                 transition: theme.transitions.create(
                   ['border-color', 'background-color'],
                   {

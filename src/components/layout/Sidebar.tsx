@@ -1,0 +1,548 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Box,
+  Collapse,
+  Divider,
+  Drawer,
+  List,
+  ListItemButton,
+  ListItemText,
+  Stack,
+  Typography,
+  useTheme
+} from '@mui/material';
+import { Icon } from '@iconify/react';
+import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { getToolsByCategory, tools } from '@tools/index';
+import { validNamespaces } from '../../i18n';
+import {
+  BOOKMARKS_UPDATED_EVENT,
+  getBookmarkedToolPaths
+} from '@utils/bookmark';
+import { BrandWordmark } from './BrandMark';
+import { getCategoryAccent } from 'config/uiConfig';
+import { USE_CASES } from '../../data/useCases';
+import { BLOG_POSTS } from '../../data/blog';
+
+export const SIDEBAR_WIDTH = 252;
+
+interface SidebarProps {
+  desktopOpen: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export default function Sidebar({
+  desktopOpen,
+  mobileOpen,
+  onCloseMobile
+}: SidebarProps) {
+  const { t } = useTranslation(validNamespaces);
+  const theme = useTheme();
+  const location = useLocation();
+  const currentPath = location.pathname.replace(/^\/+/, '');
+
+  const [bookmarks, setBookmarks] = useState<string[]>(() =>
+    getBookmarkedToolPaths()
+  );
+
+  useEffect(() => {
+    const syncBookmarks = () => setBookmarks(getBookmarkedToolPaths());
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, syncBookmarks);
+    window.addEventListener('storage', syncBookmarks);
+    return () => {
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncBookmarks);
+      window.removeEventListener('storage', syncBookmarks);
+    };
+  }, []);
+
+  const categories = useMemo(() => getToolsByCategory([], t), [t]);
+
+  const activeCategoryType = useMemo(() => {
+    if (location.pathname.startsWith('/categories/')) {
+      return location.pathname.replace('/categories/', '');
+    }
+    const currentTool = tools.find((item) => item.path === currentPath);
+    return currentTool?.type ?? '';
+  }, [location.pathname, currentPath]);
+
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    if (activeCategoryType) initial[activeCategoryType] = true;
+    return initial;
+  });
+
+  useEffect(() => {
+    if (activeCategoryType) {
+      setExpanded((prev) => ({ ...prev, [activeCategoryType]: true }));
+    }
+  }, [activeCategoryType]);
+
+  const favoriteTools = useMemo(() => {
+    const byPath = new Map(tools.map((item) => [item.path, item]));
+    return bookmarks
+      .map((path) => byPath.get(path))
+      .filter((item): item is (typeof tools)[number] => Boolean(item));
+  }, [bookmarks]);
+
+  const toggleCategory = (type: string) => {
+    setExpanded((prev) => ({ ...prev, [type]: !prev[type] }));
+  };
+
+  const sidebarContent = (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        bgcolor: 'background.paper',
+        borderRight: `1px solid ${theme.palette.divider}`
+      }}
+    >
+      {/* Brand header */}
+      <Box
+        sx={{
+          minHeight: 60,
+          px: 2.25,
+          display: 'flex',
+          alignItems: 'center',
+          borderBottom: `1px solid ${theme.palette.divider}`,
+          flexShrink: 0
+        }}
+      >
+        <Link
+          to="/"
+          onClick={onCloseMobile}
+          style={{
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'center'
+          }}
+        >
+          <BrandWordmark markSize={34} />
+        </Link>
+      </Box>
+
+      {/* Scrollable navigation */}
+      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.25, py: 1.5 }}>
+        {/* All tools home link */}
+        <List disablePadding sx={{ mb: 1 }}>
+          <ListItemButton
+            component={Link}
+            to="/"
+            onClick={onCloseMobile}
+            selected={location.pathname === '/'}
+            sx={{
+              borderRadius: 1.5,
+              py: 0.75,
+              px: 1.25,
+              color:
+                location.pathname === '/' ? 'primary.main' : 'text.primary',
+              '&.Mui-selected': {
+                bgcolor: 'primary.light',
+                color: 'primary.main',
+                '&:hover': { bgcolor: 'primary.light' }
+              }
+            }}
+          >
+            <Icon
+              icon="mdi:view-grid-outline"
+              fontSize={18}
+              style={{ marginRight: 10 }}
+            />
+            <ListItemText
+              primary="All Tools"
+              primaryTypographyProps={{
+                fontSize: '0.875rem',
+                fontWeight: location.pathname === '/' ? 600 : 500
+              }}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                fontSize: '0.72rem',
+                fontFamily: "'JetBrains Mono', monospace"
+              }}
+            >
+              {tools.length}
+            </Typography>
+          </ListItemButton>
+
+          <ListItemButton
+            component={Link}
+            to="/guides"
+            onClick={onCloseMobile}
+            selected={location.pathname === '/guides'}
+            sx={{
+              borderRadius: 1.5,
+              py: 0.7,
+              px: 1.25,
+              mt: 0.25,
+              color:
+                location.pathname === '/guides'
+                  ? 'primary.main'
+                  : 'text.primary',
+              '&.Mui-selected': {
+                bgcolor: 'primary.light',
+                color: 'primary.main',
+                '&:hover': { bgcolor: 'primary.light' }
+              }
+            }}
+          >
+            <Icon
+              icon="lucide:book-open"
+              fontSize={18}
+              style={{ marginRight: 10 }}
+            />
+            <ListItemText
+              primary="Guides"
+              primaryTypographyProps={{
+                fontSize: '0.875rem',
+                fontWeight: location.pathname === '/guides' ? 600 : 500
+              }}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                fontSize: '0.72rem',
+                fontFamily: "'JetBrains Mono', monospace"
+              }}
+            >
+              {USE_CASES.length}
+            </Typography>
+          </ListItemButton>
+
+          <ListItemButton
+            component={Link}
+            to="/blog"
+            onClick={onCloseMobile}
+            selected={location.pathname.startsWith('/blog')}
+            sx={{
+              borderRadius: 1.5,
+              py: 0.7,
+              px: 1.25,
+              mt: 0.25,
+              color: location.pathname.startsWith('/blog')
+                ? 'primary.main'
+                : 'text.primary',
+              '&.Mui-selected': {
+                bgcolor: 'primary.light',
+                color: 'primary.main',
+                '&:hover': { bgcolor: 'primary.light' }
+              }
+            }}
+          >
+            <Icon
+              icon="lucide:newspaper"
+              fontSize={18}
+              style={{ marginRight: 10 }}
+            />
+            <ListItemText
+              primary="Blog"
+              primaryTypographyProps={{
+                fontSize: '0.875rem',
+                fontWeight: location.pathname.startsWith('/blog') ? 600 : 500
+              }}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                fontSize: '0.72rem',
+                fontFamily: "'JetBrains Mono', monospace"
+              }}
+            >
+              {BLOG_POSTS.length}
+            </Typography>
+          </ListItemButton>
+        </List>
+
+        {/* Favorites section */}
+        {favoriteTools.length > 0 && (
+          <Box sx={{ mb: 1.5 }}>
+            <Typography
+              variant="overline"
+              sx={{
+                px: 1.25,
+                py: 0.5,
+                display: 'block',
+                color: 'text.secondary',
+                fontSize: '0.67rem',
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                lineHeight: 1.4
+              }}
+            >
+              Favorites
+            </Typography>
+            <List disablePadding>
+              {favoriteTools.map((tool) => {
+                const isSelected = currentPath === tool.path;
+                return (
+                  <ListItemButton
+                    key={`fav-${tool.path}`}
+                    component={Link}
+                    to={`/${tool.path}`}
+                    onClick={onCloseMobile}
+                    selected={isSelected}
+                    sx={{
+                      borderRadius: 1.5,
+                      py: 0.55,
+                      px: 1.25,
+                      mb: 0.15,
+                      '&.Mui-selected': {
+                        bgcolor: 'primary.light',
+                        color: 'primary.main',
+                        '&:hover': { bgcolor: 'primary.light' }
+                      }
+                    }}
+                  >
+                    <Icon
+                      icon="mdi:star"
+                      fontSize={15}
+                      style={{
+                        marginRight: 10,
+                        color: theme.palette.primary.main
+                      }}
+                    />
+                    <ListItemText
+                      primary={t(tool.name)}
+                      primaryTypographyProps={{
+                        fontSize: '0.82rem',
+                        fontWeight: isSelected ? 600 : 400,
+                        noWrap: true
+                      }}
+                    />
+                  </ListItemButton>
+                );
+              })}
+            </List>
+            <Divider sx={{ mt: 1.25 }} />
+          </Box>
+        )}
+
+        {/* Categories accordion */}
+        <Typography
+          variant="overline"
+          sx={{
+            px: 1.25,
+            py: 0.5,
+            display: 'block',
+            color: 'text.secondary',
+            fontSize: '0.67rem',
+            fontWeight: 600,
+            letterSpacing: '0.08em',
+            lineHeight: 1.4
+          }}
+        >
+          Categories
+        </Typography>
+
+        <List disablePadding>
+          {categories.map((category) => {
+            const isOpen = Boolean(expanded[category.type]);
+            const isCatPage =
+              location.pathname === `/categories/${category.type}`;
+            return (
+              <Box key={category.type} sx={{ mb: 0.25 }}>
+                <ListItemButton
+                  onClick={() => toggleCategory(category.type)}
+                  sx={{
+                    borderRadius: 1.5,
+                    py: 0.65,
+                    px: 1.25,
+                    color:
+                      isCatPage || activeCategoryType === category.type
+                        ? 'text.primary'
+                        : 'text.secondary',
+                    '&:hover': {
+                      bgcolor: 'background.hover',
+                      color: 'text.primary'
+                    }
+                  }}
+                >
+                  <Icon
+                    icon={category.icon}
+                    fontSize={18}
+                    style={{
+                      marginRight: 10,
+                      color: getCategoryAccent(
+                        category.type,
+                        theme.palette.mode === 'dark'
+                      ).color
+                    }}
+                  />
+                  <ListItemText
+                    primary={category.rawTitle.replace(/\s+Tools$/i, '')}
+                    primaryTypographyProps={{
+                      fontSize: '0.85rem',
+                      fontWeight:
+                        isCatPage || activeCategoryType === category.type
+                          ? 600
+                          : 500,
+                      noWrap: true
+                    }}
+                  />
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: 'text.secondary',
+                        fontSize: '0.7rem',
+                        fontFamily: "'JetBrains Mono', monospace"
+                      }}
+                    >
+                      {category.tools.length}
+                    </Typography>
+                    <Icon
+                      icon={isOpen ? 'mdi:chevron-down' : 'mdi:chevron-right'}
+                      fontSize={16}
+                    />
+                  </Stack>
+                </ListItemButton>
+
+                <Collapse in={isOpen} timeout="auto" unmountOnExit>
+                  <List disablePadding sx={{ pl: 2.25, py: 0.25 }}>
+                    <ListItemButton
+                      component={Link}
+                      to={`/categories/${category.type}`}
+                      onClick={onCloseMobile}
+                      selected={isCatPage}
+                      sx={{
+                        borderRadius: 1.25,
+                        py: 0.45,
+                        px: 1.25,
+                        mb: 0.1,
+                        '&.Mui-selected': {
+                          bgcolor: 'primary.light',
+                          color: 'primary.main',
+                          '&:hover': { bgcolor: 'primary.light' }
+                        }
+                      }}
+                    >
+                      <ListItemText
+                        primary={`Overview (${category.tools.length})`}
+                        primaryTypographyProps={{
+                          fontSize: '0.78rem',
+                          fontWeight: isCatPage ? 600 : 500,
+                          color: isCatPage ? 'primary.main' : 'text.secondary'
+                        }}
+                      />
+                    </ListItemButton>
+
+                    {category.tools.map((tool) => {
+                      const isSelected = currentPath === tool.path;
+                      return (
+                        <ListItemButton
+                          key={`${category.type}-${tool.path}`}
+                          component={Link}
+                          to={`/${tool.path}`}
+                          onClick={onCloseMobile}
+                          selected={isSelected}
+                          sx={{
+                            borderRadius: 1.25,
+                            py: 0.45,
+                            px: 1.25,
+                            mb: 0.1,
+                            '&.Mui-selected': {
+                              bgcolor: 'primary.light',
+                              color: 'primary.main',
+                              '&:hover': { bgcolor: 'primary.light' }
+                            }
+                          }}
+                        >
+                          <ListItemText
+                            primary={t(tool.name)}
+                            primaryTypographyProps={{
+                              fontSize: '0.8rem',
+                              fontWeight: isSelected ? 600 : 400,
+                              noWrap: true
+                            }}
+                          />
+                        </ListItemButton>
+                      );
+                    })}
+                  </List>
+                </Collapse>
+              </Box>
+            );
+          })}
+        </List>
+      </Box>
+
+      {/* Bottom privacy pill */}
+      <Box
+        sx={{
+          px: 2,
+          py: 1.25,
+          borderTop: `1px solid ${theme.palette.divider}`,
+          flexShrink: 0
+        }}
+      >
+        <Stack direction="row" spacing={0.75} alignItems="center">
+          <Icon
+            icon="mdi:shield-check-outline"
+            fontSize={16}
+            style={{ color: theme.palette.primary.main }}
+          />
+          <Typography variant="caption" color="text.secondary">
+            100% browser-side · Private
+          </Typography>
+        </Stack>
+      </Box>
+    </Box>
+  );
+
+  return (
+    <>
+      {/* Desktop persistent sidebar */}
+      <Box
+        component="nav"
+        aria-label="Tools navigation"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          width: desktopOpen ? SIDEBAR_WIDTH : 0,
+          flexShrink: 0,
+          overflow: 'hidden',
+          transition: 'width 180ms ease'
+        }}
+      >
+        <Box
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            bottom: 0,
+            width: SIDEBAR_WIDTH,
+            transform: desktopOpen ? 'translateX(0)' : 'translateX(-100%)',
+            transition: 'transform 180ms ease',
+            zIndex: 1100
+          }}
+        >
+          {sidebarContent}
+        </Box>
+      </Box>
+
+      {/* Mobile slide-over drawer */}
+      <Drawer
+        anchor="left"
+        open={mobileOpen}
+        onClose={onCloseMobile}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          '& .MuiDrawer-paper': {
+            width: SIDEBAR_WIDTH,
+            border: 'none',
+            backgroundImage: 'none'
+          }
+        }}
+      >
+        {sidebarContent}
+      </Drawer>
+    </>
+  );
+}

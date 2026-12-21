@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 interface BreadcrumbItem {
   title: string;
-  link?: string; // link is optional for the last item
+  link?: string;
 }
 
 interface BreadcrumbComponentProps {
@@ -14,17 +14,34 @@ interface BreadcrumbComponentProps {
 const ToolBreadcrumb: React.FC<BreadcrumbComponentProps> = ({ items }) => {
   const theme = useTheme();
   return (
-    <Breadcrumbs>
+    <Breadcrumbs
+      aria-label="breadcrumb"
+      sx={{ fontSize: '0.82rem', color: 'text.secondary' }}
+    >
       {items.map((item, index) => {
         if (index === items.length - 1 || !item.link) {
           return (
-            <Typography color="textPrimary" key={index}>
+            <Typography
+              key={index}
+              sx={{
+                fontSize: '0.82rem',
+                color: 'text.primary',
+                fontWeight: 500
+              }}
+            >
               {item.title}
             </Typography>
           );
         }
         return (
-          <Link color={theme.palette.primary.main} to={item.link} key={index}>
+          <Link
+            to={item.link}
+            key={index}
+            style={{
+              color: theme.palette.text.secondary,
+              textDecoration: 'none'
+            }}
+          >
             {item.title}
           </Link>
         );
