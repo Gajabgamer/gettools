@@ -64,7 +64,7 @@
 - **Processing Engines:** `@ffmpeg/ffmpeg`, `pdf-lib`, `pdfjs-dist`, `tesseract.js`, `@imgly/background-removal`, `browser-image-compression`, `jimp`, `qrcode`, `react-filerobot-image-editor`
 - **Content & Security:** `marked` + `dompurify` (Markdown rendering), `react-helmet`
 - **SEO & Pre-rendering:** Custom `scripts/generate-sitemap.mjs` and `scripts/prerender-meta.mjs` (powered by `esbuild`) injecting semantic HTML inside `#root`, canonical URLs, OpenGraph tags, and route-specific JSON-LD across all **170** routes
-- **Hosting Config:** Cloudflare Workers Static Assets (`wrangler.jsonc`) & Cloudflare Pages (`public/_headers`, `public/_redirects`), plus `vercel.json`
+- **Hosting Config:** Cloudflare Workers Static Assets (`wrangler.jsonc`, `public/_headers`), plus `vercel.json`
 
 ## Project Structure
 
@@ -72,7 +72,6 @@
 gettools/
 ├── public/
 │   ├── _headers              # Security & cache headers (no blocking COEP)
-│   ├── _redirects            # SPA fallback for deep routes
 │   ├── ads.txt               # Authorized digital sellers record
 │   ├── llms.txt              # Concise index for AI search agents
 │   ├── robots.txt            # Search & AI crawler permissions
