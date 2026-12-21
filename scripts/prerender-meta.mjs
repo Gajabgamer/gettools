@@ -60,15 +60,14 @@ function esc(str) {
 function loadUseCases() {
   if (!fs.existsSync(USE_CASES_FILE)) return [];
   let src = fs.readFileSync(USE_CASES_FILE, 'utf8');
-  // Strip TS React lazy imports and replace lazy(() => ...) with null so esbuild emits pure data
+  // Strip TS React lazy imports and provide a stub lazy() so Prettier wrapping never breaks vm eval
   src = src
-    .replace(/^import\s+.*$/gm, '')
-    .replace(/component:\s*lazy\([^\n]+\)/g, 'component: null')
+    .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
     .replace(/export\s+const\s+USE_CASES[^=]*=/, 'globalThis.__USE_CASES__ =')
     .replace(/export\s+/g, '');
 
   const { code } = transformSync(src, { loader: 'ts', target: 'es2020' });
-  const ctx = { globalThis: {} };
+  const ctx = { globalThis: {}, lazy: () => null };
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   return Array.isArray(ctx.globalThis.__USE_CASES__) ? ctx.globalThis.__USE_CASES__ : [];
