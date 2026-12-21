@@ -143,5 +143,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json}": "prettier --write"
+  },
+  "overrides": {
+    "@swc/core": "1.15.47"
   }
 }
