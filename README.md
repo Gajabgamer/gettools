@@ -1,208 +1,176 @@
 <div align="center">
-        <img src="src/assets/logo.png" width="220" />
-        <br /><br />
-<a href="https://trendshift.io/repositories/13055" target="_blank"><img src="https://trendshift.io/api/badge/repositories/13055" alt="iib0011%2Fomni-tools | Trendshift" style="width: 200px;" width="200"/></a>
-   <br /><br />
-<a href="https://github.com/iib0011/omni-tools/releases">
-          <img src="https://img.shields.io/badge/version-0.6.0-blue?style=for-the-badge" />
-        </a>
-        <a href="https://hub.docker.com/r/iib0011/omni-tools">
-          <img src="https://img.shields.io/docker/pulls/iib0011/omni-tools?style=for-the-badge&logo=docker" />
-        </a>
-        <a href="https://github.com/iib0011">
-          <img src="https://img.shields.io/github/stars/iib0011/omni-tools?style=for-the-badge&logo=github" />
-        </a>
-        <a href="https://github.com/iib0011/omni-tools/blob/main/LICENSE">
-          <img src="https://img.shields.io/github/license/iib0011/omni-tools?style=for-the-badge" />
-        </a>
-        <a href="https://discord.gg/SDbbn3hT4b">
-          <img src="https://img.shields.io/discord/1342971141823664179?label=Discord&style=for-the-badge" />
-        </a>
-        <br /><br />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/logo-light.svg" />
+    <img src="public/logo-light.svg" alt="GetTools Logo" width="220" />
+  </picture>
+
+  <br /><br />
+
+  <p><strong>Free, privacy-first browser utilities, guides, and tech stories.</strong></p>
+  <p>Every file is processed locally in your browser. Zero server uploads. No sign-up required.</p>
+
+  <p>
+    <a href="https://gettools.tech"><img src="https://img.shields.io/badge/Website-gettools.tech-4D61DA?style=flat-square" alt="Website" /></a>
+    <img src="https://img.shields.io/badge/Categories-14-3B82F6?style=flat-square" alt="14 Categories" />
+    <img src="https://img.shields.io/badge/Guides-19-0EA5E9?style=flat-square" alt="19 Guides" />
+    <img src="https://img.shields.io/badge/Pre--rendered_Routes-170-10B981?style=flat-square" alt="170 Pre-rendered Routes" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <a href="#features">Features</a> &middot;
+    <a href="#tech-stack">Tech Stack</a> &middot;
+    <a href="#local-development">Local Development</a> &middot;
+    <a href="#content-workflow">Content Workflow</a> &middot;
+    <a href="#deployment">Deployment</a> &middot;
+    <a href="#license">License</a>
+  </p>
 </div>
 
-Welcome to OmniTools, a self-hosted web app offering a variety of online tools to simplify everyday tasks.
-Whether you are coding, manipulating images/videos, PDFs or crunching numbers, OmniTools has you covered. Please don't
-forget to
-star the repo to support us.
-Here is the [demo](https://omnitools.app) website.
+---
 
-All files are processed entirely on the client side: nothing ever leaves your device.
-Plus, the Docker image is super lightweight at just 28MB, making it fast to deploy and easy to self-host.
+## Overview
 
-![img.png](docs-images/img.png)
+**GetTools** is a clean, English-only web platform built on top of the MIT-licensed [OmniTools](https://github.com/iib0011/omni-tools) utility engine. It pairs everyday client-side utilities across 14 categories with 19 step-by-step use-case guides, a story-driven tech blog, and build-time static HTML pre-rendering for fast crawling and indexing.
 
-## Table of Contents
-
-- [Features](#features)
-- [Self-host](#self-hostrun)
-- [Contribute](#contribute)
-- [Contact](#contact)
-- [License](#license)
+> **Privacy by architecture:** Images, PDFs, audio, video, text, and structured data stay inside browser memory using JavaScript and WebAssembly. There is no file-upload backend or user account database.
 
 ## Features
 
-We strive to offer a variety of tools, including:
+### Utility Categories (14)
 
-### **Image/Video/Audio Tools**
+| Category | Examples |
+| --- | --- |
+| **Image & PNG** | Resize, compress, crop, rotate, watermark, OCR (`tesseract.js`), background removal, QR code generation, JPG/PNG/WebP conversion |
+| **PDF** | Merge, split, rotate, password-protect, PDF-to-PNG conversion |
+| **Video & Audio** | Trim, crop, convert, extract audio using single-threaded WebAssembly (`@ffmpeg/ffmpeg`) |
+| **JSON, CSV & XML** | Prettify, minify, validate, compare, convert between JSON, CSV, TSV, and XML |
+| **Text & Lists** | Split, diff/compare, remove duplicates, sort, case conversion, regex and string cleanup |
+| **Time, Numbers & GIF** | Unix timestamp conversion, date calculators, unit converters, math utilities, GIF tools |
 
-- Image Resizer
-- Image Converter
-- Image Editor
-- Video Trimmer
-- Video Reverser
-- And more...
+### Interface & Platform
 
-### **PDF Tools**
+- **Responsive studio layout:** Collapsible sidebar (`252px`), compact hairline settings panels, auto-collapse on tool pages, and persistent brand header.
+- **Instant command search:** Press `Ctrl+K` / `Cmd+K` anywhere to jump to any tool.
+- **Accessible theming:** Light, dark, and system themes with WCAG AA verified accents (`#4D61DA` light / `#8596F5` dark) and thin cross-browser scrollbars.
+- **Bookmarked favorites:** Pin frequently used tools locally via `localStorage`.
+- **Guides & Blog:** 19 task-specific `/use-cases/*` guides (with reference tables and FAQs) plus a Markdown-powered `/blog` with copyable code snippets, share links, and related tool cards.
+- **Full legal & info pages:** `/about`, `/privacy`, `/terms`, and `/contact` linked globally in the footer.
 
-- PDF Splitter
-- PDF Merger
-- PDF Editor
-- And more...
+## Tech Stack
 
-### **Text/List Tools**
+- **Frontend:** React 18, TypeScript, Vite 5 (`@vitejs/plugin-react-swc`), Material UI 5, Emotion, React Router 6
+- **Processing Engines:** `@ffmpeg/ffmpeg`, `pdf-lib`, `pdfjs-dist`, `tesseract.js`, `@imgly/background-removal`, `browser-image-compression`, `jimp`, `qrcode`, `react-filerobot-image-editor`
+- **Content & Security:** `marked` + `dompurify` (Markdown rendering), `react-helmet`
+- **SEO & Pre-rendering:** Custom `scripts/generate-sitemap.mjs` and `scripts/prerender-meta.mjs` (powered by `esbuild`) injecting semantic HTML inside `#root`, canonical URLs, OpenGraph tags, and route-specific JSON-LD across all **170** routes
+- **Hosting Config:** Cloudflare Workers Static Assets (`wrangler.jsonc`) & Cloudflare Pages (`public/_headers`, `public/_redirects`), plus `vercel.json`
 
-- Case Converters
-- List Shuffler
-- Text Formatters
-- And more...
+## Project Structure
 
-### **Date and Time Tools**
-
-- Date Calculators
-- Time Zone Converters
-- And more...
-
-### **Math Tools**
-
-- Generate Prime Numbers
-- Calculate voltage, current, or resistance
-- And more...
-
-### **Data Tools**
-
-- JSON Tools
-- CSV Tools
-- XML Tools
-- And more...
-
-Stay tuned as we continue to expand and improve our collection!
-
-## Self-host/Run
-
-### Docker
-
-```bash
-docker run -d --name omni-tools --restart unless-stopped -p 8080:80 iib0011/omni-tools:latest
+```text
+gettools/
+├── public/
+│   ├── _headers              # Security & cache headers (no blocking COEP)
+│   ├── _redirects            # SPA fallback for deep routes
+│   ├── ads.txt               # Authorized digital sellers record
+│   ├── llms.txt              # Concise index for AI search agents
+│   ├── robots.txt            # Search & AI crawler permissions
+│   ├── sitemap.xml           # Auto-generated at build time (170 URLs)
+│   └── locales/en/           # English-only copy and tool metadata
+├── scripts/
+│   ├── generate-sitemap.mjs  # Builds public/sitemap.xml from repo routes
+│   ├── prerender-meta.mjs    # Injects static HTML, canonicals & JSON-LD
+│   ├── draft-post.mjs        # Local Gemini CLI drafter (Blog + X package)
+│   ├── admin-server.mjs      # Local-only Admin Studio backend (127.0.0.1:4177)
+│   └── admin-ui.html         # Local-only Admin Studio UI
+├── src/
+│   ├── components/           # Shell, sidebar, command search, tool workspace
+│   ├── config/               # siteConfig, adsConfig, muiConfig, routesConfig
+│   ├── content/blog/         # Published Markdown posts (drafts/ is gitignored)
+│   ├── data/                 # blog loader, useCases (19 guides), legalPages
+│   └── pages/                # home, guides, blog, info, use-cases, tools/*
+├── wrangler.jsonc            # Cloudflare Static Assets & observability config
+└── vite.config.ts
 ```
 
-### Docker Compose
+## Local Development
 
-```yaml
-services:
-  omni-tools:
-    image: iib0011/omni-tools:latest
-    container_name: omni-tools
-    restart: unless-stopped
-    ports:
-      - "8080:80"
+### Prerequisites
 
-```
+- **Node.js** 18+ (20+ recommended)
+- **npm** 9+
 
-## Contribute
-
-This is a React Project with Typescript Material UI. We use icons from [Iconify](https://icon-sets.iconify.design)
-
-### Project setup
+### Setup & Run
 
 ```bash
-git clone https://github.com/iib0011/omni-tools.git
-cd omni-tools
-npm i
+git clone https://github.com/Gajabgamer/gettools.git
+cd gettools
+npm install
 npm run dev
 ```
 
-### Create a new tool
+The dev server starts at `http://localhost:5173`.
 
-```bash
-npm run script:create:tool my-tool-name folder1 # npm run script:create:tool split pdf
-```
+### Useful Scripts
 
-For tools located under multiple nested directories, use:
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Vite development server |
+| `npm run build` | Generate `sitemap.xml`, run `tsc`, build `dist/`, and pre-render all 170 routes |
+| `npm run serve` | Preview the built `dist/` bundle locally |
+| `npm run sitemap` | Regenerate `public/sitemap.xml` only |
+| `npm run typecheck` | Run TypeScript checking (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint with `--max-warnings=0 --fix` |
+| `npm run test` | Run Vitest unit tests |
+| `npm run test:e2e` | Run Playwright end-to-end tests |
+| `npm run script:create:tool` | Scaffold a new tool module |
+| `npm run admin` | Start the local-only Content Admin Studio (`http://127.0.0.1:4177`) |
+| `npm run draft -- --topic "..."` | Generate a review-first blog + X draft from the CLI |
 
-```bash
-npm run script:create:tool my-tool-name folder1/folder2 # npm run script:create:tool compress image/png
-```
+> **Windows / low-memory tip:** If `vite build` hits the default Node heap limit, run:
+> ```powershell
+> $env:NODE_OPTIONS="--max-old-space-size=4096"; npm run build
+> ```
 
-Use `folder1\folder2` on Windows.
+## Content Workflow
 
-### Run tests
+GetTools includes an optional, **local-only** publishing workflow for writing tech stories and developer guides without ever exposing API keys in the frontend bundle or auto-publishing unreviewed AI content.
 
-```bash
-npm run test
-```
+1. Copy `.env.example` to `.env.local` (gitignored).
+2. Run `npm run admin` and open `http://127.0.0.1:4177`.
+3. Add your keys once in **API Keys**:
+   - `GEMINI_API_KEY` (Google AI Studio)
+   - `NEWS_API_KEY` (optional; falls back to free Hacker News search)
+   - `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` (optional; zero-key X Composer mode works without them)
+4. Draft from recent news or your own angle, fact-check any `[VERIFY: ...]` markers, edit in Markdown, publish to `src/content/blog/`, rebuild, and share as an aligned X post + reply.
 
-- For e2e tests
+All API keys and unpublished drafts stay strictly on your local machine (`.env.local`, `drafts/`, and `src/content/blog/drafts/` are excluded by `.gitignore`).
 
-```bash
-npm run test:e2e
-```
+## Deployment
 
-### i18n (Translations)
-The translation files are [here](public/locales). Only edit these if you are a developer. For non developers, use [Locize](https://www.locize.app/register?invitation=YOIH0Dyz3KHh3uQFCGYe9v1QOUoq8W5ySgmlwjX9cSypeJmt8F40brDtVbXb71fK).
+### Cloudflare Workers (Static Assets) or Cloudflare Pages
 
-<!-- I18N-COVERAGE:START -->
-| Language | Translation status | Missing keys |
-|----------|--------------------|--------------|
-| uk - Ukrainian  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 95%` | 88 |
-| zh - Chinese  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░ 69%` | 566 |
-| ru - Russian  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░ 68%` | 581 |
-| hi - Hindi  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░ 67%` | 593 |
-| de - German  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-| es - Spanish  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-| fr - French  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-| ja - Japanese  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-| nl - Dutch  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-| pt - Portuguese  | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░ 66%` | 603 |
-<!-- I18N-COVERAGE:END -->
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+- **Environment variables:**
+  - `NODE_OPTIONS=--max-old-space-size=4096`
+  - `SITE_URL=https://gettools.tech` *(override if deploying to another domain)*
+  - `VITE_SITE_URL=https://gettools.tech`
+  - `VITE_CONTACT_EMAIL=hello@gettools.tech`
 
-## ⭐ Star History
+Static assets are configured via [wrangler.jsonc](wrangler.jsonc) with `not_found_handling: "single-page-application"` and `observability.logs` enabled. Security/cache headers and `/ads.txt` content-type rules live in [public/_headers](public/_headers).
 
-<img src="https://star-history.dera.page/svg?repos=iib0011/omni-tools&type=Date"/>
+> **Note on ads & headers:** GetTools uses single-threaded FFmpeg WASM, so **no** `Cross-Origin-Embedder-Policy: require-corp` header is set — third-party scripts such as Google AdSense load without isolation conflicts.
 
-## 🤝 Looking to contribute?
+## Attribution & License
 
-We welcome contributions! You can help by:
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
-- Reporting bugs
-- Suggesting new features in GitHub issues or [here](https://tally.so/r/nrkkx2)
-- Translating in [Locize project](https://www.locize.app/register?invitation=YOIH0Dyz3KHh3uQFCGYe9v1QOUoq8W5ySgmlwjX9cSypeJmt8F40brDtVbXb71fK).
-- Improving documentation
-- Submitting pull requests
-
-
-You can also join our [Discord server](https://discord.gg/SDbbn3hT4b)
-## 🧡 Sponsors
-<div align="center">
-  <a href="https://www.locize.com/" target="_blank">
-    <img src="docs-images/locizeSponsor.svg" alt="Locize" width="200"/>
-  </a>
-</div>
-
-Thanks to [Locize](https://www.locize.com) for sponsoring OmniTools and supporting localization efforts.
-They make translation management simple and developer-friendly.
-
-## Contributors
-
-<a href="https://github.com/iib0011/omni-tools/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=iib0011/omni-tools" />
-</a>
+Built on the open-source utility engine from [OmniTools](https://github.com/iib0011/omni-tools) by Ibrahima Gaye Coulibaly and contributors. Original copyright notices and MIT license terms are preserved.
 
 ## Contact
 
-For any questions or suggestions, feel free to open an issue or contact me at:
-[ibracool99@gmail.com](mailto:ibracool99@gmail.com)
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+- Website: [https://gettools.tech](https://gettools.tech)
+- Email: [hello@gettools.tech](mailto:hello@gettools.tech)
+- Issues & feedback: [GitHub Issues](https://github.com/Gajabgamer/gettools/issues)
