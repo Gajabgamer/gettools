@@ -160,6 +160,7 @@ export default function OnlineClipboardPage({
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [sentEncrypted, setSentEncrypted] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showExtSteps, setShowExtSteps] = useState(false);
 
   // Retrieve state
   const [retrieveCode, setRetrieveCode] = useState('');
@@ -1573,6 +1574,147 @@ export default function OnlineClipboardPage({
         expiry window you select (15 min to 24 hr), then deletes items
         automatically.
       </Alert>
+
+      {/* Free Manual Browser Extension Download */}
+      {!embedded && (
+        <Box
+          sx={{
+            mt: 2.5,
+            p: { xs: 2, sm: 2.25 },
+            borderRadius: '14px',
+            bgcolor: 'background.paper',
+            border: `1px solid ${theme.palette.divider}`
+          }}
+        >
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            alignItems={{ xs: 'flex-start', sm: 'center' }}
+            justifyContent="space-between"
+          >
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  bgcolor: isDark
+                    ? 'rgba(133, 150, 245, 0.16)'
+                    : 'rgba(77, 97, 218, 0.1)',
+                  color: 'primary.main'
+                }}
+              >
+                <Icon icon="lucide:puzzle" fontSize={20} />
+              </Box>
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 700, lineHeight: 1.3 }}
+                >
+                  Chrome, Edge &amp; Brave Extension
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', lineHeight: 1.45 }}
+                >
+                  Right-click send, current tab URL, 6-digit PIN &amp; QR popup.
+                  Free manual install (.zip).
+                </Typography>
+              </Box>
+            </Stack>
+
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              sx={{ flexShrink: 0, width: { xs: '100%', sm: 'auto' } }}
+            >
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setShowExtSteps((prev) => !prev)}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {showExtSteps ? 'Hide steps' : 'How to install'}
+              </Button>
+              <Button
+                component="a"
+                href="/downloads/gettools-online-clipboard-extension.zip"
+                download="gettools-online-clipboard-extension.zip"
+                variant="contained"
+                size="small"
+                startIcon={<Icon icon="lucide:download" fontSize={16} />}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  boxShadow: 'none',
+                  whiteSpace: 'nowrap',
+                  '& .MuiButton-startIcon': { ml: 0, mr: 0.75 }
+                }}
+              >
+                Download .zip
+              </Button>
+            </Stack>
+          </Stack>
+
+          {showExtSteps && (
+            <Box
+              sx={{
+                mt: 2,
+                pt: 1.75,
+                borderTop: `1px solid ${theme.palette.divider}`
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 700, display: 'block', mb: 1 }}
+              >
+                Install manually in 1 minute (Manifest V3):
+              </Typography>
+              <Box
+                component="ol"
+                sx={{
+                  m: 0,
+                  pl: 2.25,
+                  display: 'grid',
+                  gap: 0.75,
+                  fontSize: '0.8125rem',
+                  color: 'text.secondary'
+                }}
+              >
+                <li>
+                  Extract <code>gettools-online-clipboard-extension.zip</code>{' '}
+                  to a permanent folder on your computer.
+                </li>
+                <li>
+                  Open <code>chrome://extensions</code> (or{' '}
+                  <code>edge://extensions</code> /{' '}
+                  <code>brave://extensions</code>).
+                </li>
+                <li>
+                  Turn on <strong>Developer mode</strong> in the top-right
+                  corner.
+                </li>
+                <li>
+                  Click <strong>Load unpacked</strong>, select the extracted{' '}
+                  <code>gettools-online-clipboard</code> folder, and pin the
+                  GetTools icon to your toolbar.
+                </li>
+              </Box>
+            </Box>
+          )}
+        </Box>
+      )}
 
       {/* How it works + FAQs (below card, ad-free spacing) */}
       {!embedded && (

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools Online Clipboard</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <a
+        href="https://gettools.tech/online-clipboard"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="brand"
+        title="Open full Online Clipboard on gettools.tech"
+      >
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">Clipboard</span>
+      </a>
+      <a
+        href="https://gettools.tech/online-clipboard"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="icon-link"
+        title="Open web app (images & files)"
+      >
+        Full App &#8599;
+      </a>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-send" class="tab active" role="tab" aria-selected="true">
+        &#8593; Send
+      </button>
+      <button type="button" id="tab-retrieve" class="tab" role="tab" aria-selected="false">
+        &#8595; Retrieve
+      </button>
+    </div>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <!-- SEND VIEW -->
+    <main id="panel-send" class="panel">
+      <div id="send-form">
+        <textarea
+          id="send-text"
+          rows="5"
+          placeholder="Paste text, link, or code snippet..."
+          spellcheck="false"
+        ></textarea>
+
+        <div class="quick-row">
+          <button type="button" id="btn-current-tab" class="btn-chip">
+            Use current tab URL
+          </button>
+          <button type="button" id="btn-paste-send" class="btn-chip">
+            Paste from clipboard
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="ttl-group">
+            <span class="label">Expires:</span>
+            <button type="button" class="ttl-btn active" data-ttl="15m">15m</button>
+            <button type="button" class="ttl-btn" data-ttl="1h">1h</button>
+            <button type="button" class="ttl-btn" data-ttl="24h">24h</button>
+          </div>
+        </div>
+
+        <div class="checks-row">
+          <label class="check">
+            <input type="checkbox" id="opt-encrypt" />
+            <span>Encrypt (QR/Link)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="opt-burn" />
+            <span>Delete after reading</span>
+          </label>
+        </div>
+
+        <button type="button" id="btn-send" class="btn-primary full">
+          &#8593; Send Text
+        </button>
+      </div>
+
+      <div id="send-result" class="sent-card hidden">
+        <div id="sent-badge" class="pill-ok">Ready to Retrieve</div>
+        <div id="sent-pin" class="pin-boxes" aria-label="Retrieval PIN"></div>
+        <div id="sent-countdown" class="countdown"></div>
+
+        <div class="qr-frame">
+          <img id="sent-qr" alt="QR code" width="148" height="148" />
+        </div>
+
+        <div id="sent-encrypt-note" class="alert info hidden">
+          Share the <strong>QR code or full link</strong> so the other device gets the decryption key.
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="btn-copy-pin" class="btn-primary">Copy PIN</button>
+          <button type="button" id="btn-copy-link" class="btn-outline">Copy Link</button>
+          <button type="button" id="btn-delete-sent" class="btn-danger-outline">Delete</button>
+        </div>
+        <button type="button" id="btn-send-another" class="btn-text">Send Another</button>
+      </div>
+    </main>
+
+    <!-- RETRIEVE VIEW -->
+    <main id="panel-retrieve" class="panel hidden">
+      <label class="field-label" for="retrieve-input">6-digit PIN or share link</label>
+      <div class="retrieve-row">
+        <input
+          type="text"
+          id="retrieve-input"
+          class="text-input pin-input"
+          placeholder="e.g. 543210"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" id="btn-retrieve" class="btn-primary">Retrieve</button>
+      </div>
+
+      <div id="retrieve-key-wrap" class="hidden">
+        <label class="field-label" for="retrieve-key">Encryption key (#key=...)</label>
+        <input
+          type="text"
+          id="retrieve-key"
+          class="text-input"
+          placeholder="Paste key or full share URL"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <div id="retrieve-result" class="retrieved-card hidden">
+        <div class="retrieved-meta">
+          <span id="retrieved-status" class="pill-ok">Retrieved</span>
+          <span id="retrieved-countdown" class="countdown"></span>
+        </div>
+
+        <pre id="retrieved-text" class="code-box hidden"></pre>
+
+        <div id="retrieved-text-actions" class="action-row hidden">
+          <button type="button" id="btn-copy-retrieved" class="btn-primary">Copy Text</button>
+          <button type="button" id="btn-download-txt" class="btn-outline">Download .txt</button>
+        </div>
+
+        <div id="retrieved-files" class="files-list"></div>
+
+        <div class="retrieved-foot">
+          <button type="button" id="btn-delete-retrieved" class="btn-danger-text hidden">
+            Delete from server now
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech" target="_blank" rel="noopener noreferrer">
+        134 free browser tools
+      </a>
+      <span>&middot;</span>
+      <a href="https://gettools.tech/privacy" target="_blank" rel="noopener noreferrer">
+        Privacy
+      </a>
+    </footer>
+
+    <script src="crypto.js"></script>
+    <script src="qrcode-lib.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

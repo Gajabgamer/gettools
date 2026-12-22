@@ -17,6 +17,7 @@
     "build": "node scripts/generate-sitemap.mjs && tsc && vite build && node scripts/prerender-meta.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "indexnow": "node scripts/indexnow.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
     "serve": "vite preview",
     "test": "vitest",
     "test:e2e": "playwright test",
