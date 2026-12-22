@@ -23,6 +23,7 @@ function walkMetaFiles(dir, files = []) {
 const categories = new Set();
 const routes = new Set([
   '/',
+  '/online-clipboard',
   '/guides',
   '/blog',
   '/about',
@@ -86,7 +87,7 @@ const xml = [
     const priority =
       route === '/'
         ? '1.0'
-        : route === '/guides' || route.startsWith('/use-cases/')
+        : route === '/online-clipboard' || route === '/guides' || route.startsWith('/use-cases/')
           ? '0.9'
           : route === '/blog' || route.startsWith('/blog/') || route.startsWith('/categories/')
             ? '0.8'

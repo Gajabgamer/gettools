@@ -1,6 +1,7 @@
 # GetTools robots.txt
 User-agent: *
 Allow: /
+Disallow: /api/
 
 # Explicitly allow search crawlers & AI search citation bots
 User-agent: Googlebot

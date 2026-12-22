@@ -1,0 +1,258 @@
+export { ClipStore } from './clip-store.js';
+
+const MAX_TEXT_BYTES = 100 * 1024; // 100 KB (ciphertext overhead allowed below)
+const MAX_ENCRYPTED_TEXT_BYTES = 150 * 1024;
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_TTLS = new Map([
+  ['15m', 15 * 60 * 1000],
+  ['1h', 60 * 60 * 1000],
+  ['24h', 24 * 60 * 60 * 1000]
+]);
+
+const BLOCKED_EXTENSIONS = new Set([
+  'html',
+  'htm',
+  'xhtml',
+  'svg',
+  'exe',
+  'bat',
+  'cmd',
+  'com',
+  'scr',
+  'apk',
+  'msi',
+  'ps1',
+  'js',
+  'mjs',
+  'cjs',
+  'vbs',
+  'jar',
+  'dll',
+  'sh'
+]);
+
+// Lightweight per-isolate rate limiter (burst protection)
+const rateBuckets = new Map();
+function allowRate(ip, action, limit, windowMs) {
+  const key = `${ip || 'unknown'}:${action}`;
+  const now = Date.now();
+  const entry = rateBuckets.get(key);
+  if (!entry || now >= entry.resetAt) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= limit) return false;
+  entry.count += 1;
+  return true;
+}
+
+function jsonRes(status, data) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+function generateSixDigitPin() {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+
+function generateUploadToken() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function getFileExtension(name) {
+  const clean = String(name || '')
+    .trim()
+    .toLowerCase();
+  const dot = clean.lastIndexOf('.');
+  if (dot === -1 || dot === clean.length - 1) return '';
+  return clean.slice(dot + 1);
+}
+
+function getRoomStub(env, code) {
+  const id = env.CLIP_STORE.idFromName(`clip:${code}`);
+  return env.CLIP_STORE.get(id);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    // Only intercept /api/clip/* routes; everything else serves static assets untouched
+    if (!pathname.startsWith('/api/clip')) {
+      return env.ASSETS.fetch(request);
+    }
+
+    const ip = request.headers.get('CF-Connecting-IP') || 'local';
+
+    // POST /api/clip — Create clip (text, image, or file session)
+    if (request.method === 'POST' && pathname === '/api/clip') {
+      if (!allowRate(ip, 'create', 25, 60_000)) {
+        return jsonRes(429, {
+          error: 'Too many requests. Please wait a minute.'
+        });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonRes(400, { error: 'Invalid JSON request.' });
+      }
+
+      const kind = ['text', 'image', 'file'].includes(body.kind)
+        ? body.kind
+        : 'text';
+      const encrypted = Boolean(body.encrypted);
+      const burnAfterRead = Boolean(body.burnAfterRead);
+      const ttlKey = ALLOWED_TTLS.has(body.ttl) ? body.ttl : '15m';
+      const ttlMs = ALLOWED_TTLS.get(ttlKey);
+      const expiresAt = Date.now() + ttlMs;
+      const textContent = typeof body.text === 'string' ? body.text : '';
+      const expectedFiles = Number(body.expectedFiles) || 0;
+
+      if (kind === 'text' && !textContent.trim()) {
+        return jsonRes(400, {
+          error: 'Please enter some text before sending.'
+        });
+      }
+
+      const textBytes = new TextEncoder().encode(textContent).byteLength;
+      const textLimit = encrypted ? MAX_ENCRYPTED_TEXT_BYTES : MAX_TEXT_BYTES;
+      if (textBytes > textLimit) {
+        return jsonRes(413, { error: 'Text exceeds the 100 KB limit.' });
+      }
+      if (expectedFiles < 0 || expectedFiles > 3) {
+        return jsonRes(400, { error: 'Up to 3 files allowed per clip.' });
+      }
+
+      const uploadToken = generateUploadToken();
+
+      // Retry up to 12 times in case of a rare active 6-digit PIN collision
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const code = generateSixDigitPin();
+        const stub = getRoomStub(env, code);
+        const createRes = await stub.fetch(
+          'https://clip.internal/internal/create',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code,
+              kind,
+              textContent,
+              encrypted,
+              burnAfterRead,
+              uploadToken,
+              expectedFiles,
+              expiresAt
+            })
+          }
+        );
+        if (createRes.status === 409) continue;
+        return createRes;
+      }
+
+      return jsonRes(503, {
+        error: 'Could not allocate a free PIN. Please try again.'
+      });
+    }
+
+    // Match /api/clip/:code and /api/clip/:code/file(/:fileId)
+    const clipMatch = pathname.match(
+      /^\/api\/clip\/(\d{6})(?:\/(file)(?:\/([a-zA-Z0-9]+))?)?$/
+    );
+    if (!clipMatch) {
+      return jsonRes(400, {
+        error: 'Invalid clipboard code. Enter a 6-digit number.'
+      });
+    }
+
+    const [, code, subResource, fileId] = clipMatch;
+    const stub = getRoomStub(env, code);
+
+    // PUT /api/clip/:code/file — Attach an image or file
+    if (request.method === 'PUT' && subResource === 'file' && !fileId) {
+      if (!allowRate(ip, 'upload', 30, 60_000)) {
+        return jsonRes(429, {
+          error: 'Too many uploads. Please wait a minute.'
+        });
+      }
+
+      const uploadToken = request.headers.get('X-Upload-Token') || '';
+      const rawName = decodeURIComponent(
+        request.headers.get('X-File-Name') || 'file'
+      );
+      const isEncrypted = request.headers.get('X-File-Encrypted') === '1';
+
+      // Block dangerous executable/inline script extensions in unencrypted mode
+      const ext = getFileExtension(rawName);
+      if (!isEncrypted && BLOCKED_EXTENSIONS.has(ext)) {
+        return jsonRes(400, {
+          error: `File type ".${ext}" is blocked for safety.`
+        });
+      }
+
+      const contentLen = Number(request.headers.get('Content-Length') || '0');
+      if (contentLen > MAX_FILE_BYTES + 1024 * 64) {
+        return jsonRes(413, { error: 'Each file must be 5 MB or smaller.' });
+      }
+
+      const forwardHeaders = new Headers({
+        'X-Upload-Token': uploadToken,
+        'X-File-Name': encodeURIComponent(rawName),
+        'X-File-Mime':
+          request.headers.get('X-File-Mime') || 'application/octet-stream'
+      });
+
+      return stub.fetch('https://clip.internal/internal/file', {
+        method: 'PUT',
+        headers: forwardHeaders,
+        body: request.body
+      });
+    }
+
+    // GET /api/clip/:code/file/:fileId — Download attachment
+    if (request.method === 'GET' && subResource === 'file' && fileId) {
+      if (!allowRate(ip, 'download', 60, 60_000)) {
+        return jsonRes(429, { error: 'Too many requests. Please slow down.' });
+      }
+      return stub.fetch(
+        `https://clip.internal/internal/file/${encodeURIComponent(fileId)}`,
+        {
+          method: 'GET'
+        }
+      );
+    }
+
+    // GET /api/clip/:code — Retrieve clip metadata & text
+    if (request.method === 'GET' && !subResource) {
+      if (!allowRate(ip, 'get', 60, 60_000)) {
+        return jsonRes(429, {
+          error: 'Too many lookups. Please wait a minute.'
+        });
+      }
+      return stub.fetch('https://clip.internal/internal/get', {
+        method: 'GET'
+      });
+    }
+
+    // DELETE /api/clip/:code — Immediately wipe clip
+    if (request.method === 'DELETE' && !subResource) {
+      return stub.fetch('https://clip.internal/internal/delete', {
+        method: 'DELETE'
+      });
+    }
+
+    return jsonRes(404, { error: 'Not found' });
+  }
+};

@@ -10,11 +10,16 @@ const GuidesPage = lazy(() => import('../pages/guides'));
 const InfoPage = lazy(() => import('../pages/info'));
 const BlogIndexPage = lazy(() => import('../pages/blog'));
 const BlogPostPage = lazy(() => import('../pages/blog/post'));
+const OnlineClipboardPage = lazy(() => import('../pages/online-clipboard'));
 
 const routes: RouteObject[] = [
   {
     path: '/',
     element: <Home />
+  },
+  {
+    path: '/online-clipboard',
+    element: <OnlineClipboardPage />
   },
   {
     path: '/guides',

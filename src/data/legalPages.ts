@@ -119,7 +119,14 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '1. Local File Processing',
         paragraphs: [
-          'All conversion, editing, compression, formatting, and analysis tools on GetTools execute locally inside your web browser. Files you select or drag into a tool are processed in your browser memory and downloaded directly back to your device. We do not upload, store, inspect, or back up the contents of your files on our servers.'
+          'All standard conversion, editing, compression, formatting, and analysis tools on GetTools execute locally inside your web browser. Files you select or drag into those tools are processed in your browser memory and downloaded directly back to your device. We do not upload, store, inspect, or back up those file contents on our servers.'
+        ]
+      },
+      {
+        heading: '1b. Online Clipboard (Temporary Transfer Storage)',
+        paragraphs: [
+          'Our optional Online Clipboard (/online-clipboard) is the one feature that uses temporary cloud storage (Cloudflare SQLite Durable Objects) strictly to move text, images, or small files between your devices using a 6-digit PIN or QR code.',
+          'All Online Clipboard items automatically delete themselves when the selected expiry window ends (15 minutes, 1 hour, or 24 hours), immediately after reading when Delete after reading is enabled, or immediately when you click Delete Now. When you enable Encrypt (QR / Link only), your browser encrypts text and files locally with AES-GCM 256-bit before uploading; the decryption key stays only inside your share link #fragment and QR code and is never sent to our server.'
         ]
       },
       {

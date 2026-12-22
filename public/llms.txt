@@ -4,6 +4,7 @@
 
 ## Site
 - URL: https://gettools.tech/
+- Online Clipboard: https://gettools.tech/online-clipboard
 - Guides Index: https://gettools.tech/guides
 - Blog Index: https://gettools.tech/blog
 - About: https://gettools.tech/about

@@ -33,6 +33,7 @@ export default function AppShell({
 
   const isBrowsePage =
     location.pathname === '/' ||
+    location.pathname === '/online-clipboard' ||
     location.pathname === '/guides' ||
     location.pathname === '/blog' ||
     location.pathname.startsWith('/categories/');
@@ -203,9 +204,19 @@ export default function AppShell({
           >
             <Stack direction="row" flexWrap="wrap" gap={2} alignItems="center">
               <Typography variant="caption" color="text.secondary">
-                © {new Date().getFullYear()} GetTools. Files are processed
-                locally in your browser.
+                © {new Date().getFullYear()} GetTools. Browser tools run
+                locally.
               </Typography>
+              <Link
+                to="/online-clipboard"
+                style={{
+                  fontSize: '0.75rem',
+                  color: theme.palette.text.secondary,
+                  textDecoration: 'none'
+                }}
+              >
+                Online Clipboard
+              </Link>
               {INFO_PAGES.map((item) => (
                 <Link
                   key={item.slug}

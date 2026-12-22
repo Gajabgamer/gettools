@@ -1,10 +1,27 @@
 {
   "name": "gettools",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-22",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CLIP_STORE",
+        "class_name": "ClipStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ClipStore"]
+    }
+  ],
   "observability": {
     "logs": {
       "enabled": true,

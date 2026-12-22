@@ -292,7 +292,52 @@ writeRouteFile(
 );
 count += 1;
 
-// 2. /guides hub page
+// 2. /online-clipboard page
+const clipUrl = `${SITE_URL}/online-clipboard`;
+const clipDesc =
+  'Copy and paste text, screenshots, images, and small files between phone, laptop, PC, or VM using a 6-digit PIN or QR code. No login, auto-expires, optional AES-GCM encryption.';
+const clipJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: 'GetTools Online Clipboard',
+      url: clipUrl,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: clipDesc
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Online Clipboard', item: clipUrl }
+      ]
+    }
+  ]
+};
+const clipBody = [
+  `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Online Clipboard</nav>`,
+  `<h1>Online Clipboard</h1>`,
+  `<p>${esc(clipDesc)}</p>`,
+  `<section><h2>How It Works</h2><ol><li>Paste text, press Ctrl+V for a screenshot, or attach up to 3 small files (5 MB each).</li><li>Pick your expiry window (15 min, 1 hour, or 24 hours) and optional AES-GCM encryption or Delete after reading.</li><li>Retrieve on any phone, laptop, PC, or virtual machine using the 6-digit PIN or QR code.</li></ol></section>`,
+  `<section><h2>Privacy &amp; Safety</h2><p>Items auto-delete when they expire or immediately when you click Delete Now. Optional encryption keeps the decryption key only inside your share link #fragment and QR code.</p></section>`
+].join('\n');
+writeRouteFile(
+  '/online-clipboard',
+  injectHeadAndBody(
+    '/online-clipboard',
+    'Online Clipboard: Send Text, Images & Files | GetTools',
+    clipDesc,
+    clipJsonLd,
+    clipBody
+  )
+);
+count += 1;
+
+// 2b. /guides hub page
 const guidesJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
