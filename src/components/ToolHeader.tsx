@@ -18,6 +18,7 @@ import {
 } from '@utils/bookmark';
 import { useTranslation } from 'react-i18next';
 import { getCategoryAccent } from 'config/uiConfig';
+import ShareButton, { buildToolShareMessage } from './ShareButton';
 
 interface ToolHeaderProps {
   title: string;
@@ -160,20 +161,27 @@ export default function ToolHeader({
           </Box>
         </Stack>
 
-        {examplesVisible && (
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() =>
-              document
-                .getElementById('examples')
-                ?.scrollIntoView({ behavior: 'smooth' })
-            }
-            sx={{ flexShrink: 0 }}
-          >
-            Examples
-          </Button>
-        )}
+        <Stack direction="row" spacing={1} alignItems="center" flexShrink={0}>
+          <ShareButton
+            path={`/${path.replace(/^\/+/, '')}`}
+            title={title}
+            message={buildToolShareMessage(title, description)}
+          />
+          {examplesVisible && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() =>
+                document
+                  .getElementById('examples')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }
+              sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 600 }}
+            >
+              Examples
+            </Button>
+          )}
+        </Stack>
       </Stack>
     </Box>
   );

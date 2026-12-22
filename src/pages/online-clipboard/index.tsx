@@ -22,6 +22,7 @@ import QRCode from 'qrcode';
 import imageCompression from 'browser-image-compression';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
+import ShareButton from '@components/ShareButton';
 import {
   decryptBytes,
   decryptText,
@@ -675,12 +676,23 @@ export default function OnlineClipboardPage({
             <Typography
               variant="body2"
               color="text.secondary"
-              sx={{ fontSize: '0.94rem', maxWidth: '52ch', mx: 'auto' }}
+              sx={{
+                fontSize: '0.94rem',
+                maxWidth: '52ch',
+                mx: 'auto',
+                mb: 1.25
+              }}
             >
               Send text, screenshots, images, or small files between phone, PC,
               and remote desktops with a 6-digit PIN or QR code. No sign-up
               required.
             </Typography>
+            <ShareButton
+              path="/online-clipboard"
+              title="Online Clipboard"
+              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on gettools.tech"
+              label="Share tool"
+            />
           </Box>
         </>
       )}

@@ -15,9 +15,12 @@ import {
   useTheme
 } from '@mui/material';
 import { Helmet } from 'react-helmet';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
+import ShareButton, {
+  buildExtensionShareMessage
+} from '@components/ShareButton';
 import {
   EXTENSION_GROUPS,
   ExtensionGroup,
@@ -222,6 +225,25 @@ export default function ExtensionsPage() {
   const [counts, setCounts] = useState<DownloadCounts | null>(null);
   const [group, setGroup] = useState<'all' | ExtensionGroup>('all');
   const [selected, setSelected] = useState<ExtensionItem | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Deep-link support: /extensions?ext=online-clipboard opens that modal directly
+  useEffect(() => {
+    const extSlug = searchParams.get('ext');
+    if (extSlug) {
+      const match = LIVE_EXTENSIONS.find((item) => item.slug === extSlug);
+      if (match) setSelected(match);
+    }
+  }, [searchParams]);
+
+  const handleCloseModal = () => {
+    setSelected(null);
+    if (searchParams.has('ext')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('ext');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -473,6 +495,13 @@ export default function ExtensionsPage() {
             >
               Request an idea
             </Button>
+            <ShareButton
+              path="/extensions"
+              title="GetTools Extensions"
+              size="medium"
+              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on gettools.tech"
+              label="Share hub"
+            />
           </Stack>
         </Box>
 
@@ -758,7 +787,7 @@ export default function ExtensionsPage() {
       {/* Click-to-Inspect Detail Dialog (no extra routes needed) */}
       <Dialog
         open={Boolean(selected)}
-        onClose={() => setSelected(null)}
+        onClose={handleCloseModal}
         maxWidth="sm"
         fullWidth
         PaperProps={{
@@ -792,7 +821,7 @@ export default function ExtensionsPage() {
               />
               <IconButton
                 aria-label="Close details"
-                onClick={() => setSelected(null)}
+                onClick={handleCloseModal}
                 sx={{
                   position: 'absolute',
                   top: 12,
@@ -825,13 +854,30 @@ export default function ExtensionsPage() {
                     flexShrink: 0
                   }}
                 />
-                <Box>
-                  <Typography
-                    variant="h2"
-                    sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="flex-start"
+                    spacing={1}
                   >
-                    {selected.name}
-                  </Typography>
+                    <Typography
+                      variant="h2"
+                      sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
+                    >
+                      {selected.name}
+                    </Typography>
+                    <ShareButton
+                      path={`/extensions?ext=${selected.slug}`}
+                      title={selected.name}
+                      variant="icon"
+                      message={buildExtensionShareMessage(
+                        selected.name,
+                        selected.tagline,
+                        selected.offline
+                      )}
+                    />
+                  </Stack>
                   <Stack
                     direction="row"
                     spacing={1}
