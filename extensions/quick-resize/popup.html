@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools QuickResize</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .drop-zone {
+        border: 1.5px dashed var(--border);
+        border-radius: 10px;
+        background: var(--bg);
+        padding: 16px 12px;
+        text-align: center;
+        cursor: pointer;
+        margin-bottom: 10px;
+      }
+      .drop-zone:hover {
+        border-color: var(--primary);
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-bottom: 8px;
+      }
+      .preview-box {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg);
+        margin-bottom: 10px;
+      }
+      .preview-box img {
+        width: 58px;
+        height: 58px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      select.text-input {
+        font-family: inherit;
+        padding: 6px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a
+        href="https://gettools.tech/extensions"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="brand"
+      >
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">QuickResize</span>
+      </a>
+      <span class="pill-ok">Local</span>
+    </header>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <main class="panel">
+      <input type="file" id="file-input" accept="image/*" hidden />
+      <div id="drop-zone" class="drop-zone">
+        <div style="font-weight: 600; margin-bottom: 2px">Drop image, click to pick, or Ctrl+V</div>
+        <div class="muted">JPG, PNG, WebP · Right-click any web image too</div>
+      </div>
+
+      <div id="preview-box" class="preview-box hidden">
+        <img id="preview-img" alt="Preview" />
+        <div style="min-width: 0; flex: 1">
+          <div id="orig-info" style="font-weight: 600; font-size: 12px"></div>
+          <div id="out-info" class="muted"></div>
+        </div>
+      </div>
+
+      <div class="field-label">Quick Presets</div>
+      <div class="presets">
+        <button type="button" class="btn-chip" data-preset="50kb">&lt; 50 KB</button>
+        <button type="button" class="btn-chip" data-preset="100kb">&lt; 100 KB</button>
+        <button type="button" class="btn-chip" data-preset="200kb">&lt; 200 KB</button>
+        <button type="button" class="btn-chip" data-preset="passport">Passport 600&times;600</button>
+        <button type="button" class="btn-chip" data-preset="sig">Sig 300&times;100</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="out-format">Format</label>
+          <select id="out-format" class="text-input">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="target-kb">Max KB (0 = auto)</label>
+          <input type="number" id="target-kb" class="text-input" value="50" min="0" max="5000" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="max-w">Max Width (px)</label>
+          <input type="number" id="max-w" class="text-input" placeholder="auto" min="16" max="6000" />
+        </div>
+        <div>
+          <label class="field-label" for="max-h">Max Height (px)</label>
+          <input type="number" id="max-h" class="text-input" placeholder="auto" min="16" max="6000" />
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top: 10px">
+        <button type="button" id="btn-process" class="btn-primary" style="flex: 1">
+          Compress &amp; Preview
+        </button>
+        <button type="button" id="btn-download" class="btn-outline" disabled>Download</button>
+      </div>
+
+      <button
+        type="button"
+        id="btn-send-phone"
+        class="btn-text full"
+        style="margin-top: 6px"
+        disabled
+      >
+        Send compressed image to Phone (PIN)
+      </button>
+      <div id="phone-result" class="hidden" style="text-align: center; margin-top: 6px">
+        <div class="pill-ok" id="phone-pin-pill"></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/image-generic/compress" target="_blank" rel="noopener noreferrer">
+        Batch Compressor
+      </a>
+      <span>&middot;</span>
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">
+        All Extensions
+      </a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1622,8 +1622,18 @@ export default function OnlineClipboardPage({
                   color="text.secondary"
                   sx={{ display: 'block', lineHeight: 1.45 }}
                 >
-                  Right-click send, current tab URL, 6-digit PIN &amp; QR popup.
-                  Free manual install (.zip).
+                  Right-click send (text, links, images), Ctrl+V screenshots,
+                  6-digit PIN &amp; QR popup. Free during beta.{' '}
+                  <Link
+                    to="/extensions"
+                    style={{
+                      color: theme.palette.primary.main,
+                      fontWeight: 600,
+                      textDecoration: 'none'
+                    }}
+                  >
+                    All 11 extensions →
+                  </Link>
                 </Typography>
               </Box>
             </Stack>

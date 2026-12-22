@@ -337,6 +337,96 @@ writeRouteFile(
 );
 count += 1;
 
+// 2a. /extensions hub page
+const extUrl = `${SITE_URL}/extensions`;
+const extDesc =
+  'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab (TabShelf), QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.';
+const extList = [
+  ['GetTools Online Clipboard', '1.1.0', '/downloads/gettools-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
+  ['GetTools SmartTab', '1.1.0', '/downloads/gettools-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
+  ['GetTools QuickSnap', '1.0.0', '/downloads/gettools-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
+  ['GetTools QuickResize', '1.0.0', '/downloads/gettools-quickresize-extension.zip', 'Compress photos under 50 KB / 100 KB, resize passport dimensions, and convert WebP to JPG/PNG.'],
+  ['GetTools PlainPaste', '1.0.0', '/downloads/gettools-plainpaste-extension.zip', 'Fix broken PDF line-breaks, strip HTML/Markdown, straighten quotes, and convert case offline.'],
+  ['GetTools CleanRead', '1.0.0', '/downloads/gettools-cleanread-extension.zip', 'Distraction-free reading view with Light/Sepia/Dark themes, Markdown export, and Print PDF.'],
+  ['GetTools QuickCite', '1.0.0', '/downloads/gettools-quickcite-extension.zip', 'One-click APA 7, MLA 9, IEEE, Chicago, and BibTeX citations from active tab metadata.'],
+  ['GetTools SecretScrub', '1.0.0', '/downloads/gettools-secretscrub-extension.zip', 'Zero-network secret & PII redactor for API keys, JWTs, .env values, emails, and IPs.'],
+  ['GetTools DevLens', '1.0.0', '/downloads/gettools-devlens-extension.zip', 'Zero-network popup for JSON, JWT expiry, Base64, Unix timestamps, and EyeDropper colors.'],
+  ['GetTools PageLens', '1.0.0', '/downloads/gettools-pagelens-extension.zip', 'SEO, meta tags, canonical, robots, JSON-LD schema, alt-text, and storage inspector.'],
+  ['GetTools MockGen', '1.0.0', '/downloads/gettools-mockgen-extension.zip', 'Offline passwords, passphrases, bulk UUIDv4, dummy Users JSON/CSV, and Lorem Ipsum.']
+];
+const extFaqs = [
+  ['Are GetTools extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'],
+  ['Why manual .zip install instead of the Chrome Web Store?', 'We are keeping everything free and iterating rapidly during beta before paying for store publishing. Unpacked installation takes under a minute in Chrome, Edge, Brave, Opera, Vivaldi, or Arc.'],
+  ['Will these extensions stay free after beta?', 'Core local extensions and standard Online Clipboard limits remain free. Optional cloud upgrades such as larger file caps, longer expiry, or saved history may be added later based on real user feedback.']
+];
+const extJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: 'GetTools Browser Extensions',
+      url: extUrl,
+      description: extDesc
+    },
+    {
+      '@type': 'ItemList',
+      name: 'GetTools Manifest V3 Browser Extensions',
+      numberOfItems: extList.length,
+      itemListElement: extList.map(([name, ver, href, desc], idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': 'SoftwareApplication',
+          name,
+          softwareVersion: ver,
+          applicationCategory: 'BrowserApplication',
+          operatingSystem: 'Chrome, Edge, Brave, Opera, Vivaldi, Arc',
+          url: `${SITE_URL}${href}`,
+          description: desc,
+          isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
+        }
+      }))
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: extFaqs.map(([q, a]) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a }
+      }))
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Extensions', item: extUrl }
+      ]
+    }
+  ]
+};
+const extBody = [
+  `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
+  `<h1>Browser Extensions (Free During Beta)</h1>`,
+  `<p>${esc(extDesc)}</p>`,
+  `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
+  ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a> — ${esc(desc)}</li>`),
+  `</ul></section>`,
+  `<section><h2>Manual Install (1 Minute, Free)</h2><ol><li>Extract the downloaded ZIP file.</li><li>Open chrome://extensions, edge://extensions, or brave://extensions.</li><li>Enable Developer mode.</li><li>Click Load unpacked and select the extracted folder.</li></ol></section>`,
+  `<section><h2>Frequently Asked Questions</h2>${extFaqs.map(([q, a]) => `<article><h3>${esc(q)}</h3><p>${esc(a)}</p></article>`).join('')}</section>`
+].join('\n');
+writeRouteFile(
+  '/extensions',
+  injectHeadAndBody(
+    '/extensions',
+    '11 Free Browser Extensions (Manifest V3 ZIPs) | GetTools',
+    extDesc,
+    extJsonLd,
+    extBody
+  )
+);
+count += 1;
+
 // 2b. /guides hub page
 const guidesJsonLd = {
   '@context': 'https://schema.org',

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools QuickCite</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .cite-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0;
+      }
+      .fmt-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        .fmt-btn.active {
+          color: #0f1219;
+        }
+      }
+      .saved-item {
+        font-size: 11px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg);
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">QuickCite</span>
+      </a>
+      <span class="pill-ok">100% Local</span>
+    </header>
+
+    <main class="panel">
+      <label class="field-label" for="cite-title">Title</label>
+      <input type="text" id="cite-title" class="text-input" style="margin-bottom: 6px; font-family: inherit" />
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="cite-author">Author</label>
+          <input type="text" id="cite-author" class="text-input" placeholder="Last, First or Org" style="font-family: inherit" />
+        </div>
+        <div>
+          <label class="field-label" for="cite-date">Date (YYYY-MM-DD)</label>
+          <input type="text" id="cite-date" class="text-input" placeholder="n.d." />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="cite-site">Site / Journal</label>
+          <input type="text" id="cite-site" class="text-input" style="font-family: inherit" />
+        </div>
+        <div>
+          <label class="field-label" for="cite-url">URL</label>
+          <input type="text" id="cite-url" class="text-input" />
+        </div>
+      </div>
+
+      <div class="cite-tabs">
+        <button type="button" class="btn-chip fmt-btn active" data-fmt="apa">APA 7</button>
+        <button type="button" class="btn-chip fmt-btn" data-fmt="mla">MLA 9</button>
+        <button type="button" class="btn-chip fmt-btn" data-fmt="ieee">IEEE</button>
+        <button type="button" class="btn-chip fmt-btn" data-fmt="chicago">Chicago</button>
+        <button type="button" class="btn-chip fmt-btn" data-fmt="bibtex">BibTeX</button>
+      </div>
+
+      <pre id="cite-output" class="code-box"></pre>
+
+      <div class="action-row" style="margin-top: 8px">
+        <button type="button" id="btn-copy" class="btn-primary" style="flex: 1">Copy Citation</button>
+        <button type="button" id="btn-save" class="btn-outline">Save</button>
+      </div>
+
+      <div id="saved-wrap" class="hidden" style="margin-top: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px">
+          <span class="muted">Saved list (local)</span>
+          <button type="button" id="btn-clear-saved" class="btn-danger-text">Clear</button>
+        </div>
+        <div id="saved-list" style="display: grid; gap: 5px; max-height: 110px; overflow-y: auto"></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">All Extensions</a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

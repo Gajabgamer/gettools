@@ -110,10 +110,10 @@ export default function Home() {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ fontSize: '0.9rem', maxWidth: '64ch' }}
+          sx={{ fontSize: '0.9rem', maxWidth: '68ch' }}
         >
-          {tools.length} free browser utilities, plus Online Clipboard for
-          temporary cross-device transfers.
+          {tools.length} free browser utilities, plus Online Clipboard and 11
+          lightweight browser extensions.
         </Typography>
       </Box>
 
@@ -149,12 +149,12 @@ export default function Home() {
         </Box>
       )}
 
-      {/* Featured cross-device utility */}
+      {/* Featured cross-device utility & extensions */}
       {FEATURED_TOOLS.length > 0 && (
         <Box component="section" mb={5}>
           <Stack direction="row" spacing={1} alignItems="center" mb={1.75}>
             <Icon
-              icon="lucide:arrow-left-right"
+              icon="lucide:sparkles"
               fontSize={19}
               style={{ color: theme.palette.primary.main }}
             />
@@ -166,7 +166,7 @@ export default function Home() {
                 color: 'text.primary'
               }}
             >
-              Quick Transfer
+              Featured
             </Typography>
           </Stack>
           <Grid container spacing={2}>

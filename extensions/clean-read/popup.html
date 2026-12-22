@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools CleanRead</title>
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">CleanRead</span>
+      </a>
+      <span class="pill-ok">Reader</span>
+    </header>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <main class="panel">
+      <div id="article-title" style="font-weight: 700; font-size: 13.5px; margin-bottom: 4px">
+        Scanning current page...
+      </div>
+      <div id="article-meta" class="muted" style="margin-bottom: 12px">-</div>
+
+      <button type="button" id="btn-open-reader" class="btn-primary full" disabled>
+        Open Clean Reading View
+      </button>
+
+      <div class="action-row" style="margin-top: 8px">
+        <button type="button" id="btn-copy-md" class="btn-outline" style="flex: 1" disabled>
+          Copy Markdown
+        </button>
+        <button type="button" id="btn-dl-md" class="btn-outline" style="flex: 1" disabled>
+          Download .md
+        </button>
+      </div>
+
+      <button type="button" id="btn-send-phone" class="btn-text full" style="margin-top: 8px" disabled>
+        Send article link to Phone (PIN)
+      </button>
+      <div id="phone-pin" class="hidden" style="text-align: center; margin-top: 4px">
+        <span class="pill-ok" id="phone-pin-text"></span>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">All Extensions</a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

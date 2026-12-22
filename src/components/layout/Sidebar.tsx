@@ -25,6 +25,7 @@ import { getCategoryAccent } from 'config/uiConfig';
 import { USE_CASES } from '../../data/useCases';
 import { BLOG_POSTS } from '../../data/blog';
 import { FEATURED_TOOLS } from 'config/featuredTools';
+import { LIVE_EXTENSIONS } from '../../data/extensions';
 
 export const SIDEBAR_WIDTH = 252;
 
@@ -227,6 +228,51 @@ export default function Sidebar({
               }}
             >
               NEW
+            </Typography>
+          </ListItemButton>
+
+          <ListItemButton
+            component={Link}
+            to="/extensions"
+            onClick={onCloseMobile}
+            selected={location.pathname === '/extensions'}
+            sx={{
+              borderRadius: 1.5,
+              py: 0.7,
+              px: 1.25,
+              mt: 0.25,
+              color:
+                location.pathname === '/extensions'
+                  ? 'primary.main'
+                  : 'text.primary',
+              '&.Mui-selected': {
+                bgcolor: 'primary.light',
+                color: 'primary.main',
+                '&:hover': { bgcolor: 'primary.light' }
+              }
+            }}
+          >
+            <Icon
+              icon="lucide:puzzle"
+              fontSize={18}
+              style={{ marginRight: 10 }}
+            />
+            <ListItemText
+              primary="Extensions"
+              primaryTypographyProps={{
+                fontSize: '0.875rem',
+                fontWeight: location.pathname === '/extensions' ? 600 : 500
+              }}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                fontSize: '0.72rem',
+                fontFamily: "'JetBrains Mono', monospace"
+              }}
+            >
+              {LIVE_EXTENSIONS.length}
             </Typography>
           </ListItemButton>
 

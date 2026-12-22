@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools QuickSnap</title>
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">QuickSnap</span>
+      </a>
+      <span class="pill-ok">Capture</span>
+    </header>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <main class="panel">
+      <p class="muted" style="margin: 0 0 12px">
+        Capture the visible tab cleanly, then crop or redact emails, roll numbers,
+        and API keys before copying or sending to your phone.
+      </p>
+      <button type="button" id="btn-capture-edit" class="btn-primary full">
+        Capture &amp; Open Redact Editor
+      </button>
+      <button type="button" id="btn-capture-copy" class="btn-outline full" style="margin-top: 8px">
+        Instant Capture &amp; Copy PNG
+      </button>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">All Extensions</a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

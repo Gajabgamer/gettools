@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GetTools Online Clipboard</title>
+    <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -17,16 +18,16 @@
       >
         <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
         <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
-        <span class="brand-sub">Clipboard</span>
+        <span class="brand-sub">Clipboard v1.1</span>
       </a>
       <a
-        href="https://gettools.tech/online-clipboard"
+        href="https://gettools.tech/extensions"
         target="_blank"
         rel="noopener noreferrer"
         class="icon-link"
-        title="Open web app (images & files)"
+        title="Browse all GetTools extensions"
       >
-        Full App &#8599;
+        Extensions &#8599;
       </a>
     </header>
 
@@ -37,6 +38,9 @@
       <button type="button" id="tab-retrieve" class="tab" role="tab" aria-selected="false">
         &#8595; Retrieve
       </button>
+      <button type="button" id="tab-recent" class="tab" role="tab" aria-selected="false">
+        Recent
+      </button>
     </div>
 
     <div id="error-box" class="alert error hidden" role="alert"></div>
@@ -46,23 +50,32 @@
       <div id="send-form">
         <textarea
           id="send-text"
-          rows="5"
-          placeholder="Paste text, link, or code snippet..."
+          rows="4"
+          placeholder="Paste text, link, code, or press Ctrl+V with a screenshot..."
           spellcheck="false"
         ></textarea>
 
+        <div id="pasted-image-box" class="pasted-img hidden">
+          <img id="pasted-image-preview" alt="Pasted screenshot preview" />
+          <div class="pasted-img-meta">
+            <div id="pasted-image-name" class="file-name">screenshot.png</div>
+            <div id="pasted-image-size" class="muted"></div>
+          </div>
+          <button type="button" id="btn-clear-image" class="btn-danger-text">Remove</button>
+        </div>
+
         <div class="quick-row">
-          <button type="button" id="btn-current-tab" class="btn-chip">
-            Use current tab URL
-          </button>
-          <button type="button" id="btn-paste-send" class="btn-chip">
-            Paste from clipboard
-          </button>
+          <button type="button" id="btn-current-tab" class="btn-chip">Use tab URL</button>
+          <button type="button" id="btn-paste-send" class="btn-chip">Paste clipboard</button>
+          <label class="btn-chip file-chip">
+            Attach image
+            <input type="file" id="image-file-input" accept="image/*" hidden />
+          </label>
         </div>
 
         <div class="settings-row">
           <div class="ttl-group">
-            <span class="label">Expires:</span>
+            <span class="muted">Expires:</span>
             <button type="button" class="ttl-btn active" data-ttl="15m">15m</button>
             <button type="button" class="ttl-btn" data-ttl="1h">1h</button>
             <button type="button" class="ttl-btn" data-ttl="24h">24h</button>
@@ -88,10 +101,10 @@
       <div id="send-result" class="sent-card hidden">
         <div id="sent-badge" class="pill-ok">Ready to Retrieve</div>
         <div id="sent-pin" class="pin-boxes" aria-label="Retrieval PIN"></div>
-        <div id="sent-countdown" class="countdown"></div>
+        <div id="sent-countdown" class="muted"></div>
 
         <div class="qr-frame">
-          <img id="sent-qr" alt="QR code" width="148" height="148" />
+          <img id="sent-qr" alt="QR code" width="144" height="144" />
         </div>
 
         <div id="sent-encrypt-note" class="alert info hidden">
@@ -114,7 +127,7 @@
         <input
           type="text"
           id="retrieve-input"
-          class="text-input pin-input"
+          class="text-input"
           placeholder="e.g. 543210"
           autocomplete="off"
           spellcheck="false"
@@ -137,12 +150,12 @@
       <div id="retrieve-result" class="retrieved-card hidden">
         <div class="retrieved-meta">
           <span id="retrieved-status" class="pill-ok">Retrieved</span>
-          <span id="retrieved-countdown" class="countdown"></span>
+          <span id="retrieved-countdown" class="muted"></span>
         </div>
 
         <pre id="retrieved-text" class="code-box hidden"></pre>
 
-        <div id="retrieved-text-actions" class="action-row hidden">
+        <div id="retrieved-text-actions" class="action-row hidden" style="margin-top: 8px">
           <button type="button" id="btn-copy-retrieved" class="btn-primary">Copy Text</button>
           <button type="button" id="btn-download-txt" class="btn-outline">Download .txt</button>
         </div>
@@ -157,9 +170,20 @@
       </div>
     </main>
 
+    <!-- RECENT ACTIVE CLIPS -->
+    <main id="panel-recent" class="panel hidden">
+      <div class="muted" style="margin-bottom: 8px">
+        Last 5 clips sent in this browser session (stored locally only).
+      </div>
+      <div id="recent-list" class="files-list"></div>
+      <div id="recent-empty" class="muted" style="text-align: center; padding: 18px 0">
+        No active clips sent yet.
+      </div>
+    </main>
+
     <footer class="footer">
-      <a href="https://gettools.tech" target="_blank" rel="noopener noreferrer">
-        134 free browser tools
+      <a href="https://gettools.tech/online-clipboard" target="_blank" rel="noopener noreferrer">
+        Web app (multi-file)
       </a>
       <span>&middot;</span>
       <a href="https://gettools.tech/privacy" target="_blank" rel="noopener noreferrer">

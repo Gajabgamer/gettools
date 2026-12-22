@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools MockGen</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 8px 0;
+        font-size: 11.5px;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">MockGen</span>
+      </a>
+      <span class="pill-ok">100% Local</span>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-pass" class="tab active">Password</button>
+      <button type="button" id="tab-uuid" class="tab">UUID</button>
+      <button type="button" id="tab-data" class="tab">Mock Data</button>
+    </div>
+
+    <main id="panel-pass" class="panel">
+      <div class="field-label">Generated Password / Passphrase</div>
+      <pre id="pass-out" class="code-box" style="font-size: 13px"></pre>
+      <div class="controls">
+        <label>Len: <input type="number" id="pass-len" value="18" min="8" max="64" class="text-input" style="width: 58px; padding: 3px 6px" /></label>
+        <label><input type="checkbox" id="pass-sym" checked /> Symbols</label>
+        <label><input type="checkbox" id="pass-num" checked /> Numbers</label>
+      </div>
+      <div class="action-row">
+        <button type="button" id="btn-gen-pass" class="btn-primary" style="flex: 1">New Password</button>
+        <button type="button" id="btn-gen-phrase" class="btn-outline">Passphrase</button>
+        <button type="button" id="btn-copy-pass" class="btn-chip">Copy</button>
+      </div>
+    </main>
+
+    <main id="panel-uuid" class="panel hidden">
+      <div class="controls" style="margin-top: 0">
+        <label>Count: <input type="number" id="uuid-count" value="5" min="1" max="50" class="text-input" style="width: 60px; padding: 3px 6px" /></label>
+        <label><input type="checkbox" id="uuid-upper" /> UPPER</label>
+      </div>
+      <pre id="uuid-out" class="code-box"></pre>
+      <div class="action-row" style="margin-top: 8px">
+        <button type="button" id="btn-gen-uuid" class="btn-primary" style="flex: 1">Generate UUIDv4</button>
+        <button type="button" id="btn-copy-uuid" class="btn-outline">Copy</button>
+      </div>
+    </main>
+
+    <main id="panel-data" class="panel hidden">
+      <div class="action-row" style="justify-content: flex-start; margin-bottom: 8px">
+        <button type="button" id="btn-mock-json" class="btn-primary">Users JSON</button>
+        <button type="button" id="btn-mock-csv" class="btn-outline">Users CSV</button>
+        <button type="button" id="btn-lorem" class="btn-outline">Lorem</button>
+      </div>
+      <pre id="data-out" class="code-box"></pre>
+      <button type="button" id="btn-copy-data" class="btn-outline full" style="margin-top: 8px">
+        Copy Output
+      </button>
+    </main>
+
+    <footer class="footer">
+      <span class="muted">Cryptographically random · Zero network</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

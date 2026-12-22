@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools PlainPaste</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+        margin: 6px 0 10px;
+      }
+      .chip-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">PlainPaste</span>
+      </a>
+      <span class="pill-ok">100% Local</span>
+    </header>
+
+    <main class="panel">
+      <textarea
+        id="text-box"
+        rows="8"
+        placeholder="Paste messy PDF, Word, or AI text here..."
+        spellcheck="false"
+      ></textarea>
+      <div id="stats" class="stats">
+        <span>0 words · 0 chars</span>
+        <span>0 min read</span>
+      </div>
+
+      <div class="field-label">Clean &amp; Fix</div>
+      <div class="chip-grid">
+        <button type="button" class="btn-chip" id="btn-fix-pdf">Fix PDF breaks</button>
+        <button type="button" class="btn-chip" id="btn-spaces">Trim spaces</button>
+        <button type="button" class="btn-chip" id="btn-quotes">Straight quotes</button>
+        <button type="button" class="btn-chip" id="btn-strip-html">Strip HTML</button>
+        <button type="button" class="btn-chip" id="btn-strip-md">Strip Markdown</button>
+        <button type="button" class="btn-chip" id="btn-dedupe">Dedupe lines</button>
+      </div>
+
+      <div class="field-label">Convert Case</div>
+      <div class="chip-grid">
+        <button type="button" class="btn-chip" data-case="upper">UPPER</button>
+        <button type="button" class="btn-chip" data-case="lower">lower</button>
+        <button type="button" class="btn-chip" data-case="title">Title Case</button>
+        <button type="button" class="btn-chip" data-case="sentence">Sentence</button>
+        <button type="button" class="btn-chip" data-case="camel">camelCase</button>
+        <button type="button" class="btn-chip" data-case="snake">snake_case</button>
+      </div>
+
+      <div class="action-row" style="margin-top: 10px">
+        <button type="button" id="btn-copy" class="btn-primary" style="flex: 1">Copy Clean Text</button>
+        <button type="button" id="btn-undo" class="btn-outline" disabled>Undo</button>
+        <button type="button" id="btn-clear" class="btn-danger-outline">Clear</button>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/categories/string" target="_blank" rel="noopener noreferrer">
+        All Text Tools
+      </a>
+      <span>&middot;</span>
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">
+        All Extensions
+      </a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

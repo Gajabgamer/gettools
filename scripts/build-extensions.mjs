@@ -1,0 +1,220 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import esbuild from 'esbuild';
+import JSZip from 'jszip';
+import Jimp from 'jimp';
+
+const ROOT = process.cwd();
+const EXT_ROOT = path.join(ROOT, 'extensions');
+const SHARED_DIR = path.join(EXT_ROOT, 'shared');
+const SHARED_ICONS = path.join(SHARED_DIR, 'icons');
+const SOURCE_ICON = path.join(ROOT, 'public', 'web-app-manifest-192x192.png');
+const OUT_DIR = path.join(ROOT, 'public', 'downloads');
+const META_OUT = path.join(ROOT, 'src', 'data', 'extensionManifestMeta.json');
+
+const EXTENSIONS = [
+  {
+    slug: 'online-clipboard',
+    dir: 'online-clipboard',
+    zipFolder: 'gettools-online-clipboard',
+    zipFile: 'gettools-online-clipboard-extension.zip',
+    includeCrypto: true,
+    includeQr: true
+  },
+  {
+    slug: 'smart-tab',
+    dir: 'smart-tab',
+    zipFolder: 'gettools-smarttab',
+    zipFile: 'gettools-smarttab-extension.zip',
+    includeCrypto: false,
+    includeQr: true
+  },
+  {
+    slug: 'dev-lens',
+    dir: 'dev-lens',
+    zipFolder: 'gettools-devlens',
+    zipFile: 'gettools-devlens-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'quick-resize',
+    dir: 'quick-resize',
+    zipFolder: 'gettools-quickresize',
+    zipFile: 'gettools-quickresize-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'plain-paste',
+    dir: 'plain-paste',
+    zipFolder: 'gettools-plainpaste',
+    zipFile: 'gettools-plainpaste-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'secret-scrub',
+    dir: 'secret-scrub',
+    zipFolder: 'gettools-secretscrub',
+    zipFile: 'gettools-secretscrub-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'quick-cite',
+    dir: 'quick-cite',
+    zipFolder: 'gettools-quickcite',
+    zipFile: 'gettools-quickcite-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'clean-read',
+    dir: 'clean-read',
+    zipFolder: 'gettools-cleanread',
+    zipFile: 'gettools-cleanread-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'quick-snap',
+    dir: 'quick-snap',
+    zipFolder: 'gettools-quicksnap',
+    zipFile: 'gettools-quicksnap-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'page-lens',
+    dir: 'page-lens',
+    zipFolder: 'gettools-pagelens',
+    zipFile: 'gettools-pagelens-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  },
+  {
+    slug: 'mock-gen',
+    dir: 'mock-gen',
+    zipFolder: 'gettools-mockgen',
+    zipFile: 'gettools-mockgen-extension.zip',
+    includeCrypto: false,
+    includeQr: false
+  }
+];
+
+async function buildIcons() {
+  fs.mkdirSync(SHARED_ICONS, { recursive: true });
+  const base = await Jimp.read(SOURCE_ICON);
+  for (const size of [16, 32, 48, 128]) {
+    const resized = base.clone().resize(size, size);
+    await resized.writeAsync(path.join(SHARED_ICONS, `icon-${size}.png`));
+  }
+}
+
+async function bundleQrCode() {
+  const entry = `
+    import QRCode from 'qrcode';
+    globalThis.GTQRCode = {
+      toDataURL: (text, opts) => QRCode.toDataURL(text, opts)
+    };
+  `;
+  await esbuild.build({
+    stdin: {
+      contents: entry,
+      resolveDir: ROOT,
+      sourcefile: 'qrcode-entry.js'
+    },
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    platform: 'browser',
+    target: ['chrome110'],
+    outfile: path.join(SHARED_DIR, 'qrcode-lib.js')
+  });
+}
+
+function addDirToZip(zip, dir, prefix) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    const zipPath = `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      addDirToZip(zip, fullPath, zipPath);
+    } else if (entry.isFile()) {
+      zip.file(zipPath, fs.readFileSync(fullPath));
+    }
+  }
+}
+
+async function buildOne(ext) {
+  const extDir = path.join(EXT_ROOT, ext.dir);
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8')
+  );
+  const zip = new JSZip();
+
+  // Extension-specific files
+  addDirToZip(zip, extDir, ext.zipFolder);
+
+  // Shared theme + icons
+  zip.file(
+    `${ext.zipFolder}/theme.css`,
+    fs.readFileSync(path.join(SHARED_DIR, 'theme.css'))
+  );
+  addDirToZip(zip, SHARED_ICONS, `${ext.zipFolder}/icons`);
+
+  if (ext.includeCrypto) {
+    zip.file(
+      `${ext.zipFolder}/crypto.js`,
+      fs.readFileSync(path.join(SHARED_DIR, 'crypto.js'))
+    );
+  }
+  if (ext.includeQr) {
+    zip.file(
+      `${ext.zipFolder}/qrcode-lib.js`,
+      fs.readFileSync(path.join(SHARED_DIR, 'qrcode-lib.js'))
+    );
+  }
+
+  const buf = await zip.generateAsync({
+    type: 'nodebuffer',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 9 }
+  });
+  const outPath = path.join(OUT_DIR, ext.zipFile);
+  fs.writeFileSync(outPath, buf);
+  const kb = (buf.byteLength / 1024).toFixed(1);
+  console.log(`Built ${ext.zipFile} v${manifest.version} (${kb} KB)`);
+
+  return {
+    slug: ext.slug,
+    version: manifest.version,
+    sizeBytes: buf.byteLength,
+    sizeLabel: `${kb} KB`,
+    zipFile: ext.zipFile,
+    downloadUrl: `/downloads/${ext.zipFile}`,
+    permissions: [
+      ...(manifest.permissions || []),
+      ...(manifest.host_permissions || [])
+    ]
+  };
+}
+
+async function main() {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  await buildIcons();
+  await bundleQrCode();
+
+  const meta = {};
+  for (const ext of EXTENSIONS) {
+    meta[ext.slug] = await buildOne(ext);
+  }
+  fs.mkdirSync(path.dirname(META_OUT), { recursive: true });
+  fs.writeFileSync(META_OUT, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+  console.log(`Wrote ${path.relative(ROOT, META_OUT)}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

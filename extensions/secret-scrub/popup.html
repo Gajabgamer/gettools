@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools SecretScrub</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .checks-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 10px;
+        margin: 8px 0 10px;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+      .check input {
+        accent-color: var(--primary);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">SecretScrub</span>
+      </a>
+      <span class="pill-ok">100% Offline</span>
+    </header>
+
+    <main class="panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px">
+        <span class="field-label" style="margin: 0">Logs, .env, or snippet</span>
+        <span id="status-pill" class="pill-neutral">Ready</span>
+      </div>
+      <textarea
+        id="raw-input"
+        rows="5"
+        placeholder="Paste logs, .env, or config before sharing with ChatGPT / Slack / GitHub..."
+        spellcheck="false"
+      ></textarea>
+
+      <div class="checks-grid">
+        <label class="check"><input type="checkbox" id="chk-keys" checked /><span>API keys &amp; tokens</span></label>
+        <label class="check"><input type="checkbox" id="chk-env" checked /><span>.env secret values</span></label>
+        <label class="check"><input type="checkbox" id="chk-jwt" checked /><span>JWTs &amp; Bearer</span></label>
+        <label class="check"><input type="checkbox" id="chk-email" checked /><span>Email addresses</span></label>
+        <label class="check"><input type="checkbox" id="chk-ip" checked /><span>IPv4 addresses</span></label>
+        <label class="check"><input type="checkbox" id="chk-phone" /><span>Phone numbers</span></label>
+      </div>
+
+      <button type="button" id="btn-scrub" class="btn-primary full">
+        Scrub Secrets &amp; Copy
+      </button>
+
+      <div id="out-wrap" class="hidden" style="margin-top: 10px">
+        <div class="field-label">Safe to paste output</div>
+        <pre id="clean-output" class="code-box"></pre>
+        <div class="action-row" style="margin-top: 8px; justify-content: flex-start">
+          <button type="button" id="btn-copy-out" class="btn-outline">Copy Again</button>
+          <span id="summary-text" class="muted" style="align-self: center"></span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="muted">Zero network permissions · Never leaves your PC</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

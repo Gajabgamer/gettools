@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools PageLens</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .kv {
+        padding: 7px 9px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        margin-bottom: 6px;
+      }
+      .kv-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .kv-key {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+      .kv-val {
+        font-size: 12px;
+        word-break: break-word;
+      }
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .stat-box {
+        padding: 7px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        text-align: center;
+      }
+      .stat-num {
+        font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer" class="brand">
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">PageLens</span>
+      </a>
+      <span class="pill-ok">100% Local</span>
+    </header>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <main id="report" class="panel">
+      <div class="kv">
+        <div class="kv-head">
+          <span class="kv-key">TITLE</span>
+          <span id="title-len" class="pill-neutral">-</span>
+        </div>
+        <div id="val-title" class="kv-val">-</div>
+      </div>
+
+      <div class="kv">
+        <div class="kv-head">
+          <span class="kv-key">META DESCRIPTION</span>
+          <span id="desc-len" class="pill-neutral">-</span>
+        </div>
+        <div id="val-desc" class="kv-val">-</div>
+      </div>
+
+      <div class="kv">
+        <div class="kv-head">
+          <span class="kv-key">CANONICAL</span>
+          <span id="canon-status" class="pill-neutral">-</span>
+        </div>
+        <div id="val-canon" class="kv-val">-</div>
+      </div>
+
+      <div class="kv">
+        <div class="kv-head">
+          <span class="kv-key">ROBOTS</span>
+          <span id="robots-status" class="pill-neutral">-</span>
+        </div>
+        <div id="val-robots" class="kv-val">-</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div id="stat-h1" class="stat-num">0</div>
+          <div class="muted">H1 tags</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-img-noalt" class="stat-num">0</div>
+          <div class="muted">Imgs no alt</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-storage" class="stat-num">0</div>
+          <div class="muted">Storage keys</div>
+        </div>
+      </div>
+
+      <div class="kv">
+        <div class="kv-head">
+          <span class="kv-key">JSON-LD SCHEMA TYPES</span>
+        </div>
+        <div id="val-schema" class="kv-val muted">None detected</div>
+      </div>
+
+      <button type="button" id="btn-copy-report" class="btn-primary full" style="margin-top: 4px">
+        Copy SEO Summary (Markdown)
+      </button>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">All Extensions</a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

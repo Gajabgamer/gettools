@@ -48,5 +48,45 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
       'vm',
       'rdp'
     ]
+  },
+  {
+    path: 'extensions',
+    name: 'Browser Extensions',
+    shortDescription:
+      '11 free lightweight MV3 extensions for Chrome, Edge, Brave & Arc (Clipboard, SmartTab, SecretScrub, DevLens & more).',
+    icon: 'lucide:puzzle',
+    category: 'extensions',
+    categoryLabel: '11 ZIPs',
+    badge: 'FREE BETA',
+    keywords: [
+      'extensions',
+      'extension',
+      'chrome',
+      'edge',
+      'brave',
+      'addon',
+      'plugin',
+      'smarttab',
+      'tabshelf',
+      'quicksnap',
+      'quickresize',
+      'plainpaste',
+      'cleanread',
+      'quickcite',
+      'secretscrub',
+      'devlens',
+      'pagelens',
+      'mockgen',
+      'jwt',
+      'citation',
+      'apa',
+      'bibtex',
+      'redact',
+      'secret',
+      'eyedropper',
+      'uuid',
+      'reader',
+      'bookmarks'
+    ]
   }
 ];

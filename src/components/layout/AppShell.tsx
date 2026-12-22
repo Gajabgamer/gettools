@@ -217,6 +217,16 @@ export default function AppShell({
               >
                 Online Clipboard
               </Link>
+              <Link
+                to="/extensions"
+                style={{
+                  fontSize: '0.75rem',
+                  color: theme.palette.text.secondary,
+                  textDecoration: 'none'
+                }}
+              >
+                Extensions
+              </Link>
               {INFO_PAGES.map((item) => (
                 <Link
                   key={item.slug}

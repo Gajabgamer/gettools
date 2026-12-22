@@ -1,0 +1,130 @@
+{
+  "online-clipboard": {
+    "slug": "online-clipboard",
+    "version": "1.1.0",
+    "sizeBytes": 32640,
+    "sizeLabel": "31.9 KB",
+    "zipFile": "gettools-online-clipboard-extension.zip",
+    "downloadUrl": "/downloads/gettools-online-clipboard-extension.zip",
+    "permissions": [
+      "activeTab",
+      "contextMenus",
+      "clipboardWrite",
+      "storage",
+      "https://gettools.tech/*"
+    ]
+  },
+  "smart-tab": {
+    "slug": "smart-tab",
+    "version": "1.1.0",
+    "sizeBytes": 25775,
+    "sizeLabel": "25.2 KB",
+    "zipFile": "gettools-smarttab-extension.zip",
+    "downloadUrl": "/downloads/gettools-smarttab-extension.zip",
+    "permissions": [
+      "activeTab",
+      "tabs",
+      "clipboardWrite",
+      "storage",
+      "https://gettools.tech/*"
+    ]
+  },
+  "dev-lens": {
+    "slug": "dev-lens",
+    "version": "1.0.0",
+    "sizeBytes": 16052,
+    "sizeLabel": "15.7 KB",
+    "zipFile": "gettools-devlens-extension.zip",
+    "downloadUrl": "/downloads/gettools-devlens-extension.zip",
+    "permissions": ["clipboardWrite", "storage"]
+  },
+  "quick-resize": {
+    "slug": "quick-resize",
+    "version": "1.0.0",
+    "sizeBytes": 16104,
+    "sizeLabel": "15.7 KB",
+    "zipFile": "gettools-quickresize-extension.zip",
+    "downloadUrl": "/downloads/gettools-quickresize-extension.zip",
+    "permissions": [
+      "contextMenus",
+      "downloads",
+      "storage",
+      "https://gettools.tech/*"
+    ]
+  },
+  "plain-paste": {
+    "slug": "plain-paste",
+    "version": "1.0.0",
+    "sizeBytes": 13588,
+    "sizeLabel": "13.3 KB",
+    "zipFile": "gettools-plainpaste-extension.zip",
+    "downloadUrl": "/downloads/gettools-plainpaste-extension.zip",
+    "permissions": ["clipboardWrite"]
+  },
+  "secret-scrub": {
+    "slug": "secret-scrub",
+    "version": "1.0.0",
+    "sizeBytes": 13901,
+    "sizeLabel": "13.6 KB",
+    "zipFile": "gettools-secretscrub-extension.zip",
+    "downloadUrl": "/downloads/gettools-secretscrub-extension.zip",
+    "permissions": ["clipboardWrite"]
+  },
+  "quick-cite": {
+    "slug": "quick-cite",
+    "version": "1.0.0",
+    "sizeBytes": 14409,
+    "sizeLabel": "14.1 KB",
+    "zipFile": "gettools-quickcite-extension.zip",
+    "downloadUrl": "/downloads/gettools-quickcite-extension.zip",
+    "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"]
+  },
+  "clean-read": {
+    "slug": "clean-read",
+    "version": "1.0.0",
+    "sizeBytes": 16289,
+    "sizeLabel": "15.9 KB",
+    "zipFile": "gettools-cleanread-extension.zip",
+    "downloadUrl": "/downloads/gettools-cleanread-extension.zip",
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "clipboardWrite",
+      "storage",
+      "https://gettools.tech/*"
+    ]
+  },
+  "quick-snap": {
+    "slug": "quick-snap",
+    "version": "1.0.0",
+    "sizeBytes": 15644,
+    "sizeLabel": "15.3 KB",
+    "zipFile": "gettools-quicksnap-extension.zip",
+    "downloadUrl": "/downloads/gettools-quicksnap-extension.zip",
+    "permissions": [
+      "activeTab",
+      "clipboardWrite",
+      "downloads",
+      "storage",
+      "https://gettools.tech/*"
+    ]
+  },
+  "page-lens": {
+    "slug": "page-lens",
+    "version": "1.0.0",
+    "sizeBytes": 13945,
+    "sizeLabel": "13.6 KB",
+    "zipFile": "gettools-pagelens-extension.zip",
+    "downloadUrl": "/downloads/gettools-pagelens-extension.zip",
+    "permissions": ["activeTab", "scripting", "clipboardWrite"]
+  },
+  "mock-gen": {
+    "slug": "mock-gen",
+    "version": "1.0.0",
+    "sizeBytes": 13968,
+    "sizeLabel": "13.6 KB",
+    "zipFile": "gettools-mockgen-extension.zip",
+    "downloadUrl": "/downloads/gettools-mockgen-extension.zip",
+    "permissions": ["clipboardWrite"]
+  }
+}

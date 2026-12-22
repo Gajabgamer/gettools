@@ -82,10 +82,62 @@ function getRoomStub(env, code) {
   return env.CLIP_STORE.get(id);
 }
 
+const EXTENSION_ZIP_TO_SLUG = new Map([
+  ['/downloads/gettools-online-clipboard-extension.zip', 'online-clipboard'],
+  ['/downloads/gettools-smarttab-extension.zip', 'smart-tab'],
+  ['/downloads/gettools-devlens-extension.zip', 'dev-lens'],
+  ['/downloads/gettools-quickresize-extension.zip', 'quick-resize'],
+  ['/downloads/gettools-plainpaste-extension.zip', 'plain-paste'],
+  ['/downloads/gettools-secretscrub-extension.zip', 'secret-scrub'],
+  ['/downloads/gettools-quickcite-extension.zip', 'quick-cite'],
+  ['/downloads/gettools-cleanread-extension.zip', 'clean-read'],
+  ['/downloads/gettools-quicksnap-extension.zip', 'quick-snap'],
+  ['/downloads/gettools-pagelens-extension.zip', 'page-lens'],
+  ['/downloads/gettools-mockgen-extension.zip', 'mock-gen']
+]);
+
+function getStatsStub(env) {
+  const id = env.CLIP_STORE.idFromName('stats:extensions');
+  return env.CLIP_STORE.get(id);
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
+
+    // Public read-only extension download counts
+    if (request.method === 'GET' && pathname === '/api/stats/extensions') {
+      const stub = getStatsStub(env);
+      const res = await stub.fetch('https://clip.internal/internal/stats/get');
+      const data = await res.json().catch(() => ({ counts: {} }));
+      return new Response(JSON.stringify(data), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=30'
+        }
+      });
+    }
+
+    // Track real .zip downloads without delaying the asset response
+    if (request.method === 'GET' && EXTENSION_ZIP_TO_SLUG.has(pathname)) {
+      const slug = EXTENSION_ZIP_TO_SLUG.get(pathname);
+      const stub = getStatsStub(env);
+      const incPromise = stub
+        .fetch('https://clip.internal/internal/stats/inc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug })
+        })
+        .catch(() => {});
+      if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(incPromise);
+      } else {
+        await incPromise;
+      }
+      return env.ASSETS.fetch(request);
+    }
 
     // Only intercept /api/clip/* routes; everything else serves static assets untouched
     if (!pathname.startsWith('/api/clip')) {

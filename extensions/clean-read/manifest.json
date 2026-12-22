@@ -1,17 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "GetTools Online Clipboard",
+  "name": "GetTools CleanRead",
   "version": "1.0.0",
-  "description": "Send text, links, and snippets to any device with a 6-digit PIN or QR code. Auto-expires with optional AES-GCM encryption.",
-  "homepage_url": "https://gettools.tech/online-clipboard",
-  "permissions": ["activeTab", "contextMenus", "clipboardWrite", "storage"],
+  "description": "Strip ads and clutter into a calm reading view with font/theme controls, Copy/Download Markdown, Print-clean PDF, and Send to Phone.",
+  "homepage_url": "https://gettools.tech/extensions",
+  "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
   "host_permissions": ["https://gettools.tech/*"],
-  "background": {
-    "service_worker": "background.js"
-  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools Online Clipboard",
+    "default_title": "GetTools CleanRead",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

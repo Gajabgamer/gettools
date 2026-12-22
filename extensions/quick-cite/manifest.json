@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "GetTools QuickCite",
+  "version": "1.0.0",
+  "description": "One-click webpage citations in APA 7, MLA 9, IEEE, Chicago, and BibTeX formats. Auto-reads title, author, site, and date locally.",
+  "homepage_url": "https://gettools.tech/extensions",
+  "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GetTools QuickCite",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

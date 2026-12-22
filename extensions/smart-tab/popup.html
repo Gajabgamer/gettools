@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools SmartTab</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .center-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .url-box {
+        width: 100%;
+        text-align: left;
+        word-break: break-all;
+        max-height: 76px;
+        overflow-y: auto;
+      }
+      .pin-panel {
+        width: 100%;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .tabs-list {
+        max-height: 150px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        padding: 6px 8px;
+        margin-bottom: 8px;
+      }
+      .tab-item {
+        padding: 4px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .tab-item:last-child {
+        border-bottom: none;
+      }
+      .tab-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tab-url {
+        font-size: 10.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a
+        href="https://gettools.tech/extensions"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="brand"
+      >
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">SmartTab v1.1</span>
+      </a>
+      <a
+        href="https://gettools.tech/extensions"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="icon-link"
+      >
+        Extensions &#8599;
+      </a>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-share" class="tab active" role="tab" aria-selected="true">
+        QR &amp; Clean URL
+      </button>
+      <button type="button" id="tab-pack" class="tab" role="tab" aria-selected="false">
+        Tab Packager
+      </button>
+    </div>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <!-- QR & CLEAN URL -->
+    <main id="panel-share" class="panel">
+      <div class="center-col">
+        <div id="tracker-badge" class="pill-neutral">Checking URL...</div>
+
+        <div class="qr-frame">
+          <img id="tab-qr" alt="Active tab QR code" width="144" height="144" />
+        </div>
+
+        <pre id="clean-url-box" class="code-box url-box"></pre>
+
+        <div class="action-row">
+          <button type="button" id="btn-copy-clean" class="btn-primary">Copy Clean URL</button>
+          <button type="button" id="btn-send-phone" class="btn-outline">Send to Phone</button>
+        </div>
+
+        <div id="sent-pin-wrap" class="pin-panel hidden">
+          <div class="pill-ok">Sent to Online Clipboard (15 min)</div>
+          <div id="sent-pin-boxes" class="pin-boxes"></div>
+          <button type="button" id="btn-copy-pin" class="btn-chip">Copy PIN</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB PACKAGER -->
+    <main id="panel-pack" class="panel hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
+        <span class="field-label" style="margin: 0">Open tabs in this window</span>
+        <span id="tab-count" class="pill-neutral">0</span>
+      </div>
+
+      <div id="tabs-list" class="tabs-list"></div>
+
+      <div class="action-row" style="justify-content: flex-start; margin-bottom: 8px">
+        <button type="button" id="btn-copy-md" class="btn-primary">Markdown</button>
+        <button type="button" id="btn-copy-urls" class="btn-outline">URLs</button>
+        <button type="button" id="btn-copy-csv" class="btn-outline">CSV</button>
+        <button type="button" id="btn-share-shelf" class="btn-outline">Share Pack</button>
+      </div>
+
+      <div id="shelf-result" class="pin-panel hidden" style="margin-bottom: 8px">
+        <div class="pill-ok">TabShelf Pack Ready (24 hr)</div>
+        <div id="shelf-pin-boxes" class="pin-boxes"></div>
+        <div class="action-row">
+          <button type="button" id="btn-copy-shelf-pin" class="btn-primary">Copy PIN</button>
+          <button type="button" id="btn-copy-shelf-link" class="btn-outline">Copy Link</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="field-label" for="open-urls-input">Reopen URLs or TabShelf 6-digit PIN (max 20 tabs)</label>
+      <textarea
+        id="open-urls-input"
+        rows="3"
+        placeholder="Paste URLs (one per line) OR a 6-digit TabShelf PIN..."
+        spellcheck="false"
+      ></textarea>
+      <button type="button" id="btn-open-urls" class="btn-outline full" style="margin-top: 8px">
+        Open URLs / Load PIN
+      </button>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/online-clipboard" target="_blank" rel="noopener noreferrer">
+        Online Clipboard
+      </a>
+      <span>&middot;</span>
+      <a href="https://gettools.tech/privacy" target="_blank" rel="noopener noreferrer">
+        Privacy
+      </a>
+    </footer>
+
+    <script src="qrcode-lib.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

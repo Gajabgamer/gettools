@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GetTools DevLens</title>
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .row-between {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .time-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .mini-card {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 7px 9px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .mini-card:hover {
+        border-color: var(--primary);
+      }
+      .mini-val {
+        font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+      .swatch-preview {
+        width: 100%;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #4d61da;
+        margin: 8px 0;
+      }
+      .color-vals {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .color-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+        font-size: 11.5px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 5px;
+      }
+      .swatch-btn {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <a
+        href="https://gettools.tech/extensions"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="brand"
+      >
+        <img src="icons/icon-32.png" alt="GetTools" class="brand-logo" width="24" height="24" />
+        <span class="brand-name">Get<span class="brand-accent">Tools</span></span>
+        <span class="brand-sub">DevLens</span>
+      </a>
+      <span class="pill-ok" title="Zero network permissions">100% Local</span>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-json" class="tab active" role="tab">JSON</button>
+      <button type="button" id="tab-jwt" class="tab" role="tab">JWT / B64</button>
+      <button type="button" id="tab-time" class="tab" role="tab">Time</button>
+      <button type="button" id="tab-color" class="tab" role="tab">Color</button>
+    </div>
+
+    <div id="error-box" class="alert error hidden" role="alert"></div>
+
+    <!-- JSON TAB -->
+    <main id="panel-json" class="panel">
+      <div class="row-between">
+        <span class="field-label" style="margin: 0">JSON Input / Output</span>
+        <span id="json-status" class="pill-neutral">Ready</span>
+      </div>
+      <textarea
+        id="json-input"
+        rows="8"
+        placeholder='{"hello":"world","ok":true}'
+        spellcheck="false"
+      ></textarea>
+      <div class="action-row" style="margin-top: 8px; justify-content: flex-start">
+        <button type="button" id="btn-json-2" class="btn-primary">Format 2sp</button>
+        <button type="button" id="btn-json-4" class="btn-outline">4sp</button>
+        <button type="button" id="btn-json-min" class="btn-outline">Minify</button>
+        <button type="button" id="btn-json-copy" class="btn-chip">Copy</button>
+      </div>
+    </main>
+
+    <!-- JWT / BASE64 TAB -->
+    <main id="panel-jwt" class="panel hidden">
+      <div class="row-between">
+        <span class="field-label" style="margin: 0">Paste JWT or Text</span>
+        <span id="jwt-status" class="pill-neutral">Local decode</span>
+      </div>
+      <textarea
+        id="jwt-input"
+        rows="3"
+        placeholder="Paste JWT (eyJ...) or text for Base64..."
+        spellcheck="false"
+      ></textarea>
+      <div class="action-row" style="margin: 8px 0; justify-content: flex-start">
+        <button type="button" id="btn-jwt-decode" class="btn-primary">Decode JWT</button>
+        <button type="button" id="btn-b64-enc" class="btn-outline">B64 Enc</button>
+        <button type="button" id="btn-b64-dec" class="btn-outline">B64 Dec</button>
+      </div>
+      <pre id="jwt-output" class="code-box hidden"></pre>
+    </main>
+
+    <!-- TIME TAB -->
+    <main id="panel-time" class="panel hidden">
+      <div class="time-cards">
+        <button type="button" class="mini-card" id="copy-epoch-s" title="Click to copy seconds">
+          <div class="muted">Unix (seconds)</div>
+          <div id="live-epoch-s" class="mini-val">...</div>
+        </button>
+        <button type="button" class="mini-card" id="copy-epoch-ms" title="Click to copy milliseconds">
+          <div class="muted">Unix (ms)</div>
+          <div id="live-epoch-ms" class="mini-val">...</div>
+        </button>
+      </div>
+      <label class="field-label" for="time-input">Unix timestamp or date string</label>
+      <div style="display: flex; gap: 6px; margin-bottom: 8px">
+        <input
+          type="text"
+          id="time-input"
+          class="text-input"
+          placeholder="e.g. 1735689600 or 2026-12-22"
+          spellcheck="false"
+        />
+        <button type="button" id="btn-time-convert" class="btn-primary">Convert</button>
+      </div>
+      <pre id="time-output" class="code-box hidden"></pre>
+    </main>
+
+    <!-- COLOR TAB -->
+    <main id="panel-color" class="panel hidden">
+      <button type="button" id="btn-eyedropper" class="btn-primary full">
+        Pick Color from Screen
+      </button>
+      <div id="color-preview" class="swatch-preview"></div>
+      <div class="color-vals">
+        <div class="color-row">
+          <span id="val-hex">#4D61DA</span>
+          <button type="button" class="btn-chip" data-copy="hex">Copy</button>
+        </div>
+        <div class="color-row">
+          <span id="val-rgb">rgb(77, 97, 218)</span>
+          <button type="button" class="btn-chip" data-copy="rgb">Copy</button>
+        </div>
+        <div class="color-row">
+          <span id="val-hsl">hsl(231, 66%, 58%)</span>
+          <button type="button" class="btn-chip" data-copy="hsl">Copy</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom: 5px">Recent swatches</div>
+      <div id="swatches" class="swatches"></div>
+    </main>
+
+    <footer class="footer">
+      <a href="https://gettools.tech/extensions" target="_blank" rel="noopener noreferrer">
+        All Extensions
+      </a>
+      <span>&middot;</span>
+      <a href="https://gettools.tech" target="_blank" rel="noopener noreferrer">
+        134 Browser Tools
+      </a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

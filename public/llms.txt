@@ -5,6 +5,7 @@
 ## Site
 - URL: https://gettools.tech/
 - Online Clipboard: https://gettools.tech/online-clipboard
+- Browser Extensions (11 Free Beta ZIPs): https://gettools.tech/extensions
 - Guides Index: https://gettools.tech/guides
 - Blog Index: https://gettools.tech/blog
 - About: https://gettools.tech/about
@@ -13,6 +14,12 @@
 - Contact: https://gettools.tech/contact
 - Sitemap: https://gettools.tech/sitemap.xml
 - License: MIT open-source utility engine (powered by OmniTools)
+
+## Browser Extensions (11 Free Beta MV3 ZIPs)
+- Hub: https://gettools.tech/extensions
+- Cross-Device: Online Clipboard v1.1 (PIN/QR text & image transfer), SmartTab v1.1 (URL cleaner, QR & TabShelf bookmark packs), QuickSnap (screenshot redact/blur/crop)
+- Students & Readers: QuickResize (<50 KB / passport image presets), PlainPaste (offline PDF/text cleaner), CleanRead (distraction-free reader & Markdown/PDF export), QuickCite (APA/MLA/IEEE/Chicago/BibTeX)
+- Developers: SecretScrub (offline secret & PII redactor), DevLens (offline JSON/JWT/Base64/Unix/EyeDropper), PageLens (SEO/schema inspector), MockGen (offline passwords/UUID/mock JSON/CSV)
 
 ## Blog Posts
 - [How to Format and Inspect Sensitive JSON Without Uploading It](https://gettools.tech/blog/format-sensitive-json-privately-in-browser)

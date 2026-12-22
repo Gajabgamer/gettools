@@ -69,6 +69,11 @@ export class ClipStore extends DurableObject {
         data BLOB NOT NULL,
         PRIMARY KEY (file_id, idx)
       );
+      CREATE TABLE IF NOT EXISTS ext_stats (
+        slug TEXT PRIMARY KEY,
+        downloads INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL DEFAULT 0
+      );
     `);
   }
 
@@ -338,6 +343,39 @@ export class ClipStore extends DurableObject {
     if (request.method === 'DELETE' && url.pathname === '/internal/delete') {
       await this.wipe();
       return jsonRes(200, { ok: true, deleted: true });
+    }
+
+    // 6. Extension download stats (singleton stats:extensions DO; never expires)
+    if (request.method === 'POST' && url.pathname === '/internal/stats/inc') {
+      const body = await request.json().catch(() => ({}));
+      const slug = String(body.slug || '')
+        .trim()
+        .toLowerCase();
+      if (!/^[a-z0-9-]{2,40}$/.test(slug)) {
+        return jsonRes(400, { error: 'Invalid slug' });
+      }
+      this.sql.exec(
+        `INSERT INTO ext_stats (slug, downloads, updated_at)
+         VALUES (?, 1, ?)
+         ON CONFLICT(slug) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at`,
+        slug,
+        Date.now()
+      );
+      const row = this.sql
+        .exec('SELECT downloads FROM ext_stats WHERE slug = ?', slug)
+        .toArray()[0];
+      return jsonRes(200, { slug, downloads: Number(row?.downloads || 0) });
+    }
+
+    if (request.method === 'GET' && url.pathname === '/internal/stats/get') {
+      const rows = this.sql
+        .exec('SELECT slug, downloads FROM ext_stats')
+        .toArray();
+      const counts = {};
+      for (const r of rows) {
+        counts[r.slug] = Number(r.downloads) || 0;
+      }
+      return jsonRes(200, { counts });
     }
 
     return jsonRes(404, { error: 'Unknown internal route.' });

@@ -1,7 +1,11 @@
 const API_BASE = 'https://gettools.tech';
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_RECENT = 5;
 const el = (id) => document.getElementById(id);
 
 let selectedTtl = '15m';
+let pendingImageFile = null;
+let pendingImageUrl = '';
 let sentState = null;
 let retrievedState = null;
 let timerId = null;
@@ -41,25 +45,61 @@ function flashButton(btn, tempText) {
   }, 1500);
 }
 
-function switchTab(mode) {
-  const isSend = mode === 'send';
-  el('tab-send').classList.toggle('active', isSend);
-  el('tab-send').setAttribute('aria-selected', String(isSend));
-  el('tab-retrieve').classList.toggle('active', !isSend);
-  el('tab-retrieve').setAttribute('aria-selected', String(!isSend));
-  el('panel-send').classList.toggle('hidden', !isSend);
-  el('panel-retrieve').classList.toggle('hidden', isSend);
-  showError('');
-  if (!isSend) {
-    el('retrieve-input').focus();
+function updateSendButtonLabel() {
+  el('btn-send').textContent = pendingImageFile
+    ? '↑ Send Image'
+    : '↑ Send Text';
+}
+
+function clearPendingImage() {
+  pendingImageFile = null;
+  if (pendingImageUrl) {
+    URL.revokeObjectURL(pendingImageUrl);
+    pendingImageUrl = '';
   }
+  el('pasted-image-box').classList.add('hidden');
+  el('pasted-image-preview').removeAttribute('src');
+  el('image-file-input').value = '';
+  updateSendButtonLabel();
+}
+
+function setPendingImage(file) {
+  if (!file.type.startsWith('image/')) {
+    showError('Select or paste an image file (PNG, JPG, WebP, GIF).');
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    showError('Image must be 5 MB or smaller.');
+    return;
+  }
+  clearPendingImage();
+  pendingImageFile = file;
+  pendingImageUrl = URL.createObjectURL(file);
+  el('pasted-image-preview').src = pendingImageUrl;
+  el('pasted-image-name').textContent = file.name || 'screenshot.png';
+  el('pasted-image-size').textContent = formatBytes(file.size);
+  el('pasted-image-box').classList.remove('hidden');
+  showError('');
+  updateSendButtonLabel();
+}
+
+function switchTab(mode) {
+  ['send', 'retrieve', 'recent'].forEach((id) => {
+    const active = id === mode;
+    el(`tab-${id}`).classList.toggle('active', active);
+    el(`tab-${id}`).setAttribute('aria-selected', String(active));
+    el(`panel-${id}`).classList.toggle('hidden', !active);
+  });
+  showError('');
+  if (mode === 'retrieve') el('retrieve-input').focus();
+  if (mode === 'recent') void renderRecentList();
 }
 
 function startCountdownLoop() {
   if (timerId) clearInterval(timerId);
   const tick = () => {
     const now = Date.now();
-    if (sentState && sentState.expiresAt) {
+    if (sentState?.expiresAt) {
       const burnText = sentState.burnAfterRead
         ? ' · Deletes after reading'
         : '';
@@ -67,7 +107,7 @@ function startCountdownLoop() {
         sentState.expiresAt - now
       )}${burnText}`;
     }
-    if (retrievedState && retrievedState.expiresAt && !retrievedState.burned) {
+    if (retrievedState?.expiresAt && !retrievedState.burned) {
       el('retrieved-countdown').textContent = `Expires in ${formatCountdown(
         retrievedState.expiresAt - now
       )}`;
@@ -77,6 +117,95 @@ function startCountdownLoop() {
   timerId = setInterval(tick, 1000);
 }
 
+async function saveRecentClip(state) {
+  if (!chrome.storage?.session) return;
+  const saved = await chrome.storage.session.get(['recentClips']);
+  const list = Array.isArray(saved.recentClips) ? saved.recentClips : [];
+  const next = [
+    state,
+    ...list.filter((c) => c.code !== state.code && c.expiresAt > Date.now())
+  ].slice(0, MAX_RECENT);
+  await chrome.storage.session.set({
+    lastSentClip: state,
+    recentClips: next,
+    lastError: ''
+  });
+}
+
+async function removeRecentClip(code) {
+  if (!chrome.storage?.session) return;
+  const saved = await chrome.storage.session.get([
+    'recentClips',
+    'lastSentClip'
+  ]);
+  const list = Array.isArray(saved.recentClips) ? saved.recentClips : [];
+  const next = list.filter((c) => c.code !== code);
+  const patch = { recentClips: next };
+  if (saved.lastSentClip?.code === code) patch.lastSentClip = null;
+  await chrome.storage.session.set(patch);
+}
+
+async function renderRecentList() {
+  const wrap = el('recent-list');
+  const empty = el('recent-empty');
+  wrap.replaceChildren();
+  if (!chrome.storage?.session) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  const saved = await chrome.storage.session.get(['recentClips']);
+  const now = Date.now();
+  const active = (
+    Array.isArray(saved.recentClips) ? saved.recentClips : []
+  ).filter((c) => c.expiresAt > now);
+  if (active.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  for (const item of active) {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+
+    const meta = document.createElement('div');
+    meta.className = 'file-meta';
+    const pin = document.createElement('div');
+    pin.className = 'recent-pin';
+    pin.textContent = `${item.code.slice(0, 3)} ${item.code.slice(3)}`;
+    const desc = document.createElement('div');
+    desc.className = 'muted';
+    desc.textContent = `${
+      item.kind === 'image' ? 'Image' : 'Text'
+    } · ${formatCountdown(item.expiresAt - now)}`;
+    meta.appendChild(pin);
+    meta.appendChild(desc);
+
+    const viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'btn-chip';
+    viewBtn.textContent = 'QR';
+    viewBtn.addEventListener('click', () => {
+      switchTab('send');
+      void renderSentCard(item);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-danger-text';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', async () => {
+      await deleteClip(item.code);
+      await removeRecentClip(item.code);
+      await renderRecentList();
+    });
+
+    row.appendChild(meta);
+    row.appendChild(viewBtn);
+    row.appendChild(delBtn);
+    wrap.appendChild(row);
+  }
+}
+
 async function renderSentCard(data) {
   sentState = data;
   el('send-form').classList.add('hidden');
@@ -84,7 +213,9 @@ async function renderSentCard(data) {
 
   el('sent-badge').textContent = data.encrypted
     ? 'Ready · End-to-End Encrypted'
-    : 'Ready to Retrieve';
+    : data.kind === 'image'
+      ? 'Image Ready to Retrieve'
+      : 'Ready to Retrieve';
 
   const pinWrap = el('sent-pin');
   pinWrap.replaceChildren();
@@ -111,7 +242,7 @@ async function renderSentCard(data) {
 
   try {
     const qrUrl = await globalThis.GTQRCode.toDataURL(shareLink, {
-      width: 296,
+      width: 288,
       margin: 1,
       color: { dark: '#101319', light: '#FFFFFF' }
     });
@@ -128,6 +259,7 @@ async function resetSendView() {
   el('send-result').classList.add('hidden');
   el('send-form').classList.remove('hidden');
   el('send-text').value = '';
+  clearPendingImage();
   showError('');
   if (chrome.storage?.session) {
     await chrome.storage.session.remove(['lastSentClip', 'lastError']);
@@ -136,8 +268,8 @@ async function resetSendView() {
 
 async function handleSend() {
   const plainText = el('send-text').value;
-  if (!plainText.trim()) {
-    showError('Enter or paste some text before sending.');
+  if (!pendingImageFile && !plainText.trim()) {
+    showError('Enter text or paste/attach an image before sending.');
     return;
   }
 
@@ -147,35 +279,65 @@ async function handleSend() {
 
   showError('');
   btn.disabled = true;
-  btn.textContent = 'Sending...';
+  btn.textContent = pendingImageFile ? 'Uploading image...' : 'Sending...';
 
   try {
-    let payloadText = plainText;
+    let cryptoKey = null;
     let keyString = '';
     if (encrypt) {
       const generated = await globalThis.ClipCrypto.generateClipKey();
+      cryptoKey = generated.key;
       keyString = generated.keyString;
+    }
+
+    let payloadText = plainText;
+    if (encrypt && plainText.trim()) {
       payloadText = await globalThis.ClipCrypto.encryptText(
-        generated.key,
+        cryptoKey,
         plainText
       );
     }
 
+    const kind = pendingImageFile ? 'image' : 'text';
     const res = await fetch(`${API_BASE}/api/clip`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        kind: 'text',
+        kind,
         text: payloadText,
         encrypted: encrypt,
         burnAfterRead,
         ttl: selectedTtl,
-        expectedFiles: 0
+        expectedFiles: pendingImageFile ? 1 : 0
       })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.code) {
       throw new Error(data.error || 'Could not send clipboard item.');
+    }
+
+    if (pendingImageFile) {
+      const rawBytes = new Uint8Array(await pendingImageFile.arrayBuffer());
+      const uploadBytes = encrypt
+        ? await globalThis.ClipCrypto.encryptBytes(cryptoKey, rawBytes)
+        : rawBytes;
+      const upRes = await fetch(`${API_BASE}/api/clip/${data.code}/file`, {
+        method: 'PUT',
+        headers: {
+          'X-Upload-Token': data.uploadToken,
+          'X-File-Name': encodeURIComponent(
+            pendingImageFile.name || 'screenshot.png'
+          ),
+          'X-File-Mime': pendingImageFile.type || 'image/png',
+          ...(encrypt ? { 'X-File-Encrypted': '1' } : {})
+        },
+        body: uploadBytes
+      });
+      if (!upRes.ok) {
+        const errData = await upRes.json().catch(() => ({}));
+        await deleteClip(data.code);
+        throw new Error(errData.error || 'Image upload failed.');
+      }
     }
 
     const shareLink = encrypt
@@ -184,21 +346,24 @@ async function handleSend() {
 
     const state = {
       code: data.code,
+      kind,
+      label: pendingImageFile
+        ? pendingImageFile.name || 'screenshot.png'
+        : plainText.slice(0, 40),
       expiresAt: Number(data.expiresAt),
       encrypted: encrypt,
       burnAfterRead,
       shareLink
     };
 
-    if (chrome.storage?.session) {
-      await chrome.storage.session.set({ lastSentClip: state, lastError: '' });
-    }
+    clearPendingImage();
+    await saveRecentClip(state);
     await renderSentCard(state);
   } catch (err) {
     showError(err instanceof Error ? err.message : 'Failed to send clip.');
   } finally {
     btn.disabled = false;
-    btn.textContent = '↑ Send Text';
+    updateSendButtonLabel();
   }
 }
 
@@ -206,8 +371,6 @@ function parseCodeAndKey(rawInput, rawKey) {
   const input = String(rawInput || '').trim();
   let code = '';
   let keyString = String(rawKey || '').trim();
-
-  // Accept full share link pasted straight into the input box
   const urlCodeMatch = input.match(/[?&]code=(\d{6})/);
   const urlKeyMatch = (input + ' ' + keyString).match(
     /#?key=([A-Za-z0-9\-_]+)/
@@ -328,7 +491,7 @@ async function handleRetrieve() {
       name.className = 'file-name';
       name.textContent = f.name || 'file';
       const size = document.createElement('div');
-      size.className = 'file-size';
+      size.className = 'muted';
       size.textContent = formatBytes(Number(f.sizeBytes) || 0);
       meta.appendChild(name);
       meta.appendChild(size);
@@ -371,6 +534,7 @@ async function deleteClip(code) {
 // Wire events
 el('tab-send').addEventListener('click', () => switchTab('send'));
 el('tab-retrieve').addEventListener('click', () => switchTab('retrieve'));
+el('tab-recent').addEventListener('click', () => switchTab('recent'));
 
 document.querySelectorAll('.ttl-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -380,6 +544,30 @@ document.querySelectorAll('.ttl-btn').forEach((btn) => {
     });
   });
 });
+
+// Ctrl+V screenshot paste anywhere inside Send panel
+document.addEventListener('paste', (e) => {
+  if (el('panel-send').classList.contains('hidden')) return;
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        e.preventDefault();
+        setPendingImage(file);
+        return;
+      }
+    }
+  }
+});
+
+el('image-file-input').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) setPendingImage(file);
+});
+
+el('btn-clear-image').addEventListener('click', () => clearPendingImage());
 
 el('btn-current-tab').addEventListener('click', async () => {
   showError('');
@@ -402,7 +590,7 @@ el('btn-paste-send').addEventListener('click', async () => {
   try {
     const txt = await navigator.clipboard.readText();
     if (!txt) {
-      showError('Your clipboard is empty.');
+      showError('Your text clipboard is empty. For screenshots, press Ctrl+V.');
       return;
     }
     el('send-text').value = txt;
@@ -427,7 +615,10 @@ el('btn-copy-link').addEventListener('click', async () => {
 });
 
 el('btn-delete-sent').addEventListener('click', async () => {
-  if (sentState) await deleteClip(sentState.code);
+  if (sentState) {
+    await deleteClip(sentState.code);
+    await removeRecentClip(sentState.code);
+  }
   await resetSendView();
 });
 
@@ -460,6 +651,7 @@ el('btn-download-txt').addEventListener('click', () => {
 el('btn-delete-retrieved').addEventListener('click', async () => {
   if (!retrievedState) return;
   await deleteClip(retrievedState.code);
+  await removeRecentClip(retrievedState.code);
   retrievedState = null;
   el('retrieve-result').classList.add('hidden');
   el('retrieve-input').value = '';
@@ -467,7 +659,6 @@ el('btn-delete-retrieved').addEventListener('click', async () => {
   showError('');
 });
 
-// Boot: clear badge and show any clip just created via right-click menu
 (async function boot() {
   if (chrome.action?.setBadgeText) {
     chrome.action.setBadgeText({ text: '' });
