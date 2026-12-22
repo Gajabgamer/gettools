@@ -16,8 +16,14 @@
 
 ## Blog Posts
 - [How to Format and Inspect Sensitive JSON Without Uploading It](https://gettools.tech/blog/format-sensitive-json-privately-in-browser)
+- [Running Web Apps Directly Inside a Shared Drive](https://gettools.tech/blog/shared-drive-running-web-apps-workflow)
+- [I Left 100+ AI Agents Alone for 323 Days](https://gettools.tech/blog/i-left-100-plus-ai-agents-alone-for-323-days)
 
-## Use-Case Guides (19)
+## Use-Case Guides (23)
+- [Send Text from Phone to PC Online](https://gettools.tech/use-cases/share-text-phone-to-pc)
+- [Transfer Screenshots & Images Between Devices](https://gettools.tech/use-cases/transfer-screenshots-between-devices)
+- [Copy & Paste Text into VM, RDP, or Lab PCs](https://gettools.tech/use-cases/copy-paste-into-vm-rdp)
+- [Temporary Encrypted Clipboard (Burn After Reading)](https://gettools.tech/use-cases/temporary-encrypted-clipboard)
 - [Compress Image to 50KB Online](https://gettools.tech/use-cases/compress-image-to-50kb)
 - [Resize Passport & ID Photo Online](https://gettools.tech/use-cases/resize-passport-photo-online)
 - [Remove Image Background for Profile Photos](https://gettools.tech/use-cases/remove-image-background-for-profile)

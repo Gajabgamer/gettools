@@ -1508,5 +1508,362 @@ export const USE_CASES: UseCasePage[] = [
       }
     ],
     component: lazy(() => import('../pages/tools/time/convert-unix-to-date'))
+  },
+  {
+    slug: 'share-text-phone-to-pc',
+    title: 'Send Text from Phone to PC Online',
+    metaTitle: 'Send Text from Phone to PC (Free, No Login) | GetTools',
+    metaDescription:
+      'Transfer links, notes, OTPs, and code snippets between your phone and laptop using a 6-digit PIN or QR code. No app install or messaging account required.',
+    category: 'transfer',
+    icon: 'lucide:smartphone',
+    toolTitle: 'Online Clipboard',
+    toolPath: '/online-clipboard',
+    intro:
+      'Stop emailing links to yourself or logging into WhatsApp Web on a shared laptop. Paste any text or snippet below to get a 6-digit PIN and scannable QR code that opens on your PC or phone in seconds.',
+    steps: [
+      'Paste your link, note, command, or code snippet into the Text box (or tap Send Clipboard to pull directly from your clipboard).',
+      'Pick an expiry window of 15 minutes, 1 hour, or 24 hours. Turn on Delete after reading for one-time notes.',
+      'Click Send Text to generate a 6-digit PIN and a QR code.',
+      'On the receiving device, scan the QR code with your phone camera or open gettools.tech/online-clipboard, switch to Retrieve, and enter the 6 digits.'
+    ],
+    tableHeading: 'Phone-to-PC Transfer Methods Compared',
+    tableHeaders: [
+      'Method',
+      'Account Needed',
+      'Works Cross-OS',
+      'Auto-Expires'
+    ],
+    tableRows: [
+      {
+        cells: [
+          'GetTools Online Clipboard',
+          'No',
+          'Yes (Android, iOS, Windows, Mac, Linux)',
+          'Yes (15m to 24h or burn)'
+        ]
+      },
+      {
+        cells: [
+          'WhatsApp / Telegram Web',
+          'Yes (QR session login)',
+          'Yes',
+          'No (stays in chat history)'
+        ]
+      },
+      {
+        cells: [
+          'AirDrop / Nearby Share',
+          'No (Wi-Fi/Bluetooth required)',
+          'Limited by ecosystem',
+          'Manual cleanup'
+        ]
+      },
+      {
+        cells: [
+          'Emailing yourself',
+          'Yes (exposes inbox on shared PC)',
+          'Yes',
+          'No (sits in sent/inbox)'
+        ]
+      }
+    ],
+    tips: [
+      'On a college lab or library computer, typing a 6-digit PIN avoids signing into your personal Google or WhatsApp account.',
+      'For long URLs with query strings, scanning the QR code avoids typos completely.',
+      'Download the clip as a .txt file on the receiving PC if you want to keep a local copy after expiry.'
+    ],
+    faqs: [
+      {
+        question: 'Do both devices need to be on the same Wi-Fi network?',
+        answer:
+          'No. Online Clipboard works over the internet, so you can send text from mobile data on your phone to a wired desktop PC or college lab computer.'
+      },
+      {
+        question: 'How long does my text stay available?',
+        answer:
+          'Only for the expiry window you select (15 minutes, 1 hour, or 24 hours). After that, it is wiped automatically, or immediately if you enable Delete after reading or click Delete Now.'
+      },
+      {
+        question: 'Do I need to install an app or sign up?',
+        answer:
+          'No. Everything runs right in the browser on Android, iOS, Windows, macOS, and Linux with no account required.'
+      }
+    ],
+    relatedLinks: [
+      { label: 'Online Clipboard', path: '/online-clipboard' },
+      { label: 'Create QR Code', path: '/image-generic/qr-code' },
+      { label: 'Prettify JSON', path: '/json/prettify' },
+      { label: 'Compare Two Texts', path: '/string/text-compare' }
+    ],
+    component: lazy(() =>
+      import('../pages/online-clipboard/EmbeddedClipboard').then((m) => ({
+        default: m.ClipboardTextEmbed
+      }))
+    )
+  },
+  {
+    slug: 'transfer-screenshots-between-devices',
+    title: 'Transfer Screenshots & Images Between Devices',
+    metaTitle: 'Transfer Screenshots Between Phone & PC (Free) | GetTools',
+    metaDescription:
+      'Send screenshots, photos, and quick image captures between your laptop and phone with a 6-digit PIN or QR code. Supports Ctrl+V paste and auto-expiry.',
+    category: 'transfer',
+    icon: 'lucide:image-up',
+    toolTitle: 'Online Clipboard',
+    toolPath: '/online-clipboard',
+    intro:
+      'Moving a screenshot from a desktop to your phone or sending a whiteboard photo from your phone to a laptop should not require a USB cable or cloud drive folder. Paste or drop up to 3 images below and pull them straight to your other screen.',
+    steps: [
+      'Capture your screenshot or pick up to 3 photos (max 5 MB per file, 10 MB total per clip).',
+      'Press Ctrl+V directly inside the drop zone to paste a screenshot from your clipboard, or drag and drop image files.',
+      'Keep Auto-compress enabled if you want faster uploads on mobile data, choose an expiry window, and click Send Image(s).',
+      'Scan the QR code on your phone or enter the 6-digit PIN under Retrieve to preview and download the image.'
+    ],
+    tableHeading: 'Online Clipboard Image Transfer Limits',
+    tableHeaders: ['Limit / Setting', 'Value', 'Notes'],
+    tableRows: [
+      {
+        cells: [
+          'Max files per clip',
+          '3 images',
+          'Bundle related screenshots under one PIN'
+        ]
+      },
+      {
+        cells: [
+          'Max size per image',
+          '5 MB',
+          'Auto-compress shrinks large PNG screenshots'
+        ]
+      },
+      {
+        cells: [
+          'Total clip size cap',
+          '10 MB',
+          'Covers 2 to 3 phone photos or crisp UI captures'
+        ]
+      },
+      {
+        cells: [
+          'Retention window',
+          '15m / 1h / 24h',
+          'Deletes automatically once the timer ends'
+        ]
+      }
+    ],
+    tips: [
+      'Take a region screenshot (Win+Shift+S or Cmd+Control+Shift+4) and immediately press Ctrl+V on this page without saving a temp file first.',
+      'Use an optional note in the caption box below the uploader to label which screenshot is which when sending multiple captures.',
+      'Need smaller files for an online form after transferring? Run them through Compress Image to 50KB locally.'
+    ],
+    faqs: [
+      {
+        question: 'Does pasting a screenshot reduce image quality?',
+        answer:
+          'When Auto-compress is checked, large images are optimized for faster mobile transfer. Uncheck Auto-compress if you need the original untouched file bytes (up to 5 MB per image).'
+      },
+      {
+        question:
+          'Can I preview an image before downloading it on the other device?',
+        answer:
+          'Yes. After entering the 6-digit PIN or scanning the QR code, image attachments show a Preview button alongside Download so you can confirm the right image first.'
+      },
+      {
+        question: 'Can I send a PDF or ZIP instead of screenshots?',
+        answer:
+          'Yes. Switch to the Files card above the uploader to attach documents or small archives up to 5 MB each (10 MB total). Executable and HTML files are blocked when unencrypted for safety.'
+      }
+    ],
+    relatedLinks: [
+      { label: 'Online Clipboard', path: '/online-clipboard' },
+      { label: 'Compress Images', path: '/image-generic/compress' },
+      { label: 'Resize Image', path: '/image-generic/resize' },
+      {
+        label: 'Extract Text from Screenshot (OCR)',
+        path: '/use-cases/extract-text-from-screenshot'
+      }
+    ],
+    component: lazy(() =>
+      import('../pages/online-clipboard/EmbeddedClipboard').then((m) => ({
+        default: m.ClipboardImageEmbed
+      }))
+    )
+  },
+  {
+    slug: 'copy-paste-into-vm-rdp',
+    title: 'Copy & Paste Text into VM, RDP, or Lab PCs',
+    metaTitle:
+      'Copy & Paste into VM, RDP & Blocked Clipboard Sessions | GetTools',
+    metaDescription:
+      'Move commands, SSH keys, error logs, and config snippets into a virtual machine, RDP session, or college lab PC when shared clipboard is disabled.',
+    category: 'transfer',
+    icon: 'lucide:monitor',
+    toolTitle: 'Online Clipboard',
+    toolPath: '/online-clipboard',
+    intro:
+      'Remote desktops, Citrix workspaces, cloud browser labs, and VirtualBox or VMware guests often disable bidirectional clipboard sharing. Send your command or snippet below, then pull it inside the remote browser with a short 6-digit PIN.',
+    steps: [
+      'On your host machine, paste the shell command, script, JSON payload, or error log into the Text box.',
+      'Select 15m expiry and check Delete after reading so temporary setup snippets vanish the moment the VM retrieves them.',
+      'Click Send Text and keep the 6-digit PIN visible on your host monitor.',
+      'Inside the VM or RDP browser, open gettools.tech/online-clipboard, switch to Retrieve, type the 6 digits, and click Copy Text.'
+    ],
+    tableHeading: 'Common Remote Sessions Where Clipboard Breaks',
+    tableHeaders: ['Environment', 'Why Paste Fails', 'Best GetTools Setting'],
+    tableRows: [
+      {
+        cells: [
+          'Windows RDP / Citrix',
+          'Clipboard redirection disabled by IT policy',
+          '15m + Delete after reading'
+        ]
+      },
+      {
+        cells: [
+          'VirtualBox / VMware Guest',
+          'Guest Additions not installed yet',
+          '15m plain text PIN (easy to type)'
+        ]
+      },
+      {
+        cells: [
+          'Browser Cloud Labs & VMs',
+          'Nested iframe blocks Ctrl+V events',
+          'PIN retrieve + Copy Text button'
+        ]
+      },
+      {
+        cells: [
+          'College / Library Lab PC',
+          'No personal email or chat account logged in',
+          '6-digit PIN + Delete Now after use'
+        ]
+      }
+    ],
+    tips: [
+      'Use Delete after reading whenever pasting API config snippets, tokens, or temporary setup commands into a remote session.',
+      'Keep Encrypt (QR/Link) turned off only when you need to type a 6-digit PIN manually inside a VM that cannot scan QR codes; otherwise share the full encrypted link.',
+      'For large config files or log bundles, use the Files mode to move up to 3 files (5 MB each) instead of wrestling with line wrapping.'
+    ],
+    faqs: [
+      {
+        question:
+          'Does this preserve indentation and newlines for code or YAML?',
+        answer:
+          'Yes. Text clips are stored and returned as exact UTF-8 strings with spaces, tabs, and line breaks preserved so pasted Python, YAML, or shell scripts stay valid.'
+      },
+      {
+        question:
+          'Why should I avoid logging into email or Slack on a shared lab PC?',
+        answer:
+          'Signing into personal accounts on shared lab computers risks leaving active browser sessions behind. A disposable 6-digit PIN passes just the snippet you need with zero login.'
+      },
+      {
+        question: 'Can I retrieve the same clip inside multiple VMs?',
+        answer:
+          'Yes, as long as you leave Delete after reading unchecked. The 6-digit PIN stays active until the expiry timer ends or you manually click Delete Now.'
+      }
+    ],
+    relatedLinks: [
+      { label: 'Online Clipboard', path: '/online-clipboard' },
+      { label: 'Format & Validate JSON', path: '/json/prettify' },
+      { label: 'Base64 Encode / Decode', path: '/string/base64' },
+      { label: 'Compare Two Texts', path: '/string/text-compare' }
+    ],
+    component: lazy(() =>
+      import('../pages/online-clipboard/EmbeddedClipboard').then((m) => ({
+        default: m.ClipboardTextEmbed
+      }))
+    )
+  },
+  {
+    slug: 'temporary-encrypted-clipboard',
+    title: 'Temporary Encrypted Clipboard (Burn After Reading)',
+    metaTitle:
+      'Temporary Encrypted Clipboard (AES-256 Burn After Read) | GetTools',
+    metaDescription:
+      'Share private text or small files using client-side AES-GCM 256-bit encryption and Burn After Reading. The decryption key stays in the link fragment, never on the server.',
+    category: 'transfer',
+    icon: 'lucide:shield-check',
+    toolTitle: 'Online Clipboard',
+    toolPath: '/online-clipboard',
+    intro:
+      'When you need to pass a sensitive note, config value, or document across devices without leaving a permanent copy in chat history, use the encrypted clipboard below. Encryption happens inside your browser before upload, and the server only holds ciphertext for the chosen expiry window.',
+    steps: [
+      'Confirm that both Encrypt (QR/Link) and Delete after reading are checked below the input box.',
+      'Paste your text or switch to Images / Files to attach small sensitive documents (max 5 MB per file, 10 MB total).',
+      'Click Send Text (or Send File(s)) to encrypt locally with AES-GCM 256-bit and generate your QR code and full share link.',
+      'Share the QR code or full URL (including the #key=... fragment). The moment the receiver opens and decrypts it, the clip is deleted from storage.'
+    ],
+    tableHeading: 'Security Properties of Encrypted Clips',
+    tableHeaders: ['Protection Layer', 'How It Works', 'What It Prevents'],
+    tableRows: [
+      {
+        cells: [
+          'AES-GCM 256-bit E2E',
+          'Browser Web Crypto encrypts before upload',
+          'Server or storage layer reading plaintext'
+        ]
+      },
+      {
+        cells: [
+          'URL #hash key fragment',
+          'Decryption key stays after # and is never sent in HTTP requests',
+          'Access logs capturing the decryption key'
+        ]
+      },
+      {
+        cells: [
+          'Burn After Reading',
+          'Atomic deletion immediately on first successful fetch',
+          'Second downloads or lingering copies'
+        ]
+      },
+      {
+        cells: [
+          'Automatic TTL expiry',
+          'Cloudflare Durable Object alarm wipes data at 15m, 1h, or 24h',
+          'Forgotten clips sitting around indefinitely'
+        ]
+      }
+    ],
+    tips: [
+      'If you send only the 6-digit PIN without the #key=... fragment or QR code, the recipient will not be able to decrypt an encrypted clip.',
+      'Always click Delete Now from the sender screen if you decide to cancel a clip before the recipient reads it.',
+      'For maximum hygiene with credentials, prefer a dedicated password manager for long-term storage and use temporary clips only for one-time handoffs.'
+    ],
+    faqs: [
+      {
+        question: 'Can GetTools read my encrypted clipboard content?',
+        answer:
+          'No. When Encrypt (QR/Link) is enabled, your browser encrypts text and files using a randomly generated AES-GCM 256-bit key stored only in the URL #hash fragment. Browsers never send the #hash fragment to the server.'
+      },
+      {
+        question:
+          'Why does the encrypted clip require the QR code or full link?',
+        answer:
+          'A 6-digit PIN only identifies the encrypted record. The decryption key lives in the full share link (#key=...) and QR code so nobody can brute-force or read your encrypted payload from the PIN alone.'
+      },
+      {
+        question: 'Is the clip really deleted after one read?',
+        answer:
+          'Yes. With Delete after reading enabled, the server removes the clip metadata and stored chunks immediately upon the first successful retrieval, so a second request returns 404 Not Found.'
+      }
+    ],
+    relatedLinks: [
+      { label: 'Online Clipboard', path: '/online-clipboard' },
+      { label: 'Password Protect a PDF', path: '/pdf/protect-pdf' },
+      { label: 'Privacy Policy', path: '/privacy' },
+      {
+        label: 'Share Text Phone to PC',
+        path: '/use-cases/share-text-phone-to-pc'
+      }
+    ],
+    component: lazy(() =>
+      import('../pages/online-clipboard/EmbeddedClipboard').then((m) => ({
+        default: m.ClipboardEncryptedEmbed
+      }))
+    )
   }
 ];

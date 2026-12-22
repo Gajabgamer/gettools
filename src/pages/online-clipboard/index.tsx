@@ -121,21 +121,33 @@ function getExt(name: string): string {
   return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
 }
 
-export default function OnlineClipboardPage() {
+export interface OnlineClipboardProps {
+  embedded?: boolean;
+  defaultMode?: ClipMode;
+  defaultEncrypt?: boolean;
+  defaultBurn?: boolean;
+}
+
+export default function OnlineClipboardPage({
+  embedded = false,
+  defaultMode = 'text',
+  defaultEncrypt = false,
+  defaultBurn = false
+}: OnlineClipboardProps = {}) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const [searchParams, setSearchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [tab, setTab] = useState<TabMode>('send');
-  const [mode, setMode] = useState<ClipMode>('text');
+  const [mode, setMode] = useState<ClipMode>(defaultMode);
 
   // Send state
   const [text, setText] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [ttl, setTtl] = useState<TtlOption>('15m');
-  const [encrypt, setEncrypt] = useState(false);
-  const [burnAfterRead, setBurnAfterRead] = useState(false);
+  const [encrypt, setEncrypt] = useState(defaultEncrypt);
+  const [burnAfterRead, setBurnAfterRead] = useState(defaultBurn);
   const [autoCompress, setAutoCompress] = useState(true);
   const [sending, setSending] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
@@ -605,61 +617,72 @@ export default function OnlineClipboardPage() {
 
   return (
     <Box
-      sx={{
-        maxWidth: 760,
-        mx: 'auto',
-        px: { xs: 2, sm: 3 },
-        py: { xs: 3, md: 4 }
-      }}
+      sx={
+        embedded
+          ? { maxWidth: 760, mx: 'auto', py: 1 }
+          : {
+              maxWidth: 760,
+              mx: 'auto',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 3, md: 4 }
+            }
+      }
     >
-      <Helmet>
-        <title>Online Clipboard: Send Text, Images & Files | GetTools</title>
-        <meta
-          name="description"
-          content="Copy and paste text, screenshots, images, and small files between phone, laptop, PC, or VM using a 6-digit PIN or QR code. No login, auto-expires, optional AES-GCM encryption."
-        />
-        <link rel="canonical" href={canonicalUrl} />
-        <meta
-          property="og:title"
-          content="Online Clipboard: Send Text, Images & Files | GetTools"
-        />
-        <meta
-          property="og:description"
-          content="Send text, images, and files between devices instantly with a 6-digit PIN or QR code. Optional end-to-end encryption and Burn After Reading."
-        />
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
-      </Helmet>
+      {!embedded && (
+        <>
+          <Helmet>
+            <title>
+              Online Clipboard: Send Text, Images & Files | GetTools
+            </title>
+            <meta
+              name="description"
+              content="Copy and paste text, screenshots, images, and small files between phone, laptop, PC, or VM using a 6-digit PIN or QR code. No login, auto-expires, optional AES-GCM encryption."
+            />
+            <link rel="canonical" href={canonicalUrl} />
+            <meta
+              property="og:title"
+              content="Online Clipboard: Send Text, Images & Files | GetTools"
+            />
+            <meta
+              property="og:description"
+              content="Send text, images, and files between devices instantly with a 6-digit PIN or QR code. Optional end-to-end encryption and Burn After Reading."
+            />
+            <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+          </Helmet>
 
-      <ToolBreadcrumb
-        items={[
-          { title: 'All Tools', link: '/' },
-          { title: 'Online Clipboard' }
-        ]}
-      />
+          <ToolBreadcrumb
+            items={[
+              { title: 'All Tools', link: '/' },
+              { title: 'Online Clipboard' }
+            ]}
+          />
 
-      {/* Centered Hero */}
-      <Box textAlign="center" mt={2} mb={3}>
-        <Typography
-          variant="h1"
-          sx={{
-            fontSize: 'clamp(1.5rem, 1.2rem + 1vw, 2.05rem)',
-            fontWeight: 700,
-            color: 'text.primary',
-            lineHeight: 1.2,
-            mb: 0.75
-          }}
-        >
-          Online Clipboard
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ fontSize: '0.94rem', maxWidth: '52ch', mx: 'auto' }}
-        >
-          Send text, screenshots, images, or small files between phone, PC, and
-          remote desktops with a 6-digit PIN or QR code. No sign-up required.
-        </Typography>
-      </Box>
+          {/* Centered Hero */}
+          <Box textAlign="center" mt={2} mb={3}>
+            <Typography
+              variant="h1"
+              sx={{
+                fontSize: 'clamp(1.5rem, 1.2rem + 1vw, 2.05rem)',
+                fontWeight: 700,
+                color: 'text.primary',
+                lineHeight: 1.2,
+                mb: 0.75
+              }}
+            >
+              Online Clipboard
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontSize: '0.94rem', maxWidth: '52ch', mx: 'auto' }}
+            >
+              Send text, screenshots, images, or small files between phone, PC,
+              and remote desktops with a 6-digit PIN or QR code. No sign-up
+              required.
+            </Typography>
+          </Box>
+        </>
+      )}
 
       {/* 3 Mode Cards (online-clipboard.online style) */}
       <Grid container spacing={1.5} mb={2.25}>
@@ -1552,116 +1575,120 @@ export default function OnlineClipboardPage() {
       </Alert>
 
       {/* How it works + FAQs (below card, ad-free spacing) */}
-      <Box mt={5}>
-        <Typography
-          variant="h2"
-          sx={{ fontSize: '1.15rem', fontWeight: 700, mb: 2 }}
-        >
-          How It Works
-        </Typography>
-        <Grid container spacing={2}>
-          {[
-            {
-              step: '1',
-              title: 'Paste or drop',
-              text: 'Add text, paste a screenshot (Ctrl+V), or attach up to 3 small files.'
-            },
-            {
-              step: '2',
-              title: 'Get a 6-digit PIN & QR',
-              text: 'Pick your expiry window (or Burn After Reading) and optionally encrypt locally.'
-            },
-            {
-              step: '3',
-              title: 'Retrieve anywhere',
-              text: 'Type the 6 digits on your other device or scan the QR code to copy or download.'
-            }
-          ].map((item) => (
-            <Grid item xs={12} sm={4} key={item.step}>
-              <Box
-                sx={{
-                  p: 2,
-                  height: '100%',
-                  borderRadius: '12px',
-                  bgcolor: 'background.paper',
-                  border: `1px solid ${theme.palette.divider}`
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, color: 'primary.main' }}
-                >
-                  STEP {item.step}
-                </Typography>
-                <Typography
-                  variant="subtitle2"
-                  fontWeight={600}
-                  mt={0.5}
-                  mb={0.5}
-                >
-                  {item.title}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  lineHeight={1.55}
-                >
-                  {item.text}
-                </Typography>
-              </Box>
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
-
-      <Box mt={4.5}>
-        <Typography
-          variant="h2"
-          sx={{ fontSize: '1.15rem', fontWeight: 700, mb: 1.5 }}
-        >
-          Frequently Asked Questions
-        </Typography>
-        <Stack spacing={1.5}>
-          {FAQS.map((faq) => (
-            <Box
-              key={faq.q}
-              sx={{
-                p: 2,
-                borderRadius: '12px',
-                bgcolor: 'background.paper',
-                border: `1px solid ${theme.palette.divider}`
-              }}
+      {!embedded && (
+        <>
+          <Box mt={5}>
+            <Typography
+              variant="h2"
+              sx={{ fontSize: '1.15rem', fontWeight: 700, mb: 2 }}
             >
-              <Typography variant="subtitle2" fontWeight={600} mb={0.5}>
-                {faq.q}
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                fontSize="0.875rem"
-              >
-                {faq.a}
-              </Typography>
-            </Box>
-          ))}
-        </Stack>
-      </Box>
+              How It Works
+            </Typography>
+            <Grid container spacing={2}>
+              {[
+                {
+                  step: '1',
+                  title: 'Paste or drop',
+                  text: 'Add text, paste a screenshot (Ctrl+V), or attach up to 3 small files.'
+                },
+                {
+                  step: '2',
+                  title: 'Get a 6-digit PIN & QR',
+                  text: 'Pick your expiry window (or Burn After Reading) and optionally encrypt locally.'
+                },
+                {
+                  step: '3',
+                  title: 'Retrieve anywhere',
+                  text: 'Type the 6 digits on your other device or scan the QR code to copy or download.'
+                }
+              ].map((item) => (
+                <Grid item xs={12} sm={4} key={item.step}>
+                  <Box
+                    sx={{
+                      p: 2,
+                      height: '100%',
+                      borderRadius: '12px',
+                      bgcolor: 'background.paper',
+                      border: `1px solid ${theme.palette.divider}`
+                    }}
+                  >
+                    <Typography
+                      variant="caption"
+                      sx={{ fontWeight: 700, color: 'primary.main' }}
+                    >
+                      STEP {item.step}
+                    </Typography>
+                    <Typography
+                      variant="subtitle2"
+                      fontWeight={600}
+                      mt={0.5}
+                      mb={0.5}
+                    >
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      lineHeight={1.55}
+                    >
+                      {item.text}
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
 
-      <Box mt={4} textAlign="center">
-        <Typography variant="caption" color="text.secondary">
-          Looking for more?{' '}
-          <Link
-            to="/"
-            style={{ color: theme.palette.primary.main, fontWeight: 600 }}
-          >
-            Browse all 128 browser tools
-          </Link>{' '}
-          ·{' '}
-          <Link to="/privacy" style={{ color: theme.palette.primary.main }}>
-            Privacy Policy
-          </Link>
-        </Typography>
-      </Box>
+          <Box mt={4.5}>
+            <Typography
+              variant="h2"
+              sx={{ fontSize: '1.15rem', fontWeight: 700, mb: 1.5 }}
+            >
+              Frequently Asked Questions
+            </Typography>
+            <Stack spacing={1.5}>
+              {FAQS.map((faq) => (
+                <Box
+                  key={faq.q}
+                  sx={{
+                    p: 2,
+                    borderRadius: '12px',
+                    bgcolor: 'background.paper',
+                    border: `1px solid ${theme.palette.divider}`
+                  }}
+                >
+                  <Typography variant="subtitle2" fontWeight={600} mb={0.5}>
+                    {faq.q}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    fontSize="0.875rem"
+                  >
+                    {faq.a}
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
+          </Box>
+
+          <Box mt={4} textAlign="center">
+            <Typography variant="caption" color="text.secondary">
+              Looking for more?{' '}
+              <Link
+                to="/"
+                style={{ color: theme.palette.primary.main, fontWeight: 600 }}
+              >
+                Browse all 134 browser tools
+              </Link>{' '}
+              ·{' '}
+              <Link to="/privacy" style={{ color: theme.palette.primary.main }}>
+                Privacy Policy
+              </Link>
+            </Typography>
+          </Box>
+        </>
+      )}
     </Box>
   );
 }

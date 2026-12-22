@@ -83,7 +83,13 @@ export default function UseCaseLandingPage({ page }: { page: UseCasePage }) {
     ]
   };
 
-  const otherGuides = USE_CASES.filter((u) => u.slug !== page.slug).slice(0, 4);
+  const sameCategory = USE_CASES.filter(
+    (u) => u.slug !== page.slug && u.category === page.category
+  );
+  const otherCategory = USE_CASES.filter(
+    (u) => u.slug !== page.slug && u.category !== page.category
+  );
+  const otherGuides = [...sameCategory, ...otherCategory].slice(0, 4);
 
   return (
     <Box

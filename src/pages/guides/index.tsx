@@ -9,6 +9,7 @@ import { getCategoryAccent } from 'config/uiConfig';
 import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
 
 const CATEGORY_LABELS: Record<string, string> = {
+  transfer: 'Online Clipboard & Transfer Guides',
   'image-generic': 'Image & Photo Guides',
   png: 'PNG & Transparency Guides',
   pdf: 'PDF Guides',
@@ -20,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_ORDER = [
+  'transfer',
   'image-generic',
   'png',
   'pdf',
