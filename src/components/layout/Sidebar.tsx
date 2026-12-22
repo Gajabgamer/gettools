@@ -180,59 +180,6 @@ export default function Sidebar({
 
           <ListItemButton
             component={Link}
-            to="/online-clipboard"
-            onClick={onCloseMobile}
-            selected={location.pathname === '/online-clipboard'}
-            sx={{
-              borderRadius: 1.5,
-              py: 0.7,
-              px: 1.25,
-              mt: 0.25,
-              color:
-                location.pathname === '/online-clipboard'
-                  ? 'primary.main'
-                  : 'text.primary',
-              '&.Mui-selected': {
-                bgcolor: 'primary.light',
-                color: 'primary.main',
-                '&:hover': { bgcolor: 'primary.light' }
-              }
-            }}
-          >
-            <Icon
-              icon="lucide:clipboard-paste"
-              fontSize={18}
-              style={{ marginRight: 10 }}
-            />
-            <ListItemText
-              primary="Online Clipboard"
-              primaryTypographyProps={{
-                fontSize: '0.875rem',
-                fontWeight:
-                  location.pathname === '/online-clipboard' ? 600 : 500
-              }}
-            />
-            <Typography
-              variant="caption"
-              sx={{
-                px: 0.75,
-                py: 0.1,
-                borderRadius: '4px',
-                fontSize: '0.64rem',
-                fontWeight: 700,
-                bgcolor:
-                  theme.palette.mode === 'dark'
-                    ? 'rgba(133, 150, 245, 0.18)'
-                    : 'rgba(77, 97, 218, 0.1)',
-                color: 'primary.main'
-              }}
-            >
-              NEW
-            </Typography>
-          </ListItemButton>
-
-          <ListItemButton
-            component={Link}
             to="/extensions"
             onClick={onCloseMobile}
             selected={location.pathname === '/extensions'}

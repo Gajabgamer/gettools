@@ -14,19 +14,39 @@ const META = metaRaw as Record<string, ExtensionMetaEntry>;
 
 export type ExtensionGroup = 'cross-device' | 'students' | 'developers';
 
-export const EXTENSION_GROUPS: { id: 'all' | ExtensionGroup; label: string }[] =
-  [
-    { id: 'all', label: 'All' },
-    { id: 'cross-device', label: 'Cross-Device' },
-    { id: 'students', label: 'Students & Readers' },
-    { id: 'developers', label: 'Developers' }
-  ];
+export const EXTENSION_GROUPS: {
+  id: 'all' | ExtensionGroup;
+  label: string;
+  subtitle: string;
+}[] = [
+  {
+    id: 'all',
+    label: 'All',
+    subtitle: 'All 11 lightweight Manifest V3 extensions'
+  },
+  {
+    id: 'cross-device',
+    label: 'Cross-Device',
+    subtitle: 'Move text, tabs, links, and screenshots across your screens'
+  },
+  {
+    id: 'students',
+    label: 'Students & Readers',
+    subtitle: 'Faster assignments, form uploads, reading, and citations'
+  },
+  {
+    id: 'developers',
+    label: 'Developers',
+    subtitle: 'Zero-network popups for debugging, security, SEO, and mock data'
+  }
+];
 
 export interface ExtensionItem {
   slug: string;
   name: string;
   tagline: string;
   icon: string;
+  banner: string;
   group: ExtensionGroup;
   accentCategory: string;
   version: string;
@@ -48,6 +68,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Send text, links, screenshots, and web images between devices with a 6-digit PIN or offline QR code.',
     icon: 'lucide:clipboard-paste',
+    banner: '/images/extensions/online-clipboard.jpg',
     group: 'cross-device',
     accentCategory: 'transfer',
     version: META['online-clipboard'].version,
@@ -92,6 +113,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Clean URL trackers, scan offline QR codes, share open tabs as a 6-digit PIN bookmark pack (TabShelf), and export tab lists.',
     icon: 'lucide:qr-code',
+    banner: '/images/extensions/smart-tab.jpg',
     group: 'cross-device',
     accentCategory: 'image-generic',
     version: META['smart-tab'].version,
@@ -132,6 +154,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'One-click clean screenshot capture with Black Redact, Pixel Blur, and Crop before copying, saving, or sending to your phone.',
     icon: 'lucide:camera',
+    banner: '/images/extensions/quick-snap.jpg',
     group: 'cross-device',
     accentCategory: 'pdf',
     version: META['quick-snap'].version,
@@ -172,6 +195,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Compress photos under 50 KB / 100 KB, resize passport/signature dimensions, and convert WebP to JPG/PNG right in your browser.',
     icon: 'lucide:minimize-2',
+    banner: '/images/extensions/quick-resize.jpg',
     group: 'students',
     accentCategory: 'image-generic',
     version: META['quick-resize'].version,
@@ -213,6 +237,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Fix broken PDF line-breaks, strip HTML/Markdown, normalize smart quotes, dedupe lines, switch case, and count words.',
     icon: 'lucide:remove-formatting',
+    banner: '/images/extensions/plain-paste.jpg',
     group: 'students',
     accentCategory: 'string',
     version: META['plain-paste'].version,
@@ -241,6 +266,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Strip ads and clutter into a calm reading view with Light/Sepia/Dark themes, Markdown export, Print-clean PDF, and Send to Phone.',
     icon: 'lucide:book-open',
+    banner: '/images/extensions/clean-read.jpg',
     group: 'students',
     accentCategory: 'time',
     version: META['clean-read'].version,
@@ -280,6 +306,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Generate copy-ready webpage citations in APA 7, MLA 9, IEEE, Chicago, and BibTeX with editable metadata and local saved list.',
     icon: 'lucide:quote',
+    banner: '/images/extensions/quick-cite.jpg',
     group: 'students',
     accentCategory: 'list',
     version: META['quick-cite'].version,
@@ -319,6 +346,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Mask API keys, GitHub/AWS/Stripe tokens, JWTs, .env values, emails, and IPs locally before pasting logs into AI chats or Slack.',
     icon: 'lucide:shield-alert',
+    banner: '/images/extensions/secret-scrub.jpg',
     group: 'developers',
     accentCategory: 'xml',
     version: META['secret-scrub'].version,
@@ -346,6 +374,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Zero-network developer popup for JSON formatting, JWT expiry decoding, Base64, Unix timestamps, and screen color picking.',
     icon: 'lucide:braces',
+    banner: '/images/extensions/dev-lens.jpg',
     group: 'developers',
     accentCategory: 'json',
     version: META['dev-lens'].version,
@@ -378,6 +407,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'One-click SEO & page inspector: title/meta lengths, canonical, robots, H1 count, missing alt-text, JSON-LD schema, and storage keys.',
     icon: 'lucide:scan-search',
+    banner: '/images/extensions/page-lens.jpg',
     group: 'developers',
     accentCategory: 'csv',
     version: META['page-lens'].version,
@@ -413,6 +443,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     tagline:
       'Generate cryptographically random passwords, passphrases, UUIDv4 lists, dummy JSON/CSV test users, and Lorem Ipsum offline.',
     icon: 'lucide:dice-5',
+    banner: '/images/extensions/mock-gen.jpg',
     group: 'developers',
     accentCategory: 'number',
     version: META['mock-gen'].version,

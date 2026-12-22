@@ -4,8 +4,11 @@ import {
   Box,
   Button,
   Chip,
-  Collapse,
+  Dialog,
+  DialogContent,
+  Divider,
   Grid,
+  IconButton,
   Paper,
   Stack,
   Typography,
@@ -18,6 +21,7 @@ import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import {
   EXTENSION_GROUPS,
   ExtensionGroup,
+  ExtensionItem,
   LIVE_EXTENSIONS
 } from '../../data/extensions';
 import { getCategoryAccent } from 'config/uiConfig';
@@ -40,6 +44,176 @@ const EXT_FAQS = [
   }
 ];
 
+function ExtensionStoreCard({
+  ext,
+  dlCount,
+  isDark,
+  onSelect
+}: {
+  ext: ExtensionItem;
+  dlCount: number | null;
+  isDark: boolean;
+  onSelect: (item: ExtensionItem) => void;
+}) {
+  const theme = useTheme();
+  const accent = getCategoryAccent(ext.accentCategory, isDark);
+
+  return (
+    <Box
+      component="button"
+      type="button"
+      onClick={() => onSelect(ext)}
+      sx={{
+        all: 'unset',
+        boxSizing: 'border-box',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        p: 1.75,
+        borderRadius: '18px',
+        cursor: 'pointer',
+        bgcolor: isDark ? '#181C24' : '#F1F3F8',
+        border: `1px solid ${isDark ? '#262C3A' : 'transparent'}`,
+        transition:
+          'transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          borderColor: accent.color,
+          bgcolor: isDark ? '#1C212D' : '#FFFFFF',
+          boxShadow: isDark
+            ? '0 10px 28px rgba(0,0,0,0.35)'
+            : '0 10px 24px rgba(15,23,42,0.08)'
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${theme.palette.primary.main}`,
+          outlineOffset: 2
+        }
+      }}
+    >
+      {/* Visual promo banner (Chrome Web Store style) */}
+      <Box
+        sx={{
+          width: '100%',
+          aspectRatio: '16 / 10',
+          borderRadius: '12px',
+          overflow: 'hidden',
+          mb: 1.5,
+          bgcolor: isDark ? '#101319' : '#E5E9F2',
+          border: `1px solid ${
+            isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'
+          }`
+        }}
+      >
+        <img
+          src={ext.banner}
+          alt={ext.name}
+          loading="lazy"
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block'
+          }}
+        />
+      </Box>
+
+      {/* Single clean title with real toolbar icon */}
+      <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
+        <img
+          src={`/images/extensions/icons/${ext.slug}.png`}
+          alt=""
+          width={22}
+          height={22}
+          loading="lazy"
+          style={{ borderRadius: 6, flexShrink: 0, display: 'block' }}
+        />
+        <Typography
+          component="h3"
+          sx={{
+            fontSize: '0.96rem',
+            fontWeight: 700,
+            color: 'text.primary',
+            lineHeight: 1.25,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {ext.name.replace(/^GetTools\s+/, '')}
+        </Typography>
+      </Stack>
+
+      {/* Compact meta line (honest metadata — no fake star ratings) */}
+      <Stack
+        direction="row"
+        spacing={0.75}
+        alignItems="center"
+        sx={{ mb: 0.75, color: 'text.secondary' }}
+      >
+        <Typography
+          variant="caption"
+          sx={{
+            fontWeight: 600,
+            fontSize: '0.76rem',
+            color: ext.offline
+              ? isDark
+                ? '#86efac'
+                : '#15803d'
+              : 'primary.main'
+          }}
+        >
+          {ext.offline ? 'Offline' : 'PIN / QR'}
+        </Typography>
+        <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
+          ·
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '0.72rem'
+          }}
+        >
+          v{ext.version}
+        </Typography>
+        {dlCount !== null && dlCount > 0 && (
+          <>
+            <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
+              ·
+            </Typography>
+            <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
+              {dlCount.toLocaleString()} dl
+            </Typography>
+          </>
+        )}
+        <Icon
+          icon="lucide:info"
+          fontSize={13}
+          style={{ marginLeft: 'auto', opacity: 0.65 }}
+        />
+      </Stack>
+
+      {/* Short 2-line description */}
+      <Typography
+        component="p"
+        sx={{
+          m: 0,
+          color: 'text.secondary',
+          fontSize: '0.82rem',
+          lineHeight: 1.48,
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden'
+        }}
+      >
+        {ext.tagline}
+      </Typography>
+    </Box>
+  );
+}
+
 export default function ExtensionsPage() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -47,8 +221,7 @@ export default function ExtensionsPage() {
 
   const [counts, setCounts] = useState<DownloadCounts | null>(null);
   const [group, setGroup] = useState<'all' | ExtensionGroup>('all');
-  const [openPerms, setOpenPerms] = useState<Record<string, boolean>>({});
-  const [showInstall, setShowInstall] = useState(true);
+  const [selected, setSelected] = useState<ExtensionItem | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,9 +240,15 @@ export default function ExtensionsPage() {
     };
   }, []);
 
-  const visibleExtensions = useMemo(() => {
-    if (group === 'all') return LIVE_EXTENSIONS;
-    return LIVE_EXTENSIONS.filter((e) => e.group === group);
+  const sections = useMemo(() => {
+    const groups =
+      group === 'all'
+        ? EXTENSION_GROUPS.filter((g) => g.id !== 'all')
+        : EXTENSION_GROUPS.filter((g) => g.id === group);
+    return groups.map((g) => ({
+      ...g,
+      items: LIVE_EXTENSIONS.filter((e) => e.group === g.id)
+    }));
   }, [group]);
 
   const totalDownloads = counts
@@ -100,6 +279,7 @@ export default function ExtensionsPage() {
             applicationCategory: 'BrowserApplication',
             operatingSystem: 'Chrome, Edge, Brave, Opera, Vivaldi, Arc',
             url: `${SITE_URL}${ext.downloadUrl}`,
+            image: `${SITE_URL}${ext.banner}`,
             description: ext.tagline,
             isAccessibleForFree: true,
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
@@ -166,487 +346,377 @@ export default function ExtensionsPage() {
         items={[{ title: 'All Tools', link: '/' }, { title: 'Extensions' }]}
       />
 
-      {/* Hero Header */}
-      <Box mt={2} mb={2.75}>
-        <Stack
-          direction="row"
-          spacing={1.25}
-          alignItems="center"
-          flexWrap="wrap"
-          mb={1}
-        >
+      {/* Lively Store Spotlight Banner (zero bloated text wall) */}
+      <Box
+        sx={{
+          mt: 1.75,
+          mb: 3,
+          p: { xs: 2.5, sm: 3, md: 3.5 },
+          borderRadius: '20px',
+          position: 'relative',
+          overflow: 'hidden',
+          background: isDark
+            ? 'linear-gradient(125deg, #1B2240 0%, #242B52 55%, #161B2E 100%)'
+            : 'linear-gradient(125deg, #EEF2FF 0%, #E0E7FF 52%, #F5F3FF 100%)',
+          border: `1px solid ${isDark ? '#2E3761' : '#D6DDFB'}`,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: { xs: 'flex-start', md: 'center' },
+          justifyContent: 'space-between',
+          gap: 3
+        }}
+      >
+        <Box sx={{ maxWidth: 520, position: 'relative', zIndex: 1 }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            flexWrap="wrap"
+            mb={1.25}
+          >
+            <Chip
+              size="small"
+              label="FREE BETA"
+              sx={{
+                height: 22,
+                fontSize: '0.67rem',
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                bgcolor: isDark
+                  ? 'rgba(34, 197, 94, 0.2)'
+                  : 'rgba(22, 163, 74, 0.12)',
+                color: isDark ? '#86efac' : '#15803d'
+              }}
+            />
+            {totalDownloads !== null && totalDownloads > 0 && (
+              <Chip
+                size="small"
+                icon={
+                  <Icon
+                    icon="lucide:download"
+                    fontSize={12}
+                    style={{ marginLeft: 8 }}
+                  />
+                }
+                label={`${totalDownloads.toLocaleString()} ${
+                  totalDownloads === 1 ? 'download' : 'downloads'
+                }`}
+                sx={{
+                  height: 22,
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                  color: 'text.primary'
+                }}
+              />
+            )}
+          </Stack>
+
           <Typography
             variant="h1"
             sx={{
-              fontSize: 'clamp(1.45rem, 1.2rem + 0.8vw, 1.9rem)',
-              fontWeight: 700,
+              fontSize: 'clamp(1.6rem, 1.3rem + 1vw, 2.2rem)',
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
               color: 'text.primary',
-              lineHeight: 1.2
+              lineHeight: 1.15,
+              mb: 0.9
             }}
           >
             Browser Extensions
           </Typography>
-          <Chip
-            size="small"
-            label="FREE DURING BETA"
-            sx={{
-              height: 22,
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              letterSpacing: '0.04em',
-              bgcolor: isDark
-                ? 'rgba(34, 197, 94, 0.16)'
-                : 'rgba(22, 163, 74, 0.1)',
-              color: isDark ? '#86efac' : '#15803d'
-            }}
-          />
-          {totalDownloads !== null && (
-            <Chip
-              size="small"
-              icon={
-                <Icon
-                  icon="lucide:download"
-                  fontSize={13}
-                  style={{ marginLeft: 8 }}
-                />
-              }
-              label={`${totalDownloads.toLocaleString()} total downloads`}
-              sx={{
-                height: 22,
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                bgcolor: isDark ? '#1E2540' : '#EEF1FD',
-                color: 'primary.main'
-              }}
-            />
-          )}
-        </Stack>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ fontSize: '0.94rem', lineHeight: 1.5, mb: 2 }}
+          >
+            {LIVE_EXTENSIONS.length} crisp tools for Chrome, Edge, Brave &amp;
+            Arc. Click any card to preview and download.
+          </Typography>
 
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ fontSize: '0.94rem', maxWidth: '70ch', lineHeight: 1.6 }}
+          <Stack
+            direction="row"
+            spacing={1.25}
+            flexWrap="wrap"
+            alignItems="center"
+          >
+            <Button
+              variant="contained"
+              size="medium"
+              onClick={() => setSelected(LIVE_EXTENSIONS[0])}
+              startIcon={<Icon icon="lucide:sparkles" fontSize={16} />}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600,
+                boxShadow: 'none',
+                borderRadius: '10px',
+                '& .MuiButton-startIcon': { ml: 0, mr: 0.75 }
+              }}
+            >
+              Try Online Clipboard v1.1
+            </Button>
+            <Button
+              component="a"
+              href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+                'GetTools Extension Idea'
+              )}`}
+              variant="outlined"
+              size="medium"
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600,
+                borderRadius: '10px',
+                bgcolor: isDark
+                  ? 'rgba(255,255,255,0.04)'
+                  : 'rgba(255,255,255,0.75)'
+              }}
+            >
+              Request an idea
+            </Button>
+          </Stack>
+        </Box>
+
+        {/* Visual Icon Dock (makes the hub feel alive immediately) */}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 52px)',
+            gap: 1.25,
+            p: 1.75,
+            borderRadius: '16px',
+            bgcolor: isDark
+              ? 'rgba(16, 19, 25, 0.55)'
+              : 'rgba(255, 255, 255, 0.72)',
+            backdropFilter: 'blur(8px)',
+            border: `1px solid ${
+              isDark ? 'rgba(255,255,255,0.08)' : 'rgba(77,97,218,0.12)'
+            }`,
+            boxShadow: isDark
+              ? '0 14px 36px rgba(0,0,0,0.35)'
+              : '0 14px 32px rgba(77,97,218,0.14)',
+            flexShrink: 0,
+            alignSelf: { xs: 'stretch', md: 'center' },
+            justifyContent: 'center'
+          }}
         >
-          {LIVE_EXTENSIONS.length} tiny Manifest V3 extensions built for fast
-          daily work on Chrome, Edge, Brave, Opera, Vivaldi, and Arc. Served
-          directly from Cloudflare&apos;s edge CDN — zero ads, zero tracking, no
-          &lt;all_urls&gt; permissions.
-        </Typography>
+          {LIVE_EXTENSIONS.slice(0, 8).map((ext) => (
+            <Box
+              key={`dock-${ext.slug}`}
+              component="button"
+              type="button"
+              title={ext.name}
+              onClick={() => setSelected(ext)}
+              sx={{
+                all: 'unset',
+                width: 52,
+                height: 52,
+                borderRadius: '13px',
+                cursor: 'pointer',
+                transition: 'transform 160ms ease',
+                '&:hover': { transform: 'scale(1.1) translateY(-2px)' }
+              }}
+            >
+              <img
+                src={`/images/extensions/icons/${ext.slug}.png`}
+                alt={ext.name}
+                width={52}
+                height={52}
+                style={{
+                  borderRadius: 13,
+                  display: 'block',
+                  boxShadow: '0 4px 12px rgba(15,23,42,0.16)'
+                }}
+              />
+            </Box>
+          ))}
+        </Box>
       </Box>
 
-      {/* Honest Beta & Future Pricing Note */}
-      <Alert
-        severity="info"
-        icon={<Icon icon="lucide:sparkles" fontSize={20} />}
-        sx={{ mb: 2.5 }}
-      >
-        <strong>Free during beta:</strong> Every extension below is free to
-        download and install manually while we gather real feedback. Core local
-        features will stay free; optional cloud upgrades (larger file limits,
-        longer expiry, saved history) may be added later only after testing with
-        real users.
-      </Alert>
-
-      {/* Category Filter Pills */}
+      {/* Filter Pills */}
       <Stack
         direction="row"
         flexWrap="wrap"
         gap={1}
         alignItems="center"
-        justifyContent="space-between"
-        mb={2.5}
+        mb={3.25}
       >
-        <Stack direction="row" flexWrap="wrap" gap={1}>
-          {EXTENSION_GROUPS.map((g) => {
-            const active = group === g.id;
-            const count =
-              g.id === 'all'
-                ? LIVE_EXTENSIONS.length
-                : LIVE_EXTENSIONS.filter((e) => e.group === g.id).length;
-            return (
-              <Button
-                key={g.id}
-                size="small"
-                variant={active ? 'contained' : 'outlined'}
-                onClick={() => setGroup(g.id)}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: 600,
-                  boxShadow: 'none',
-                  borderRadius: '999px',
-                  px: 1.75
-                }}
-              >
-                {g.label} ({count})
-              </Button>
-            );
-          })}
-        </Stack>
-
-        <Button
-          component="a"
-          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-            'GetTools Extension Feedback / Idea'
-          )}`}
-          size="small"
-          variant="text"
-          startIcon={<Icon icon="lucide:message-square-plus" fontSize={15} />}
-          sx={{
-            textTransform: 'none',
-            fontWeight: 600,
-            '& .MuiButton-startIcon': { ml: 0, mr: 0.6 }
-          }}
-        >
-          Request an extension
-        </Button>
+        {EXTENSION_GROUPS.map((g) => {
+          const active = group === g.id;
+          const count =
+            g.id === 'all'
+              ? LIVE_EXTENSIONS.length
+              : LIVE_EXTENSIONS.filter((e) => e.group === g.id).length;
+          return (
+            <Button
+              key={g.id}
+              size="small"
+              variant={active ? 'contained' : 'outlined'}
+              onClick={() => setGroup(g.id)}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600,
+                boxShadow: 'none',
+                borderRadius: '999px',
+                px: 1.75
+              }}
+            >
+              {g.label} ({count})
+            </Button>
+          );
+        })}
       </Stack>
 
-      {/* Live Extensions Grid */}
-      <Grid container spacing={2.5} mb={4}>
-        {visibleExtensions.map((ext) => {
-          const accent = getCategoryAccent(ext.accentCategory, isDark);
-          const dlCount = counts ? counts[ext.slug] ?? 0 : null;
-          const permsOpen = Boolean(openPerms[ext.slug]);
-
-          return (
-            <Grid item xs={12} sm={6} lg={4} key={ext.slug}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2.5,
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  borderRadius: '14px',
-                  border: `1px solid ${theme.palette.divider}`,
-                  bgcolor: 'background.paper'
-                }}
-              >
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  mb={1.5}
-                >
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: '11px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: accent.bg,
-                      color: accent.color,
-                      flexShrink: 0
-                    }}
-                  >
-                    <Icon icon={ext.icon} fontSize={21} />
-                  </Box>
-                  <Stack alignItems="flex-end" spacing={0.4}>
-                    {ext.badge && (
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          px: 0.85,
-                          py: 0.15,
-                          borderRadius: '5px',
-                          fontSize: '0.62rem',
-                          fontWeight: 700,
-                          bgcolor: ext.offline
-                            ? isDark
-                              ? 'rgba(34, 197, 94, 0.16)'
-                              : 'rgba(22, 163, 74, 0.1)'
-                            : isDark
-                              ? 'rgba(133, 150, 245, 0.18)'
-                              : 'rgba(77, 97, 218, 0.1)',
-                          color: ext.offline
-                            ? isDark
-                              ? '#86efac'
-                              : '#15803d'
-                            : 'primary.main'
-                        }}
-                      >
-                        {ext.badge}
-                      </Typography>
-                    )}
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: '0.7rem'
-                      }}
-                    >
-                      v{ext.version} · {ext.sizeLabel}
-                    </Typography>
-                  </Stack>
-                </Stack>
-
+      {/* Chrome Web Store Grouped Sections */}
+      <Stack spacing={4.5} mb={5}>
+        {sections.map((section) => (
+          <Box component="section" key={section.id}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="flex-end"
+              mb={2}
+              gap={2}
+            >
+              <Box>
                 <Typography
                   variant="h2"
-                  sx={{ fontSize: '1rem', fontWeight: 700, mb: 0.5 }}
+                  sx={{
+                    fontSize: 'clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem)',
+                    fontWeight: 700,
+                    color: 'text.primary',
+                    lineHeight: 1.25
+                  }}
                 >
-                  {ext.name}
+                  {section.label}
                 </Typography>
-
                 <Typography
                   variant="body2"
                   color="text.secondary"
-                  sx={{ fontSize: '0.82rem', lineHeight: 1.5, mb: 1.5 }}
+                  sx={{ fontSize: '0.88rem', mt: 0.35 }}
                 >
-                  {ext.tagline}
+                  {section.subtitle}
                 </Typography>
-
-                <Box
-                  component="ul"
-                  sx={{
-                    m: 0,
-                    pl: 2.1,
-                    mb: 2,
-                    display: 'grid',
-                    gap: 0.6,
-                    fontSize: '0.78rem',
-                    color: 'text.secondary',
-                    flex: 1
-                  }}
-                >
-                  {ext.features.map((feat) => (
-                    <li key={feat}>{feat}</li>
-                  ))}
-                </Box>
-
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{
-                    py: 0.9,
-                    px: 1.15,
-                    mb: 1.25,
-                    borderRadius: '8px',
-                    bgcolor: isDark ? '#101319' : '#F6F7FB',
-                    border: `1px solid ${theme.palette.divider}`
-                  }}
-                >
-                  <Stack direction="row" spacing={0.6} alignItems="center">
-                    <Icon
-                      icon="lucide:shield-check"
-                      fontSize={14}
-                      style={{ color: theme.palette.primary.main }}
-                    />
-                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                      {ext.networkLabel}
-                    </Typography>
-                  </Stack>
-                  {dlCount !== null && (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontFamily: "'JetBrains Mono', monospace" }}
-                    >
-                      {dlCount.toLocaleString()} dl
-                    </Typography>
-                  )}
-                </Stack>
-
+              </Box>
+              {group === 'all' && (
                 <Button
-                  component="a"
-                  href={ext.downloadUrl}
-                  download={ext.zipFile}
-                  variant="contained"
-                  fullWidth
-                  onClick={() => {
-                    if (counts) {
-                      setCounts((prev) =>
-                        prev
-                          ? { ...prev, [ext.slug]: (prev[ext.slug] ?? 0) + 1 }
-                          : prev
-                      );
-                    }
-                  }}
-                  startIcon={<Icon icon="lucide:download" fontSize={16} />}
+                  size="small"
+                  variant="text"
+                  onClick={() => setGroup(section.id as ExtensionGroup)}
                   sx={{
                     textTransform: 'none',
                     fontWeight: 600,
-                    boxShadow: 'none',
-                    mb: 0.85,
-                    '& .MuiButton-startIcon': { ml: 0, mr: 0.75 }
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
                   }}
                 >
-                  Download .zip (Free)
+                  See all ({section.items.length})
                 </Button>
+              )}
+            </Stack>
 
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                >
-                  <Button
-                    size="small"
-                    variant="text"
-                    onClick={() =>
-                      setOpenPerms((prev) => ({
-                        ...prev,
-                        [ext.slug]: !prev[ext.slug]
-                      }))
-                    }
-                    sx={{
-                      textTransform: 'none',
-                      fontSize: '0.74rem',
-                      px: 0.5,
-                      minHeight: 28
-                    }}
-                  >
-                    {permsOpen ? 'Hide permissions' : 'View permissions'}
-                  </Button>
-                  {ext.webAppLink && (
-                    <Link
-                      to={ext.webAppLink.path}
-                      style={{
-                        fontSize: '0.74rem',
-                        fontWeight: 600,
-                        color: accent.color,
-                        textDecoration: 'none'
-                      }}
-                    >
-                      {ext.webAppLink.label} →
-                    </Link>
-                  )}
-                </Stack>
-
-                <Collapse in={permsOpen}>
-                  <Box
-                    sx={{
-                      mt: 1,
-                      pt: 1,
-                      borderTop: `1px solid ${theme.palette.divider}`,
-                      display: 'grid',
-                      gap: 0.55
-                    }}
-                  >
-                    {ext.permissionNotes.map((p) => (
-                      <Typography
-                        key={p.name}
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ lineHeight: 1.4 }}
-                      >
-                        <strong
-                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                        >
-                          {p.name}
-                        </strong>
-                        : {p.reason}
-                      </Typography>
-                    ))}
-                  </Box>
-                </Collapse>
-              </Paper>
+            <Grid container spacing={2.25}>
+              {section.items.map((ext) => (
+                <Grid item xs={12} sm={6} md={4} key={ext.slug}>
+                  <ExtensionStoreCard
+                    ext={ext}
+                    dlCount={counts ? counts[ext.slug] ?? 0 : null}
+                    isDark={isDark}
+                    onSelect={setSelected}
+                  />
+                </Grid>
+              ))}
             </Grid>
-          );
-        })}
-      </Grid>
+          </Box>
+        ))}
+      </Stack>
 
-      {/* Manual Install Guide */}
+      {/* Compact Manual Install Strip */}
       <Paper
         elevation={0}
         sx={{
           p: { xs: 2.25, sm: 3 },
-          borderRadius: '14px',
+          borderRadius: '16px',
           border: `1px solid ${theme.palette.divider}`,
-          bgcolor: 'background.paper'
+          bgcolor: 'background.paper',
+          mb: 4
         }}
       >
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="center"
-          mb={showInstall ? 2 : 0}
+        <Typography
+          variant="h2"
+          sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 0.5 }}
         >
-          <Box>
-            <Typography
-              variant="h2"
-              sx={{ fontSize: '1.05rem', fontWeight: 700 }}
-            >
-              How to Install Manually (1 Minute, Free)
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Works on Chrome, Edge, Brave, Opera, Vivaldi, and Arc.
-            </Typography>
-          </Box>
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => setShowInstall((s) => !s)}
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            {showInstall ? 'Hide' : 'Show'}
-          </Button>
-        </Stack>
+          How to Install Manually (1 Minute, Free)
+        </Typography>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          display="block"
+          mb={2}
+        >
+          Free during beta on Chrome, Edge, Brave, Opera, Vivaldi, and Arc.
+          Optional cloud upgrades come later only after real user feedback.
+        </Typography>
 
-        <Collapse in={showInstall}>
-          <Grid container spacing={2}>
-            {[
-              {
-                step: 'STEP 1',
-                title: 'Extract the ZIP',
-                desc: 'Unzip the downloaded file to a folder you plan to keep (for example, Documents/GetTools).'
-              },
-              {
-                step: 'STEP 2',
-                title: 'Open Extensions page',
-                desc: 'Go to chrome://extensions, edge://extensions, or brave://extensions in your address bar.'
-              },
-              {
-                step: 'STEP 3',
-                title: 'Enable Developer mode',
-                desc: 'Toggle "Developer mode" ON in the top-right corner of the extensions page.'
-              },
-              {
-                step: 'STEP 4',
-                title: 'Load unpacked & pin',
-                desc: 'Click "Load unpacked", select the extracted extension folder, then pin it to your toolbar.'
-              }
-            ].map((item) => (
-              <Grid item xs={12} sm={6} md={3} key={item.step}>
-                <Box
-                  sx={{
-                    p: 2,
-                    height: '100%',
-                    borderRadius: '10px',
-                    bgcolor: isDark ? '#101319' : '#F6F7FB',
-                    border: `1px solid ${theme.palette.divider}`
-                  }}
+        <Grid container spacing={2}>
+          {[
+            {
+              step: 'STEP 1',
+              title: 'Extract the ZIP',
+              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/GetTools).'
+            },
+            {
+              step: 'STEP 2',
+              title: 'Open Extensions page',
+              desc: 'Visit chrome://extensions, edge://extensions, or brave://extensions.'
+            },
+            {
+              step: 'STEP 3',
+              title: 'Enable Developer mode',
+              desc: 'Toggle "Developer mode" ON in the top-right corner.'
+            },
+            {
+              step: 'STEP 4',
+              title: 'Load unpacked & pin',
+              desc: 'Click "Load unpacked", pick the extracted folder, and pin the icon.'
+            }
+          ].map((item) => (
+            <Grid item xs={12} sm={6} md={3} key={item.step}>
+              <Box
+                sx={{
+                  p: 1.75,
+                  height: '100%',
+                  borderRadius: '10px',
+                  bgcolor: isDark ? '#101319' : '#F6F7FB',
+                  border: `1px solid ${theme.palette.divider}`
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{ fontWeight: 700, color: 'primary.main' }}
                 >
-                  <Typography
-                    variant="caption"
-                    sx={{ fontWeight: 700, color: 'primary.main' }}
-                  >
-                    {item.step}
-                  </Typography>
-                  <Typography
-                    variant="subtitle2"
-                    sx={{ fontWeight: 600, mt: 0.4, mb: 0.4 }}
-                  >
-                    {item.title}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ lineHeight: 1.5 }}
-                  >
-                    {item.desc}
-                  </Typography>
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
-        </Collapse>
+                  {item.step}
+                </Typography>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 600, mt: 0.35, mb: 0.35 }}
+                >
+                  {item.title}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ lineHeight: 1.5 }}
+                >
+                  {item.desc}
+                </Typography>
+              </Box>
+            </Grid>
+          ))}
+        </Grid>
       </Paper>
 
-      {/* Frequently Asked Questions (mirrors FAQPage JSON-LD) */}
-      <Box component="section" mt={4}>
+      {/* Frequently Asked Questions */}
+      <Box component="section">
         <Typography
           variant="h2"
           sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 2 }}
@@ -684,6 +754,242 @@ export default function ExtensionsPage() {
           ))}
         </Grid>
       </Box>
+
+      {/* Click-to-Inspect Detail Dialog (no extra routes needed) */}
+      <Dialog
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: '18px',
+            bgcolor: 'background.paper',
+            border: `1px solid ${theme.palette.divider}`,
+            overflow: 'hidden'
+          }
+        }}
+      >
+        {selected && (
+          <DialogContent sx={{ p: 0 }}>
+            <Box
+              sx={{
+                position: 'relative',
+                width: '100%',
+                aspectRatio: '16 / 9',
+                bgcolor: isDark ? '#101319' : '#EEF1FD'
+              }}
+            >
+              <img
+                src={selected.banner}
+                alt={selected.name}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block'
+                }}
+              />
+              <IconButton
+                aria-label="Close details"
+                onClick={() => setSelected(null)}
+                sx={{
+                  position: 'absolute',
+                  top: 12,
+                  right: 12,
+                  bgcolor: 'rgba(15, 23, 42, 0.58)',
+                  color: '#FFFFFF',
+                  backdropFilter: 'blur(6px)',
+                  '&:hover': { bgcolor: 'rgba(15, 23, 42, 0.78)' }
+                }}
+              >
+                <Icon icon="lucide:x" fontSize={18} />
+              </IconButton>
+            </Box>
+
+            <Box sx={{ p: { xs: 2.25, sm: 3 } }}>
+              <Stack
+                direction="row"
+                alignItems="flex-start"
+                spacing={1.5}
+                mb={1}
+              >
+                <img
+                  src={`/images/extensions/icons/${selected.slug}.png`}
+                  alt={`${selected.name} toolbar icon`}
+                  width={48}
+                  height={48}
+                  style={{
+                    borderRadius: 11,
+                    display: 'block',
+                    flexShrink: 0
+                  }}
+                />
+                <Box>
+                  <Typography
+                    variant="h2"
+                    sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
+                  >
+                    {selected.name}
+                  </Typography>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    alignItems="center"
+                    flexWrap="wrap"
+                  >
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    >
+                      v{selected.version} · {selected.sizeLabel}
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={selected.networkLabel}
+                      sx={{
+                        height: 20,
+                        fontSize: '0.68rem',
+                        fontWeight: 600,
+                        bgcolor: selected.offline
+                          ? isDark
+                            ? 'rgba(34, 197, 94, 0.16)'
+                            : 'rgba(22, 163, 74, 0.1)'
+                          : isDark
+                            ? 'rgba(133, 150, 245, 0.18)'
+                            : 'rgba(77, 97, 218, 0.1)',
+                        color: selected.offline
+                          ? isDark
+                            ? '#86efac'
+                            : '#15803d'
+                          : 'primary.main'
+                      }}
+                    />
+                    {counts && (
+                      <Typography variant="caption" color="text.secondary">
+                        {(counts[selected.slug] ?? 0).toLocaleString()}{' '}
+                        downloads
+                      </Typography>
+                    )}
+                  </Stack>
+                </Box>
+              </Stack>
+
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ fontSize: '0.9rem', lineHeight: 1.55, mb: 2 }}
+              >
+                {selected.tagline}
+              </Typography>
+
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.25}
+                mb={2.25}
+              >
+                <Button
+                  component="a"
+                  href={selected.downloadUrl}
+                  download={selected.zipFile}
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  onClick={() => {
+                    if (counts) {
+                      setCounts((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              [selected.slug]: (prev[selected.slug] ?? 0) + 1
+                            }
+                          : prev
+                      );
+                    }
+                  }}
+                  startIcon={<Icon icon="lucide:download" fontSize={18} />}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    boxShadow: 'none',
+                    '& .MuiButton-startIcon': { ml: 0, mr: 0.75 }
+                  }}
+                >
+                  Download .zip (Free)
+                </Button>
+                {selected.webAppLink && (
+                  <Button
+                    component={Link}
+                    to={selected.webAppLink.path}
+                    variant="outlined"
+                    size="large"
+                    onClick={() => setSelected(null)}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0
+                    }}
+                  >
+                    {selected.webAppLink.label}
+                  </Button>
+                )}
+              </Stack>
+
+              <Divider sx={{ mb: 2 }} />
+
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.9 }}>
+                What It Does
+              </Typography>
+              <Box
+                component="ul"
+                sx={{
+                  m: 0,
+                  pl: 2.25,
+                  mb: 2,
+                  display: 'grid',
+                  gap: 0.65,
+                  fontSize: '0.84rem',
+                  color: 'text.secondary'
+                }}
+              >
+                {selected.features.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </Box>
+
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.9 }}>
+                Permissions &amp; Privacy
+              </Typography>
+              <Stack spacing={0.65} mb={2}>
+                {selected.permissionNotes.map((p) => (
+                  <Typography
+                    key={p.name}
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ fontSize: '0.79rem', lineHeight: 1.45 }}
+                  >
+                    <strong
+                      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    >
+                      {p.name}
+                    </strong>{' '}
+                    — {p.reason}
+                  </Typography>
+                ))}
+              </Stack>
+
+              <Alert severity="info" sx={{ fontSize: '0.78rem' }}>
+                Unzip <strong>{selected.zipFile}</strong> → open{' '}
+                <code>chrome://extensions</code> → enable{' '}
+                <strong>Developer mode</strong> → click{' '}
+                <strong>Load unpacked</strong>.
+              </Alert>
+            </Box>
+          </DialogContent>
+        )}
+      </Dialog>
     </Box>
   );
 }

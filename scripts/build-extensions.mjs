@@ -153,16 +153,22 @@ async function buildOne(ext) {
   );
   const zip = new JSZip();
 
-  // Extension-specific files
+  // Extension-specific files (includes per-extension icons/ if present)
   addDirToZip(zip, extDir, ext.zipFolder);
 
-  // Shared theme + icons
+  // Shared theme
   zip.file(
     `${ext.zipFolder}/theme.css`,
     fs.readFileSync(path.join(SHARED_DIR, 'theme.css'))
   );
-  addDirToZip(zip, SHARED_ICONS, `${ext.zipFolder}/icons`);
 
+  // Fallback to shared icons only if extension has no custom icons
+  const ownIconsDir = path.join(extDir, 'icons');
+  if (!fs.existsSync(ownIconsDir)) {
+    addDirToZip(zip, SHARED_ICONS, `${ext.zipFolder}/icons`);
+  }
+
+  // Remove icon.svg from final ZIP if we only want PNG icons in the bundle
   if (ext.includeCrypto) {
     zip.file(
       `${ext.zipFolder}/crypto.js`,
