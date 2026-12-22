@@ -10,6 +10,7 @@ export interface ToolCardProps {
   link: string;
   icon: IconifyIcon | string;
   category?: string;
+  badge?: string;
 }
 
 interface AllToolsProps {

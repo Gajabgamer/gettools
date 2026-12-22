@@ -25,6 +25,17 @@ import {
   toggleBookmarked
 } from '@utils/bookmark';
 import { getCategoryAccent } from 'config/uiConfig';
+import { FEATURED_TOOLS } from 'config/featuredTools';
+
+interface SearchResultItem {
+  path: string;
+  title: string;
+  description: string;
+  icon: (typeof tools)[number]['icon'] | string;
+  category: string;
+  categoryLabel: string;
+  badge?: string;
+}
 
 interface CommandSearchProps {
   open: boolean;
@@ -58,9 +69,47 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
     }
   }, [open]);
 
-  const results = useMemo(() => {
-    const matched = filterTools(tools, query, [], t);
-    return matched.slice(0, 40);
+  const totalToolCount = tools.length + FEATURED_TOOLS.length;
+
+  const results = useMemo<SearchResultItem[]>(() => {
+    const trimmed = query.trim().toLowerCase();
+    const tokens = trimmed.split(/\s+/).filter(Boolean);
+
+    const featuredMatches: SearchResultItem[] = FEATURED_TOOLS.filter(
+      (item) => {
+        if (tokens.length === 0) return true;
+        const haystack = [
+          item.name,
+          item.shortDescription,
+          item.categoryLabel,
+          ...item.keywords
+        ]
+          .join(' ')
+          .toLowerCase();
+        return tokens.every((tok) => haystack.includes(tok));
+      }
+    ).map((item) => ({
+      path: item.path,
+      title: item.name,
+      description: item.shortDescription,
+      icon: item.icon,
+      category: item.category,
+      categoryLabel: item.categoryLabel,
+      badge: item.badge
+    }));
+
+    const matched: SearchResultItem[] = filterTools(tools, query, [], t).map(
+      (tool) => ({
+        path: tool.path,
+        title: t(tool.name),
+        description: t(tool.shortDescription),
+        icon: tool.icon,
+        category: tool.type,
+        categoryLabel: getToolCategoryTitle(tool.type, t)
+      })
+    );
+
+    return [...featuredMatches, ...matched].slice(0, 40);
   }, [query, t]);
 
   useEffect(() => {
@@ -125,7 +174,7 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Search tools (e.g. resize image, merge pdf, json, diff)..."
+          placeholder="Search tools (e.g. online clipboard, resize image, merge pdf, json)..."
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -197,7 +246,7 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
                 <Box
                   sx={() => {
                     const accent = getCategoryAccent(
-                      tool.type,
+                      tool.category,
                       theme.palette.mode === 'dark'
                     );
                     return {
@@ -226,21 +275,26 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
                         color="text.primary"
                         noWrap
                       >
-                        {t(tool.name)}
+                        {tool.title}
                       </Typography>
                       <Typography
                         variant="caption"
                         sx={{
-                          color: 'text.secondary',
-                          bgcolor: 'background.hover',
+                          color: tool.badge ? 'primary.main' : 'text.secondary',
+                          bgcolor: tool.badge
+                            ? theme.palette.mode === 'dark'
+                              ? 'rgba(133, 150, 245, 0.18)'
+                              : 'rgba(77, 97, 218, 0.1)'
+                            : 'background.hover',
                           px: 0.75,
                           py: 0.1,
                           borderRadius: 1,
                           fontSize: '0.68rem',
+                          fontWeight: tool.badge ? 600 : 400,
                           flexShrink: 0
                         }}
                       >
-                        {getToolCategoryTitle(tool.type, t)}
+                        {tool.categoryLabel}
                       </Typography>
                     </Stack>
                   }
@@ -251,7 +305,7 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
                       noWrap
                       component="div"
                     >
-                      {t(tool.shortDescription)}
+                      {tool.description}
                     </Typography>
                   }
                   sx={{ my: 0, minWidth: 0 }}
@@ -295,7 +349,7 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
           ↑↓ navigate · Enter open
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          {results.length} shown of {tools.length}
+          {results.length} shown of {totalToolCount}
         </Typography>
       </Box>
     </Dialog>

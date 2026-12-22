@@ -15,7 +15,8 @@ export default function ToolCard({
   description,
   link,
   icon,
-  category
+  category,
+  badge
 }: ToolCardProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -74,32 +75,56 @@ export default function ToolCard({
           <Icon icon={icon} fontSize={20} />
         </Box>
 
-        <IconButton
-          size="small"
-          className="gt-icon-btn"
-          aria-label={
-            saved
-              ? `Remove ${title} from favorites`
-              : `Add ${title} to favorites`
-          }
-          onClick={() => toggleBookmarked(toolPath)}
-          sx={{
-            p: 0.75,
-            mt: -0.5,
-            mr: -0.5,
-            color: saved ? 'primary.main' : 'text.secondary',
-            opacity: saved ? 1 : 0.65,
-            transition:
-              'opacity 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out',
-            '&:hover': {
-              opacity: 1,
-              color: 'primary.main',
-              bgcolor: 'primary.light'
+        <Stack direction="row" spacing={0.5} alignItems="center">
+          {badge && (
+            <Typography
+              variant="caption"
+              sx={{
+                px: 0.75,
+                py: 0.15,
+                borderRadius: '4px',
+                fontSize: '0.64rem',
+                fontWeight: 700,
+                lineHeight: 1.4,
+                bgcolor: isDark
+                  ? 'rgba(133, 150, 245, 0.18)'
+                  : 'rgba(77, 97, 218, 0.1)',
+                color: 'primary.main'
+              }}
+            >
+              {badge}
+            </Typography>
+          )}
+          <IconButton
+            size="small"
+            className="gt-icon-btn"
+            aria-label={
+              saved
+                ? `Remove ${title} from favorites`
+                : `Add ${title} to favorites`
             }
-          }}
-        >
-          <Icon icon={saved ? 'mdi:star' : 'mdi:star-outline'} fontSize={18} />
-        </IconButton>
+            onClick={() => toggleBookmarked(toolPath)}
+            sx={{
+              p: 0.75,
+              mt: -0.5,
+              mr: -0.5,
+              color: saved ? 'primary.main' : 'text.secondary',
+              opacity: saved ? 1 : 0.65,
+              transition:
+                'opacity 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out',
+              '&:hover': {
+                opacity: 1,
+                color: 'primary.main',
+                bgcolor: 'primary.light'
+              }
+            }}
+          >
+            <Icon
+              icon={saved ? 'mdi:star' : 'mdi:star-outline'}
+              fontSize={18}
+            />
+          </IconButton>
+        </Stack>
       </Stack>
 
       {/* Primary heading link stretches click target across card */}

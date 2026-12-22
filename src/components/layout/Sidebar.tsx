@@ -24,6 +24,7 @@ import { BrandWordmark } from './BrandMark';
 import { getCategoryAccent } from 'config/uiConfig';
 import { USE_CASES } from '../../data/useCases';
 import { BLOG_POSTS } from '../../data/blog';
+import { FEATURED_TOOLS } from 'config/featuredTools';
 
 export const SIDEBAR_WIDTH = 252;
 
@@ -80,11 +81,17 @@ export default function Sidebar({
   }, [activeCategoryType]);
 
   const favoriteTools = useMemo(() => {
-    const byPath = new Map(tools.map((item) => [item.path, item]));
+    const byPath = new Map<string, { path: string; name: string }>();
+    for (const item of FEATURED_TOOLS) {
+      byPath.set(item.path, { path: item.path, name: item.name });
+    }
+    for (const item of tools) {
+      byPath.set(item.path, { path: item.path, name: t(item.name) });
+    }
     return bookmarks
       .map((path) => byPath.get(path))
-      .filter((item): item is (typeof tools)[number] => Boolean(item));
-  }, [bookmarks]);
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [bookmarks, t]);
 
   const toggleCategory = (type: string) => {
     setExpanded((prev) => ({ ...prev, [type]: !prev[type] }));
@@ -362,7 +369,7 @@ export default function Sidebar({
                       }}
                     />
                     <ListItemText
-                      primary={t(tool.name)}
+                      primary={tool.name}
                       primaryTypographyProps={{
                         fontSize: '0.82rem',
                         fontWeight: isSelected ? 600 : 400,

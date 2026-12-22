@@ -1208,7 +1208,8 @@ export default function OnlineClipboardPage() {
                   sx={{
                     textTransform: 'none',
                     fontWeight: 600,
-                    boxShadow: 'none'
+                    boxShadow: 'none',
+                    '& .MuiButton-startIcon': { ml: 0, mr: 0.9 }
                   }}
                 >
                   {mode === 'text'
@@ -1231,7 +1232,9 @@ export default function OnlineClipboardPage() {
                       fontWeight: 600,
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
-                      px: 2.5
+                      minWidth: 'fit-content',
+                      px: 2.5,
+                      '& .MuiButton-startIcon': { ml: 0, mr: 0.9 }
                     }}
                   >
                     Send Clipboard

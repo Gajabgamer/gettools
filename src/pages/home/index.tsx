@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom';
 import AdSlot from '@components/ads/AdSlot';
 import { getCategoryAccent } from 'config/uiConfig';
 import { buildHomepageJsonLd, SITE_URL } from 'config/siteConfig';
+import { FEATURED_TOOLS } from 'config/featuredTools';
 
 export default function Home() {
   const theme = useTheme();
@@ -36,11 +37,40 @@ export default function Home() {
   const categories = useMemo(() => getToolsByCategory([], t), [t]);
 
   const favoriteTools = useMemo(() => {
-    const byPath = new Map(tools.map((item) => [item.path, item]));
+    const byPath = new Map<
+      string,
+      {
+        path: string;
+        title: string;
+        description: string;
+        icon: (typeof tools)[number]['icon'] | string;
+        category: string;
+        badge?: string;
+      }
+    >();
+    for (const item of FEATURED_TOOLS) {
+      byPath.set(item.path, {
+        path: item.path,
+        title: item.name,
+        description: item.shortDescription,
+        icon: item.icon,
+        category: item.category,
+        badge: item.badge
+      });
+    }
+    for (const item of tools) {
+      byPath.set(item.path, {
+        path: item.path,
+        title: t(item.name) as string,
+        description: t(item.shortDescription) as string,
+        icon: item.icon,
+        category: item.type
+      });
+    }
     return bookmarks
       .map((path) => byPath.get(path))
-      .filter((item): item is (typeof tools)[number] => Boolean(item));
-  }, [bookmarks]);
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [bookmarks, t]);
 
   return (
     <Box
@@ -80,10 +110,10 @@ export default function Home() {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ fontSize: '0.9rem', maxWidth: '60ch' }}
+          sx={{ fontSize: '0.9rem', maxWidth: '64ch' }}
         >
-          {tools.length} free browser utilities for images, PDFs, media, text,
-          and data. Files stay on your device.
+          {tools.length} free browser utilities, plus Online Clipboard for
+          temporary cross-device transfers.
         </Typography>
       </Box>
 
@@ -106,11 +136,56 @@ export default function Home() {
             {favoriteTools.map((tool) => (
               <Grid item xs={12} sm={6} lg={4} xl={3} key={`fav-${tool.path}`}>
                 <ToolCard
-                  title={t(tool.name) as any}
-                  description={t(tool.shortDescription) as any}
+                  title={tool.title as any}
+                  description={tool.description as any}
                   link={`/${tool.path}`}
                   icon={tool.icon}
-                  category={tool.type}
+                  category={tool.category}
+                  badge={tool.badge}
+                />
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+      )}
+
+      {/* Featured cross-device utility */}
+      {FEATURED_TOOLS.length > 0 && (
+        <Box component="section" mb={5}>
+          <Stack direction="row" spacing={1} alignItems="center" mb={1.75}>
+            <Icon
+              icon="lucide:arrow-left-right"
+              fontSize={19}
+              style={{ color: theme.palette.primary.main }}
+            />
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: '1rem',
+                fontWeight: 600,
+                color: 'text.primary'
+              }}
+            >
+              Quick Transfer
+            </Typography>
+          </Stack>
+          <Grid container spacing={2}>
+            {FEATURED_TOOLS.map((tool) => (
+              <Grid
+                item
+                xs={12}
+                sm={6}
+                lg={4}
+                xl={3}
+                key={`featured-${tool.path}`}
+              >
+                <ToolCard
+                  title={tool.name as any}
+                  description={tool.shortDescription as any}
+                  link={`/${tool.path}`}
+                  icon={tool.icon}
+                  category={tool.category}
+                  badge={tool.badge}
                 />
               </Grid>
             ))}
