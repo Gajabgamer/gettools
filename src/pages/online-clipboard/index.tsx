@@ -803,13 +803,14 @@ export default function OnlineClipboardPage() {
 
         {tab === 'send' ? (
           sentCode ? (
-            /* Sent Success Card (6-digit PIN + QR) */
-            <Box textAlign="center">
+            /* Sent Success Card (6 boxed digits + centered QR) */
+            <Stack alignItems="center" spacing={2} textAlign="center">
               <Typography
                 variant="caption"
                 sx={{
-                  px: 1.25,
-                  py: 0.35,
+                  display: 'inline-block',
+                  px: 1.5,
+                  py: 0.4,
                   borderRadius: '999px',
                   fontWeight: 600,
                   bgcolor: isDark
@@ -823,22 +824,59 @@ export default function OnlineClipboardPage() {
                   : 'Ready to Retrieve'}
               </Typography>
 
-              <Typography
-                sx={{
-                  mt: 1.5,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: { xs: '2.4rem', sm: '3rem' },
-                  fontWeight: 700,
-                  letterSpacing: '0.14em',
-                  color: 'text.primary',
-                  lineHeight: 1.15
-                }}
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="center"
+                spacing={{ xs: 0.75, sm: 1 }}
+                aria-label={`Retrieval PIN ${sentCode}`}
               >
-                {sentCode.slice(0, 3)} {sentCode.slice(3)}
-              </Typography>
+                {sentCode.split('').map((digit, idx) => (
+                  <React.Fragment key={`${digit}-${idx}`}>
+                    {idx === 3 && (
+                      <Box
+                        aria-hidden="true"
+                        sx={{
+                          width: { xs: 8, sm: 12 },
+                          height: 2,
+                          borderRadius: 1,
+                          bgcolor: 'divider',
+                          mx: { xs: 0.25, sm: 0.5 }
+                        }}
+                      />
+                    )}
+                    <Box
+                      sx={{
+                        width: { xs: 44, sm: 56 },
+                        height: { xs: 54, sm: 68 },
+                        borderRadius: '12px',
+                        border: `1.5px solid ${
+                          isDark ? 'rgba(133, 150, 245, 0.35)' : '#D6DCF0'
+                        }`,
+                        bgcolor: isDark ? '#101319' : '#F6F7FB',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: "'JetBrains Mono', monospace",
+                        fontSize: { xs: '1.7rem', sm: '2.15rem' },
+                        fontWeight: 700,
+                        color: 'text.primary',
+                        lineHeight: 1,
+                        userSelect: 'all'
+                      }}
+                    >
+                      {digit}
+                    </Box>
+                  </React.Fragment>
+                ))}
+              </Stack>
 
               {sentExpiresAt && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', fontSize: '0.82rem' }}
+                >
                   Expires in {formatCountdown(sentExpiresAt - now)}
                   {burnAfterRead ? ' · Deletes after reading' : ''}
                 </Typography>
@@ -847,10 +885,8 @@ export default function OnlineClipboardPage() {
               {qrDataUrl && (
                 <Box
                   sx={{
-                    my: 2,
-                    display: 'inline-block',
-                    p: 1.25,
-                    borderRadius: '12px',
+                    p: 1.5,
+                    borderRadius: '14px',
                     bgcolor: '#FFFFFF',
                     border: `1px solid ${theme.palette.divider}`
                   }}
@@ -858,15 +894,18 @@ export default function OnlineClipboardPage() {
                   <img
                     src={qrDataUrl}
                     alt={`QR code for clip ${sentCode}`}
-                    width={168}
-                    height={168}
+                    width={172}
+                    height={172}
                     style={{ display: 'block' }}
                   />
                 </Box>
               )}
 
               {sentEncrypted && (
-                <Alert severity="info" sx={{ mb: 2, textAlign: 'left' }}>
+                <Alert
+                  severity="info"
+                  sx={{ width: '100%', maxWidth: 480, textAlign: 'left' }}
+                >
                   Share the <strong>QR code or full link</strong> so the
                   receiving device gets the decryption key (the 6-digit PIN
                   alone cannot decrypt it).
@@ -877,7 +916,9 @@ export default function OnlineClipboardPage() {
                 direction="row"
                 flexWrap="wrap"
                 justifyContent="center"
+                alignItems="center"
                 gap={1.25}
+                sx={{ pt: 0.5 }}
               >
                 <Button
                   variant="contained"
@@ -936,7 +977,7 @@ export default function OnlineClipboardPage() {
                   Send Another
                 </Button>
               </Stack>
-            </Box>
+            </Stack>
           ) : (
             /* Send Form */
             <Box>
@@ -1188,7 +1229,9 @@ export default function OnlineClipboardPage() {
                     sx={{
                       textTransform: 'none',
                       fontWeight: 600,
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      px: 2.5
                     }}
                   >
                     Send Clipboard
