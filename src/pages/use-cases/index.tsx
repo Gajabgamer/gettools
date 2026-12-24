@@ -51,17 +51,9 @@ export default function UseCaseLandingPage({ page }: { page: UseCasePage }) {
         ]
       },
       {
-        '@type': 'WebApplication',
+        '@type': 'WebPage',
         name: page.title,
         url: canonicalUrl,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Any',
-        isAccessibleForFree: true,
-        offers: {
-          '@type': 'Offer',
-          price: '0',
-          priceCurrency: 'USD'
-        },
         description: page.metaDescription,
         provider: {
           '@type': 'Organization',

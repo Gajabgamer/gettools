@@ -1,0 +1,100 @@
+﻿import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const read = (file) => readFileSync(join('dist', file), 'utf8');
+const origin = (process.env.SITE_URL || 'https://gettools.tech').replace(
+  /\/+$/,
+  ''
+);
+const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(
+  (m) => m[1]
+);
+const routes = new Set(urls.map((url) => new URL(url).pathname));
+assert(
+  routes.has('/') && routes.size === urls.length,
+  'Missing root or duplicate sitemap paths'
+);
+const links = new Map();
+const titles = new Map();
+const descriptions = new Map();
+const errors = [];
+for (const url of urls) {
+  const route = new URL(url).pathname;
+  const html = read(join(route, 'index.html'));
+  const head = html.split('</head>')[0];
+  const check = (condition, label) => {
+    if (!condition) errors.push(route + ' ' + label);
+  };
+  const one = (pattern, label) => {
+    const matches = [...head.matchAll(pattern)];
+    check(matches.length === 1 && matches[0][1].trim(), label);
+    return matches[0]?.[1];
+  };
+  check(
+    url === origin + route && (route === '/' || !route.endsWith('/')),
+    'unexpected URL'
+  );
+  check(
+    one(/<link rel="canonical"[^>]*href="([^"]*)"/g, 'canonical') === url,
+    'canonical mismatch'
+  );
+  check(!/noindex/i.test(head), 'noindex');
+  const title = one(/<title>(.*?)<\/title>/gs, 'title');
+  const desc = one(
+    /<meta name="description"[^>]*content="([^"]*)"/g,
+    'description'
+  );
+  for (const [map, key] of [
+    [titles, title],
+    [descriptions, desc]
+  ]) {
+    check(!map.has(key), 'duplicate metadata with ' + map.get(key));
+    map.set(key, route);
+  }
+  check(
+    one(/<meta property="og:title"[^>]*content="([^"]*)"/g, 'og:title') ===
+      title,
+    'social title'
+  );
+  check(
+    one(
+      /<meta property="og:description"[^>]*content="([^"]*)"/g,
+      'og:description'
+    ) === desc,
+    'social description'
+  );
+  const schema = JSON.parse(
+    one(
+      /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs,
+      'JSON-LD'
+    )
+  );
+  check(
+    schema['@graph']?.length && schema['@graph'].every((n) => n['@type']),
+    'schema graph'
+  );
+  check((html.match(/<h1[ >]/gi) || []).length === 1, 'H1 count');
+  const targets = new Set();
+  for (const [, href] of html.matchAll(/<a\b[^>]*?href="([^"]+)"/gi)) {
+    const target = new URL(href, url);
+    if (target.origin !== origin) continue;
+    const path = target.pathname;
+    if (routes.has(path)) targets.add(path);
+    else
+      check(
+        existsSync(join('dist', path)) && /\.\w+$/.test(path),
+        'broken link ' + path
+      );
+  }
+  links.set(route, targets);
+}
+const seen = new Set(['/']);
+for (const route of seen)
+  for (const target of links.get(route)) seen.add(target);
+for (const route of routes)
+  if (!seen.has(route)) errors.push('Orphan ' + route);
+assert.match(read('404.html'), /content="noindex"/);
+assert.doesNotMatch(read('404.html'), /rel="canonical"/);
+if (errors.length) throw Error(errors.join('\n'));
+console.log('SEO checks passed for ' + routes.size + ' routes');

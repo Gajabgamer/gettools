@@ -91,25 +91,13 @@ if (fs.existsSync(BLOG_DIR)) {
   }
 }
 
-const today = new Date().toISOString().slice(0, 10);
+// Omit lastmod until reliable per-page change dates are available.
 const sortedRoutes = Array.from(routes).sort();
 
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...sortedRoutes.map((route) => {
-    const priority =
-      route === '/'
-        ? '1.0'
-        : route === '/online-clipboard' || route === '/extensions' || route === '/guides' || route.startsWith('/use-cases/')
-          ? '0.9'
-          : route === '/blog' || route.startsWith('/blog/') || route.startsWith('/categories/')
-            ? '0.8'
-            : ['/about', '/privacy', '/terms', '/contact'].includes(route)
-              ? '0.5'
-              : '0.7';
-    return `  <url>\n    <loc>${SITE_URL}${route}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;
-  }),
+  ...sortedRoutes.map((route) => `  <url><loc>${SITE_URL}${route}</loc></url>`),
   '</urlset>',
   ''
 ].join('\n');

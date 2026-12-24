@@ -6,7 +6,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/downloads/*.zip"]
   },
   "durable_objects": {
@@ -28,6 +28,16 @@
       "enabled": true,
       "invocation_logs": true,
       "persist": true
+    }
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "CLIP_STORE",
+          "class_name": "ClipStore"
+        }
+      ]
     }
   }
 }

@@ -407,7 +407,7 @@ export const USE_CASES: UseCasePage[] = [
       }
     ],
     relatedLinks: [
-      { label: 'Validate JSON', path: '/json/validate' },
+      { label: 'Validate JSON', path: '/json/validateJson' },
       { label: 'Minify JSON', path: '/json/minify' },
       { label: 'JSON to CSV', path: '/json/json-to-csv' },
       { label: 'JSON to XML', path: '/json/json-to-xml' }
@@ -806,7 +806,7 @@ export const USE_CASES: UseCasePage[] = [
     relatedLinks: [
       { label: 'Image Editor', path: '/image-generic/editor' },
       { label: 'Resize Image', path: '/image-generic/resize' },
-      { label: 'URL Encoder', path: '/string/url-encode' },
+      { label: 'URL Encoder', path: '/string/url-encode-string' },
       { label: 'Compress PNG', path: '/png/compress-png' }
     ],
     component: lazy(() => import('../pages/tools/image/generic/qr-code'))
@@ -947,7 +947,7 @@ export const USE_CASES: UseCasePage[] = [
       { label: 'Compress PNG', path: '/png/compress-png' },
       {
         label: 'Extract Images from PDF',
-        path: '/pdf/extract-images-from-pdf'
+        path: '/pdf/extract-image-from-pdf'
       },
       { label: 'Image to Text (OCR)', path: '/image-generic/image-to-text' }
     ],
@@ -1101,7 +1101,7 @@ export const USE_CASES: UseCasePage[] = [
     ],
     relatedLinks: [
       { label: 'Compress Video', path: '/video/compress' },
-      { label: 'Video to GIF', path: '/video/gif' },
+      { label: 'Video to GIF', path: '/converters/video-to-gif' },
       { label: 'Extract Audio', path: '/audio/extract-audio' },
       { label: 'Change Video Speed', path: '/video/change-speed' }
     ],
@@ -1253,7 +1253,7 @@ export const USE_CASES: UseCasePage[] = [
     ],
     relatedLinks: [
       { label: 'Prettify JSON', path: '/json/prettify' },
-      { label: 'Validate JSON', path: '/json/validate' },
+      { label: 'Validate JSON', path: '/json/validateJson' },
       { label: 'CSV to JSON', path: '/csv/csv-to-json' },
       {
         label: 'Format JSON Guide',

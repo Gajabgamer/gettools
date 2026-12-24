@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && tsc && vite build && node scripts/prerender-meta.mjs",
+    "build": "node scripts/generate-sitemap.mjs && tsc && vite build && node scripts/prerender-meta.mjs && node scripts/check-seo.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "build:extension": "node scripts/build-extensions.mjs",

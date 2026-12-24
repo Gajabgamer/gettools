@@ -58,10 +58,26 @@ export default function ToolsByCategory() {
             `Free browser-based ${rawTitle.toLowerCase()} on GetTools.`
           }
         />
+        <meta property="og:title" content={`${rawTitle} | GetTools`} />
+        <meta
+          property="og:description"
+          content={
+            categoryInfo?.description ||
+            `Free browser-based ${rawTitle.toLowerCase()} on GetTools.`
+          }
+        />
         <link
           rel="canonical"
           href={buildCanonicalUrl(`/categories/${categoryName ?? ''}`)}
         />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: rawTitle,
+            url: buildCanonicalUrl(`/categories/${categoryName}`)
+          })}
+        </script>
       </Helmet>
 
       <ToolBreadcrumb

@@ -96,6 +96,11 @@ export default function GuidesPage() {
           name="description"
           content="Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser."
         />
+        <meta property="og:title" content="Guides & Use Cases | GetTools" />
+        <meta
+          property="og:description"
+          content="Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser."
+        />
         <link rel="canonical" href={canonicalUrl} />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
