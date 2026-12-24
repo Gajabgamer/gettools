@@ -4,6 +4,7 @@
   <url><loc>https://gettools.tech/about</loc></url>
   <url><loc>https://gettools.tech/audio/change-speed</loc></url>
   <url><loc>https://gettools.tech/audio/extract-audio</loc></url>
+  <url><loc>https://gettools.tech/audio/loop</loc></url>
   <url><loc>https://gettools.tech/audio/merge-audio</loc></url>
   <url><loc>https://gettools.tech/audio/trim</loc></url>
   <url><loc>https://gettools.tech/blog</loc></url>
@@ -109,6 +110,7 @@
   <url><loc>https://gettools.tech/png/convert-jgp-to-png</loc></url>
   <url><loc>https://gettools.tech/privacy</loc></url>
   <url><loc>https://gettools.tech/string/base64</loc></url>
+  <url><loc>https://gettools.tech/string/bcrypt</loc></url>
   <url><loc>https://gettools.tech/string/censor</loc></url>
   <url><loc>https://gettools.tech/string/create-palindrome</loc></url>
   <url><loc>https://gettools.tech/string/email-extractor</loc></url>

@@ -13,7 +13,7 @@ function walkMetaFiles(dir, files = []) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       walkMetaFiles(fullPath, files);
-    } else if (entry.name === 'meta.ts') {
+    } else if (/^meta\.tsx?$/.test(entry.name)) {
       files.push(fullPath);
     }
   }
