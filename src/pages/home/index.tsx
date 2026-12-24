@@ -183,9 +183,8 @@ export default function Home() {
               <Grid
                 item
                 xs={12}
-                sm={6}
+                sm={tool.path === 'blog' ? 12 : 6}
                 lg={4}
-                xl={3}
                 key={`featured-${tool.path}`}
               >
                 <ToolCard

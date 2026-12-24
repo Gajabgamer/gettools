@@ -316,7 +316,7 @@ const homeJsonLd = {
 
 const homeBody = [
   `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Edit files locally in your browser.</p></header>
-  <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a></nav>`,
+  <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
     .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
