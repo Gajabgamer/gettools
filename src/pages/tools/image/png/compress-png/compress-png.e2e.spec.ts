@@ -9,7 +9,7 @@ const imagePath = path.join(__dirname, 'test.png');
 
 async function download(page: import('@playwright/test').Page) {
   const downloadPromise = page.waitForEvent('download');
-  await page.getByText('Download').click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
   const stream = await (await downloadPromise).createReadStream();
 
   const chunks: Buffer[] = [];
