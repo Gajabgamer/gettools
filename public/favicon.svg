@@ -1,7 +1,6 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="15" fill="#4D61DA"/>
-  <rect x="13" y="13" width="17" height="17" rx="4" fill="#FFFFFF"/>
-  <rect x="34" y="13" width="17" height="11" rx="3.5" fill="#DCE3FC" fill-opacity="0.92"/>
-  <rect x="34" y="28" width="17" height="23" rx="4" fill="#FFFFFF"/>
-  <rect x="13" y="34" width="17" height="17" rx="4" fill="#FFFFFF" fill-opacity="0.48"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <style>@media (prefers-color-scheme: dark) { circle { fill: #8596F5 } path { stroke: #101319 } }</style>
+  <circle cx="256" cy="256" r="256" fill="#4D61DA"/>
+  <path transform="translate(64 136)" stroke="#FFFFFF" stroke-width="23" stroke-linejoin="round"
+    d="M124 34 H153 C162 34 164 41 162 49 A32 32 0 1 0 222 49 C220 41 222 34 231 34 H260 A34 34 0 0 1 294 68 V78 C294 89 301 93 311 90 A32 32 0 1 1 311 150 C301 147 294 151 294 162 V172 A34 34 0 0 1 260 206 H231 C222 206 220 199 222 191 A32 32 0 1 0 162 191 C164 199 162 206 153 206 H124 A34 34 0 0 1 90 172 V162 C90 151 83 147 73 150 A32 32 0 1 1 73 90 C83 93 90 89 90 78 V68 A34 34 0 0 1 124 34 Z"/>
 </svg>
