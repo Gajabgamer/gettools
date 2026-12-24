@@ -206,7 +206,7 @@ function walkMetaFiles(dir, files = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walkMetaFiles(full, files);
-    else if (entry.name === 'meta.ts') files.push(full);
+    else if (/^meta\.tsx?$/.test(entry.name)) files.push(full);
   }
   return files;
 }
