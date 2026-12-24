@@ -158,9 +158,24 @@ All API keys and unpublished drafts stay strictly on your local machine (`.env.l
   - `VITE_SITE_URL=https://toolso.me`
   - `VITE_CONTACT_EMAIL=hello@gettools.tech`
 
-Static assets are configured via [wrangler.jsonc](wrangler.jsonc) with `not_found_handling: "single-page-application"` and `observability.logs` enabled. Security/cache headers and `/ads.txt` content-type rules live in [public/_headers](public/_headers).
+Static assets are configured via [wrangler.jsonc](wrangler.jsonc) with `not_found_handling: "404-page"` and `observability.logs` enabled. Security/cache headers and `/ads.txt` content-type rules live in [public/_headers](public/_headers).
 
 > **Note on ads & headers:** Toolsome uses single-threaded FFmpeg WASM, so **no** `Cross-Origin-Embedder-Policy: require-corp` header is set — third-party scripts such as Google AdSense load without isolation conflicts.
+
+### Domain migration
+
+Keep both domains on the same Worker and preserve the ClipStore binding. The old domain serves its own sitemap, API, download links and [optional preference transfer](https://gettools.tech/migrate). Cloudflare's GetTools redirect rule sends HTTP pages and www traffic directly to the corresponding Toolsome URL. The Worker handles HTTPS redirects for the old apex. Keep both Search Console verification records.
+
+After a build, run `node scripts/check-cutover.mjs` to check public DNS, redirects, API availability and sitemap coverage. To test the legacy downloads and burn-after-read locally, run Wrangler in local development mode on port 8791 and run `node scripts/check-migration.mjs` in a second terminal.
+
+Docker publishing is optional. Configure the repository variable `DOCKERHUB_IMAGE` with an image you own and set the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets to enable it.
+
+## Translation coverage
+
+<!-- I18N-COVERAGE:START -->
+| Language | Translation status | Missing keys |
+|----------|--------------------|--------------|
+<!-- I18N-COVERAGE:END -->
 
 ## Attribution & License
 

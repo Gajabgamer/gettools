@@ -1,4 +1,4 @@
-﻿import { Resolver, lookup } from 'node:dns/promises';
+import { Resolver, lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -33,12 +33,31 @@ for (const host of domains) {
   }
   checks.push(check('HTTPS ' + host, async () => {
     const r = await fetch('https://' + host + '/online-clipboard', { redirect: 'manual', signal: AbortSignal.timeout(15000) });
-    assert.equal(r.status, 200);
-    assert.match(await r.text(), /https:\/\/gettools\.tech\/online-clipboard/);
+    if (host === 'www.toolso.me') {
+      assert.equal(r.status, 301);
+      assert.equal(r.headers.get('location'), 'https://toolso.me/online-clipboard');
+    } else {
+      assert.equal(r.status, 200);
+      assert.match(await r.text(), /<link rel="canonical"[^>]*href="https:\/\/toolso\.me\/online-clipboard"/);
+      assert.doesNotMatch(r.headers.get('x-robots-tag') || '', /noindex/i);
+    }
     const stats = await fetch('https://' + host + '/api/stats/extensions', { signal: AbortSignal.timeout(15000) });
     assert.equal(stats.status, 200);
     assert((await stats.json()).counts);
   }));
+}
+
+for (const scheme of ['http', 'https']) {
+  for (const host of ['gettools.tech', 'www.gettools.tech']) {
+    for (const path of ['/', '/audio/loop?ref=move%2Ftest']) {
+      const url = scheme + '://' + host + path;
+      checks.push(check(url, async () => {
+        const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+        assert.equal(r.status, 301);
+        assert.equal(r.headers.get('location'), 'https://toolso.me' + path);
+      }));
+    }
+  }
 }
 
 checks.push(check('Production URL coverage', async () => {
