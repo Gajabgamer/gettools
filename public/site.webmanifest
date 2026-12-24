@@ -1,15 +1,21 @@
 {
-  "name": "Toolsome",
-  "short_name": "Toolsome",
+  "name": "Toolso.me",
+  "short_name": "Toolso.me",
   "icons": [
     {
-      "src": "/web-app-manifest-192x192.png",
+      "src": "/favicon.svg?v=5",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/web-app-manifest-512x512.png",
+      "src": "/web-app-manifest-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
