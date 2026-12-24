@@ -1,4 +1,4 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const el = (id) => document.getElementById(id);
 
 const TRACKING_PARAMS = new Set([
@@ -97,7 +97,7 @@ async function loadActiveTab() {
       active: true,
       currentWindow: true
     });
-    const raw = tab?.url || 'https://gettools.tech';
+    const raw = tab?.url || 'https://toolso.me';
     const { clean, removed } = stripTrackers(raw);
     cleanActiveUrl = clean;
     el('clean-url-box').textContent = clean;

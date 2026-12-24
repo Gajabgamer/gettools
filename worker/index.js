@@ -1,3 +1,4 @@
+import { servePage } from './domains.js';
 export { ClipStore } from './clip-store.js';
 
 const MAX_TEXT_BYTES = 100 * 1024; // 100 KB (ciphertext overhead allowed below)
@@ -83,17 +84,17 @@ function getRoomStub(env, code) {
 }
 
 const EXTENSION_ZIP_TO_SLUG = new Map([
-  ['/downloads/gettools-online-clipboard-extension.zip', 'online-clipboard'],
-  ['/downloads/gettools-smarttab-extension.zip', 'smart-tab'],
-  ['/downloads/gettools-devlens-extension.zip', 'dev-lens'],
-  ['/downloads/gettools-quickresize-extension.zip', 'quick-resize'],
-  ['/downloads/gettools-plainpaste-extension.zip', 'plain-paste'],
-  ['/downloads/gettools-secretscrub-extension.zip', 'secret-scrub'],
-  ['/downloads/gettools-quickcite-extension.zip', 'quick-cite'],
-  ['/downloads/gettools-cleanread-extension.zip', 'clean-read'],
-  ['/downloads/gettools-quicksnap-extension.zip', 'quick-snap'],
-  ['/downloads/gettools-pagelens-extension.zip', 'page-lens'],
-  ['/downloads/gettools-mockgen-extension.zip', 'mock-gen']
+  ['/downloads/toolsome-online-clipboard-extension.zip', 'online-clipboard'],
+  ['/downloads/toolsome-smarttab-extension.zip', 'smart-tab'],
+  ['/downloads/toolsome-devlens-extension.zip', 'dev-lens'],
+  ['/downloads/toolsome-quickresize-extension.zip', 'quick-resize'],
+  ['/downloads/toolsome-plainpaste-extension.zip', 'plain-paste'],
+  ['/downloads/toolsome-secretscrub-extension.zip', 'secret-scrub'],
+  ['/downloads/toolsome-quickcite-extension.zip', 'quick-cite'],
+  ['/downloads/toolsome-cleanread-extension.zip', 'clean-read'],
+  ['/downloads/toolsome-quicksnap-extension.zip', 'quick-snap'],
+  ['/downloads/toolsome-pagelens-extension.zip', 'page-lens'],
+  ['/downloads/toolsome-mockgen-extension.zip', 'mock-gen']
 ]);
 
 function getStatsStub(env) {
@@ -104,6 +105,17 @@ function getStatsStub(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Keep published ZIP links and installed clients working on both domains.
+    if (
+      url.pathname.startsWith('/downloads/gettools-') &&
+      url.pathname.endsWith('.zip')
+    ) {
+      url.pathname = url.pathname.replace(
+        '/downloads/gettools-',
+        '/downloads/toolsome-'
+      );
+      request = new Request(url, request);
+    }
     const pathname = url.pathname;
 
     // Public read-only extension download counts
@@ -141,7 +153,7 @@ export default {
 
     // Only intercept /api/clip/* routes; everything else serves static assets untouched
     if (!pathname.startsWith('/api/clip')) {
-      return env.ASSETS.fetch(request);
+      return servePage(request, env);
     }
 
     const ip = request.headers.get('CF-Connecting-IP') || 'local';

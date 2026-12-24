@@ -34,7 +34,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'compress-image-to-50kb',
     title: 'Compress Image to 50KB Online',
-    metaTitle: 'Compress Image to 50KB Online (Free, No Upload) | GetTools',
+    metaTitle: 'Compress Image to 50KB Online (Free, No Upload) | Toolsome',
     metaDescription:
       'Reduce JPG, PNG, or WebP photo file sizes down to 50KB or under directly in your browser. Useful for job portals, exam applications, and ID forms.',
     category: 'image-generic',
@@ -114,7 +114,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'resize-passport-photo-online',
     title: 'Resize Passport & ID Photo Online',
-    metaTitle: 'Resize Passport & ID Photo Online (Pixel Guide) | GetTools',
+    metaTitle: 'Resize Passport & ID Photo Online (Pixel Guide) | Toolsome',
     metaDescription:
       'Resize passport, visa, and ID photos to exact pixel dimensions directly in your browser. Includes US, UK, EU, and India reference sizes.',
     category: 'image-generic',
@@ -195,7 +195,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'merge-pdf-files-privately',
     title: 'Merge PDF Files Privately in Your Browser',
-    metaTitle: 'Merge PDF Files Online Privately (No Upload) | GetTools',
+    metaTitle: 'Merge PDF Files Online Privately (No Upload) | Toolsome',
     metaDescription:
       'Combine multiple PDF documents into one file directly inside your browser with zero server uploads. Ideal for contracts, receipts, and school submissions.',
     category: 'pdf',
@@ -256,7 +256,7 @@ export const USE_CASES: UseCasePage[] = [
       {
         question: 'How does merging work without uploading my files?',
         answer:
-          'GetTools uses pdf-lib inside your browser tab to read each selected PDF from local memory, copy its pages into a new document, and trigger a local download.'
+          'Toolsome uses pdf-lib inside your browser tab to read each selected PDF from local memory, copy its pages into a new document, and trigger a local download.'
       },
       {
         question: 'Can I merge PDFs on a phone or tablet?',
@@ -275,7 +275,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'extract-text-from-screenshot',
     title: 'Extract Text from Screenshot Online (OCR)',
-    metaTitle: 'Extract Text from Screenshot Online (Free OCR) | GetTools',
+    metaTitle: 'Extract Text from Screenshot Online (Free OCR) | Toolsome',
     metaDescription:
       'Copy text out of screenshots, scanned notes, and photos using browser-based OCR. Runs locally with Tesseract.js and no account required.',
     category: 'image-generic',
@@ -355,7 +355,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'format-and-validate-json',
     title: 'Format, Prettify & Validate JSON Online',
-    metaTitle: 'Format & Validate JSON Online (API Debugger) | GetTools',
+    metaTitle: 'Format & Validate JSON Online (API Debugger) | Toolsome',
     metaDescription:
       'Beautify minified API responses, switch between 2 spaces, 4 spaces, or tabs, and catch syntax issues locally in your browser.',
     category: 'json',
@@ -417,7 +417,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'remove-image-background-for-profile',
     title: 'Remove Image Background for Profile Photos',
-    metaTitle: 'Remove Image Background Online (Free PNG Cutout) | GetTools',
+    metaTitle: 'Remove Image Background Online (Free PNG Cutout) | Toolsome',
     metaDescription:
       'Remove backgrounds from portraits, headshots, and product photos right in your browser to download a clean transparent PNG with no server upload.',
     category: 'image-generic',
@@ -506,7 +506,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'convert-jpg-to-png-transparent',
     title: 'Convert JPG to PNG Online',
-    metaTitle: 'Convert JPG to PNG Online (Lossless, No Upload) | GetTools',
+    metaTitle: 'Convert JPG to PNG Online (Lossless, No Upload) | Toolsome',
     metaDescription:
       'Convert JPEG images to lossless PNG format directly in your browser. Ideal for graphics, editing workflows, and preparing images for transparency.',
     category: 'png',
@@ -593,7 +593,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'compress-png-without-losing-quality',
     title: 'Compress PNG Without Losing Quality',
-    metaTitle: 'Compress PNG Online (Keep Sharp Text & Alpha) | GetTools',
+    metaTitle: 'Compress PNG Online (Keep Sharp Text & Alpha) | Toolsome',
     metaDescription:
       'Reduce PNG screenshot, UI graphic, and icon file sizes locally in your browser while preserving transparency and crisp text edges.',
     category: 'png',
@@ -676,7 +676,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'add-watermark-to-photos',
     title: 'Add Watermark to Photos Online',
-    metaTitle: 'Add Text Watermark to Photos Online (Free) | GetTools',
+    metaTitle: 'Add Text Watermark to Photos Online (Free) | Toolsome',
     metaDescription:
       'Stamp copyright text, brand names, or draft labels onto photos locally in your browser with customizable opacity, size, and placement.',
     category: 'image-generic',
@@ -758,7 +758,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'create-qr-code-for-wifi-or-url',
     title: 'Create QR Code for Wi-Fi, URL, or Text',
-    metaTitle: 'Free QR Code Generator (Wi-Fi, URL, Email, Text) | GetTools',
+    metaTitle: 'Free QR Code Generator (Wi-Fi, URL, Email, Text) | Toolsome',
     metaDescription:
       'Generate crisp, static QR codes for websites, guest Wi-Fi networks, emails, or plain text directly in your browser. No tracking redirects or expiration.',
     category: 'image-generic',
@@ -814,7 +814,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'split-pdf-extract-pages',
     title: 'Split PDF & Extract Specific Pages',
-    metaTitle: 'Split PDF & Extract Pages Online (No Upload) | GetTools',
+    metaTitle: 'Split PDF & Extract Pages Online (No Upload) | Toolsome',
     metaDescription:
       'Extract individual pages or custom page ranges (such as 1, 3-5, 8) from a PDF locally in your browser without uploading sensitive files.',
     category: 'pdf',
@@ -873,7 +873,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'convert-pdf-to-png-images',
     title: 'Convert PDF Pages to PNG Images',
-    metaTitle: 'Convert PDF to PNG Online (Free, No Upload) | GetTools',
+    metaTitle: 'Convert PDF to PNG Online (Free, No Upload) | Toolsome',
     metaDescription:
       'Turn PDF document pages into crisp PNG images directly inside your browser. Download individual pages or all slides as images.',
     category: 'pdf',
@@ -956,7 +956,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'password-protect-pdf-online',
     title: 'Password Protect a PDF Online',
-    metaTitle: 'Password Protect PDF Online (Lock Locally) | GetTools',
+    metaTitle: 'Password Protect PDF Online (Lock Locally) | Toolsome',
     metaDescription:
       'Add password protection to PDF contracts, statements, and personal documents directly inside your browser without uploading sensitive files.',
     category: 'pdf',
@@ -1003,7 +1003,7 @@ export const USE_CASES: UseCasePage[] = [
     ],
     faqs: [
       {
-        question: 'Does GetTools see or store the password I enter?',
+        question: 'Does Toolsome see or store the password I enter?',
         answer:
           'No. Password encryption runs locally inside your browser tab with no backend server receiving your document or password.'
       },
@@ -1030,7 +1030,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'trim-video-without-watermark',
     title: 'Trim Video Online Without Watermark',
-    metaTitle: 'Trim Video Online Free (No Watermark, Local) | GetTools',
+    metaTitle: 'Trim Video Online Free (No Watermark, Local) | Toolsome',
     metaDescription:
       'Cut start and end timestamps from MP4, MOV, or WebM clips right in your browser with FFmpeg WASM. No watermarks and no server uploads.',
     category: 'video',
@@ -1110,7 +1110,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'extract-mp3-audio-from-video',
     title: 'Extract MP3 Audio from Video Online',
-    metaTitle: 'Extract MP3 Audio from Video (No Upload) | GetTools',
+    metaTitle: 'Extract MP3 Audio from Video (No Upload) | Toolsome',
     metaDescription:
       'Pull the audio track from MP4, MOV, or WebM videos as MP3, AAC, or WAV directly inside your browser with no account or server uploads.',
     category: 'audio',
@@ -1181,7 +1181,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'convert-json-to-csv-for-excel',
     title: 'Convert JSON to CSV for Excel & Sheets',
-    metaTitle: 'Convert JSON to CSV Online (Excel & Sheets Ready) | GetTools',
+    metaTitle: 'Convert JSON to CSV Online (Excel & Sheets Ready) | Toolsome',
     metaDescription:
       'Turn JSON arrays and API responses into clean CSV spreadsheets directly in your browser. Ready to open in Excel or Google Sheets with no uploads.',
     category: 'json',
@@ -1265,7 +1265,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'remove-duplicate-lines-from-list',
     title: 'Remove Duplicate Lines from Text or Lists',
-    metaTitle: 'Remove Duplicate Lines Online (Clean Lists Fast) | GetTools',
+    metaTitle: 'Remove Duplicate Lines Online (Clean Lists Fast) | Toolsome',
     metaDescription:
       'Deduplicate email lists, keywords, URLs, logs, or CSV lines right in your browser. Preserve order or ignore case with zero server uploads.',
     category: 'string',
@@ -1347,7 +1347,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'compare-two-texts-side-by-side',
     title: 'Compare Two Texts Side by Side (Diff)',
-    metaTitle: 'Compare Two Texts Online (Side-by-Side Diff) | GetTools',
+    metaTitle: 'Compare Two Texts Online (Side-by-Side Diff) | Toolsome',
     metaDescription:
       'Spot every added, removed, or edited word and line between two drafts, config files, or code snippets right in your browser.',
     category: 'string',
@@ -1434,7 +1434,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'convert-unix-timestamp-to-date',
     title: 'Convert Unix Timestamp to Human Date',
-    metaTitle: 'Unix Timestamp to Date Converter (UTC & Local) | GetTools',
+    metaTitle: 'Unix Timestamp to Date Converter (UTC & Local) | Toolsome',
     metaDescription:
       'Convert Unix epoch timestamps in seconds or milliseconds to readable UTC and local dates, or turn any date back into an epoch timestamp.',
     category: 'time',
@@ -1512,7 +1512,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'share-text-phone-to-pc',
     title: 'Send Text from Phone to PC Online',
-    metaTitle: 'Send Text from Phone to PC (Free, No Login) | GetTools',
+    metaTitle: 'Send Text from Phone to PC (Free, No Login) | Toolsome',
     metaDescription:
       'Transfer links, notes, OTPs, and code snippets between your phone and laptop using a 6-digit PIN or QR code. No app install or messaging account required.',
     category: 'transfer',
@@ -1525,7 +1525,7 @@ export const USE_CASES: UseCasePage[] = [
       'Paste your link, note, command, or code snippet into the Text box (or tap Send Clipboard to pull directly from your clipboard).',
       'Pick an expiry window of 15 minutes, 1 hour, or 24 hours. Turn on Delete after reading for one-time notes.',
       'Click Send Text to generate a 6-digit PIN and a QR code.',
-      'On the receiving device, scan the QR code with your phone camera or open gettools.tech/online-clipboard, switch to Retrieve, and enter the 6 digits.'
+      'On the receiving device, scan the QR code with your phone camera or open toolso.me/online-clipboard, switch to Retrieve, and enter the 6 digits.'
     ],
     tableHeading: 'Phone-to-PC Transfer Methods Compared',
     tableHeaders: [
@@ -1537,7 +1537,7 @@ export const USE_CASES: UseCasePage[] = [
     tableRows: [
       {
         cells: [
-          'GetTools Online Clipboard',
+          'Toolsome Online Clipboard',
           'No',
           'Yes (Android, iOS, Windows, Mac, Linux)',
           'Yes (15m to 24h or burn)'
@@ -1605,7 +1605,7 @@ export const USE_CASES: UseCasePage[] = [
   {
     slug: 'transfer-screenshots-between-devices',
     title: 'Transfer Screenshots & Images Between Devices',
-    metaTitle: 'Transfer Screenshots Between Phone & PC (Free) | GetTools',
+    metaTitle: 'Transfer Screenshots Between Phone & PC (Free) | Toolsome',
     metaDescription:
       'Send screenshots, photos, and quick image captures between your laptop and phone with a 6-digit PIN or QR code. Supports Ctrl+V paste and auto-expiry.',
     category: 'transfer',
@@ -1694,7 +1694,7 @@ export const USE_CASES: UseCasePage[] = [
     slug: 'copy-paste-into-vm-rdp',
     title: 'Copy & Paste Text into VM, RDP, or Lab PCs',
     metaTitle:
-      'Copy & Paste into VM, RDP & Blocked Clipboard Sessions | GetTools',
+      'Copy & Paste into VM, RDP & Blocked Clipboard Sessions | Toolsome',
     metaDescription:
       'Move commands, SSH keys, error logs, and config snippets into a virtual machine, RDP session, or college lab PC when shared clipboard is disabled.',
     category: 'transfer',
@@ -1707,10 +1707,10 @@ export const USE_CASES: UseCasePage[] = [
       'On your host machine, paste the shell command, script, JSON payload, or error log into the Text box.',
       'Select 15m expiry and check Delete after reading so temporary setup snippets vanish the moment the VM retrieves them.',
       'Click Send Text and keep the 6-digit PIN visible on your host monitor.',
-      'Inside the VM or RDP browser, open gettools.tech/online-clipboard, switch to Retrieve, type the 6 digits, and click Copy Text.'
+      'Inside the VM or RDP browser, open toolso.me/online-clipboard, switch to Retrieve, type the 6 digits, and click Copy Text.'
     ],
     tableHeading: 'Common Remote Sessions Where Clipboard Breaks',
-    tableHeaders: ['Environment', 'Why Paste Fails', 'Best GetTools Setting'],
+    tableHeaders: ['Environment', 'Why Paste Fails', 'Best Toolsome Setting'],
     tableRows: [
       {
         cells: [
@@ -1781,7 +1781,7 @@ export const USE_CASES: UseCasePage[] = [
     slug: 'temporary-encrypted-clipboard',
     title: 'Temporary Encrypted Clipboard (Burn After Reading)',
     metaTitle:
-      'Temporary Encrypted Clipboard (AES-256 Burn After Read) | GetTools',
+      'Temporary Encrypted Clipboard (AES-256 Burn After Read) | Toolsome',
     metaDescription:
       'Share private text or small files using client-side AES-GCM 256-bit encryption and Burn After Reading. The decryption key stays in the link fragment, never on the server.',
     category: 'transfer',
@@ -1835,7 +1835,7 @@ export const USE_CASES: UseCasePage[] = [
     ],
     faqs: [
       {
-        question: 'Can GetTools read my encrypted clipboard content?',
+        question: 'Can Toolsome read my encrypted clipboard content?',
         answer:
           'No. When Encrypt (QR/Link) is enabled, your browser encrypts text and files using a randomly generated AES-GCM 256-bit key stored only in the URL #hash fragment. Browsers never send the #hash fragment to the server.'
       },

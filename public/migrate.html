@@ -1,0 +1,59 @@
+﻿<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move preferences | Toolsome</title>
+<style>
+body{font:1rem/1.6 system-ui;color:#1b212e;background:#f7f8ff;margin:10vh auto;padding:1rem;max-width:32rem}
+button{font:inherit;color:white;background:#4d61da;padding:.6rem 1rem;border:0;border-radius:.75rem;cursor:pointer}a{color:#384dbb}
+</style></head><body>
+<img src="/logo-light.svg" width="186" alt="Toolsome">
+<h1>Move your preferences</h1>
+<p id="message">Copy your bookmarks, theme, language and tool filters from GetTools to Toolsome in this browser. Your original settings stay in place. Clipboard contents and files are excluded.</p>
+<button id="move">Continue to Toolsome</button>
+<p><a href="https://toolso.me/">Go to Toolsome</a></p>
+<script>
+const move = document.querySelector('#move');
+const message = document.querySelector('#message');
+const source = 'https://gettools.tech/migrate';
+const target = 'https://toolso.me/migrate';
+const keys = ['theme','lang','selectedUserTypes','bookmarkedTools'];
+function clean(data) {
+  const result = {};
+  if(['light','dark','system'].includes(data.theme)) result.theme=data.theme;
+  if(typeof data.lang==='string' && /^[a-z]{2,3}(-[a-z]{2,4})?$/i.test(data.lang)) result.lang=data.lang;
+  const types=JSON.parse(data.selectedUserTypes||'[]');
+  if(data.selectedUserTypes && Array.isArray(types) && types.length<=2 && types.every(x=>['generalUsers','developers'].includes(x))) result.selectedUserTypes=JSON.stringify(types);
+  if(typeof data.bookmarkedTools==='string' && data.bookmarkedTools.length<=16000)
+    result.bookmarkedTools=data.bookmarkedTools.split(',').filter(x=>/^\/?[a-z0-9_-]+(\/[a-z0-9_-]+)*$/i.test(x)).join(',');
+  return result;
+}
+function fail(){message.textContent='Could not copy preferences. Check browser storage and try again.';move.hidden=true}
+if(location.origin+'/migrate'===source){
+  move.onclick=()=>{
+    try{
+      const data=clean(Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])));
+      location.replace(target+'#'+encodeURIComponent(JSON.stringify(data)));
+    }catch{fail()}
+  }
+}else if(location.origin+'/migrate'===target && location.hash){
+  const payload=location.hash.slice(1);
+  history.replaceState(null,'','/migrate');
+  try{
+    const data=clean(JSON.parse(decodeURIComponent(payload)));
+    message.textContent='Merge bookmarks and replace the selected preferences on Toolsome? Imported settings include '+(Object.keys(data).join(', ')||'nothing')+'.';
+    move.textContent='Import preferences';
+    move.onclick=()=>{
+      try{
+        if(data.bookmarkedTools) data.bookmarkedTools=[...new Set([...(localStorage.getItem('bookmarkedTools')||'').split(','),...data.bookmarkedTools.split(',')])].filter(Boolean).join(',');
+        for(const [key,value] of Object.entries(data)) localStorage.setItem(key,value);
+        location.replace('/');
+      }catch{fail()}
+    }
+  }catch{fail()}
+}else{
+  move.textContent='Start on GetTools';
+  move.onclick=()=>location.assign(source);
+}
+</script></body></html>

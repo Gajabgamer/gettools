@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE_URL = (process.env.SITE_URL || 'https://gettools.tech').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://toolso.me').replace(/\/+$/, '');
 const ROOT = process.cwd();
 const TOOLS_DIR = path.join(ROOT, 'src', 'pages', 'tools');
 const USE_CASES_FILE = path.join(ROOT, 'src', 'data', 'useCases.ts');

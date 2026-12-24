@@ -16,88 +16,88 @@ const EXTENSIONS = [
   {
     slug: 'online-clipboard',
     dir: 'online-clipboard',
-    zipFolder: 'gettools-online-clipboard',
-    zipFile: 'gettools-online-clipboard-extension.zip',
+    zipFolder: 'toolsome-online-clipboard',
+    zipFile: 'toolsome-online-clipboard-extension.zip',
     includeCrypto: true,
     includeQr: true
   },
   {
     slug: 'smart-tab',
     dir: 'smart-tab',
-    zipFolder: 'gettools-smarttab',
-    zipFile: 'gettools-smarttab-extension.zip',
+    zipFolder: 'toolsome-smarttab',
+    zipFile: 'toolsome-smarttab-extension.zip',
     includeCrypto: false,
     includeQr: true
   },
   {
     slug: 'dev-lens',
     dir: 'dev-lens',
-    zipFolder: 'gettools-devlens',
-    zipFile: 'gettools-devlens-extension.zip',
+    zipFolder: 'toolsome-devlens',
+    zipFile: 'toolsome-devlens-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'quick-resize',
     dir: 'quick-resize',
-    zipFolder: 'gettools-quickresize',
-    zipFile: 'gettools-quickresize-extension.zip',
+    zipFolder: 'toolsome-quickresize',
+    zipFile: 'toolsome-quickresize-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'plain-paste',
     dir: 'plain-paste',
-    zipFolder: 'gettools-plainpaste',
-    zipFile: 'gettools-plainpaste-extension.zip',
+    zipFolder: 'toolsome-plainpaste',
+    zipFile: 'toolsome-plainpaste-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'secret-scrub',
     dir: 'secret-scrub',
-    zipFolder: 'gettools-secretscrub',
-    zipFile: 'gettools-secretscrub-extension.zip',
+    zipFolder: 'toolsome-secretscrub',
+    zipFile: 'toolsome-secretscrub-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'quick-cite',
     dir: 'quick-cite',
-    zipFolder: 'gettools-quickcite',
-    zipFile: 'gettools-quickcite-extension.zip',
+    zipFolder: 'toolsome-quickcite',
+    zipFile: 'toolsome-quickcite-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'clean-read',
     dir: 'clean-read',
-    zipFolder: 'gettools-cleanread',
-    zipFile: 'gettools-cleanread-extension.zip',
+    zipFolder: 'toolsome-cleanread',
+    zipFile: 'toolsome-cleanread-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'quick-snap',
     dir: 'quick-snap',
-    zipFolder: 'gettools-quicksnap',
-    zipFile: 'gettools-quicksnap-extension.zip',
+    zipFolder: 'toolsome-quicksnap',
+    zipFile: 'toolsome-quicksnap-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'page-lens',
     dir: 'page-lens',
-    zipFolder: 'gettools-pagelens',
-    zipFile: 'gettools-pagelens-extension.zip',
+    zipFolder: 'toolsome-pagelens',
+    zipFile: 'toolsome-pagelens-extension.zip',
     includeCrypto: false,
     includeQr: false
   },
   {
     slug: 'mock-gen',
     dir: 'mock-gen',
-    zipFolder: 'gettools-mockgen',
-    zipFile: 'gettools-mockgen-extension.zip',
+    zipFolder: 'toolsome-mockgen',
+    zipFile: 'toolsome-mockgen-extension.zip',
     includeCrypto: false,
     includeQr: false
   }

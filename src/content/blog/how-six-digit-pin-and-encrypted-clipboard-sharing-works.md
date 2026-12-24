@@ -3,7 +3,7 @@ title: "How Six Digit PIN and Encrypted Clipboard Sharing Works Under the Hood"
 slug: "how-six-digit-pin-and-encrypted-clipboard-sharing-works"
 date: "2026-12-24"
 updated: "2026-12-24"
-description: "Inside the design of GetTools Online Clipboard: temporary Cloudflare Durable Objects storage, short expiration timers, burn after reading, and optional AES GCM encryption."
+description: "Inside the design of Toolsome Online Clipboard: temporary Cloudflare Durable Objects storage, short expiration timers, burn after reading, and optional AES GCM encryption."
 category: "Engineering"
 status: "published"
 readMinutes: 6
@@ -11,9 +11,9 @@ relatedTools: ["/online-clipboard", "/string/password-generator", "/image-generi
 sourceUrl: ""
 ---
 
-Moving a quick link, code snippet, or screenshot from your phone to a lab PC, virtual machine, or client laptop should not require signing into email, opening a personal chat account, or pairing Bluetooth. That everyday annoyance is why we built the [GetTools Online Clipboard](/online-clipboard).
+Moving a quick link, code snippet, or screenshot from your phone to a lab PC, virtual machine, or client laptop should not require signing into email, opening a personal chat account, or pairing Bluetooth. That everyday annoyance is why we built the [Toolsome Online Clipboard](/online-clipboard).
 
-While every other tool on GetTools runs 100 percent locally in your browser with zero server contact, cross device sharing physically needs a brief meeting point between two separate machines. Designing that temporary relay carefully meant prioritizing small lifetimes, minimal metadata, and optional client side encryption.
+While every other tool on Toolsome runs 100 percent locally in your browser with zero server contact, cross device sharing physically needs a brief meeting point between two separate machines. Designing that temporary relay carefully meant prioritizing small lifetimes, minimal metadata, and optional client side encryption.
 
 ## Why a Six Digit PIN Works Better Than Long URLs
 

@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "GetTools SmartTab",
+  "name": "Toolsome SmartTab",
   "version": "1.1.0",
   "description": "Strip tracking parameters from URLs, generate offline QR codes, save/share open tabs as a 6-digit PIN bookmark pack (TabShelf), and export/reopen tab lists.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "tabs", "clipboardWrite", "storage"],
-  "host_permissions": ["https://gettools.tech/*"],
+  "host_permissions": ["https://toolso.me/*"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools SmartTab",
+    "default_title": "Toolsome SmartTab",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

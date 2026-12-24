@@ -10,7 +10,7 @@ function NotFound() {
   return (
     <Box component="section" sx={{ py: 6, textAlign: 'center' }}>
       <Helmet>
-        <title>Page not found | GetTools</title>
+        <title>Page not found | Toolsome</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Typography variant="h4" component="h1" gutterBottom>

@@ -53,4 +53,4 @@ Scanned signatures fail validation for two common reasons: gray shadows from poo
 
 ## Keeping Documents Off Third Party Servers
 
-Passport scans, national ID cards, and personal signatures are sensitive files. Running resizing and compression directly inside your browser with GetTools keeps every pixel inside local device memory from start to finish. If you want an even faster shortcut directly in your browser toolbar, you can also check out QuickResize inside our [Browser Extensions](/extensions) hub.
+Passport scans, national ID cards, and personal signatures are sensitive files. Running resizing and compression directly inside your browser with Toolsome keeps every pixel inside local device memory from start to finish. If you want an even faster shortcut directly in your browser toolbar, you can also check out QuickResize inside our [Browser Extensions](/extensions) hub.

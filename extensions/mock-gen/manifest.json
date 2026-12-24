@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools MockGen",
+  "name": "Toolsome MockGen",
   "version": "1.0.0",
   "description": "Zero-network generator for UUIDv4, strong passwords, memorable passphrases, dummy JSON/CSV test users, and Lorem Ipsum.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools MockGen",
+    "default_title": "Toolsome MockGen",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

@@ -83,7 +83,7 @@ export default function Home() {
     >
       <Helmet>
         <title>
-          GetTools | Free Online Tools for Images, PDF, Audio and More
+          Toolsome | Free Online Tools for Images, PDF, Audio and More
         </title>
         <meta
           name="description"
@@ -91,7 +91,7 @@ export default function Home() {
         />
         <meta
           property="og:title"
-          content="GetTools | Free Online Tools for Images, PDF, Audio and More"
+          content="Toolsome | Free Online Tools for Images, PDF, Audio and More"
         />
         <meta
           property="og:description"

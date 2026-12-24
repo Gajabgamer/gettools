@@ -38,7 +38,7 @@ export default function ToolCodeResult({
   };
 
   const handleDownload = () => {
-    const filename = `output-gettools.${extension}`;
+    const filename = `output-toolsome.${extension}`;
 
     const mimeType = mime.getType(extension) || 'text/plain';
 

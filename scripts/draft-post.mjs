@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Local "AI Draft + Human Edit" generator for GetTools Blog + X posts.
+ * Local "AI Draft + Human Edit" generator for Toolsome Blog + X posts.
  * Keeps GEMINI_API_KEY strictly local (never exposed in the Vite bundle).
  *
  * Usage:
@@ -41,7 +41,7 @@ function loadEnvLocal() {
 
 loadEnvLocal();
 
-const SITE_URL = (process.env.SITE_URL || 'https://gettools.tech').replace(
+const SITE_URL = (process.env.SITE_URL || 'https://toolso.me').replace(
   /\/+$/,
   ''
 );
@@ -161,7 +161,7 @@ async function fetchSourceContext(url) {
     const timer = setTimeout(() => controller.abort(), 10000);
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'GetToolsDraftHelper/1.0' }
+      headers: { 'User-Agent': 'ToolsomeDraftHelper/1.0' }
     });
     clearTimeout(timer);
     if (!res.ok) return `[Could not fetch source URL: HTTP ${res.status}]`;
@@ -243,7 +243,7 @@ function buildPrompt({
     '- Open immediately with a vivid scene, surprising tension, concrete moment, or curious hook.',
     '- Vary sentence length and keep paragraphs crisp and easy to skim.',
     '- Include a code snippet or terminal command ONLY when it genuinely adds to the story (do not force code into industry/culture stories).',
-    '- Only link to a GetTools tool if it naturally fits the story (never force a plug).',
+    '- Only link to a Toolsome tool if it naturally fits the story (never force a plug).',
     '- BANNED AI CLICHES: "In today\'s fast-paced world", "Let\'s dive in", "Game-changer", "Unlock", "Seamlessly", "Delve", "Tapestry", "Revolutionize", "In conclusion".',
     '- Never use em-dashes. Use commas, colons, parentheses, or short sentences instead.',
     '- Mark any specific version number, release date, benchmark, or statistic not explicitly present in the provided source text with [VERIFY: ...].',
@@ -256,10 +256,10 @@ function buildPrompt({
     notes ? `Author notes:\n${notes}` : '',
     sourceText ? `Fetched source excerpt (ground facts in this):\n${sourceText}` : '',
     '',
-    'Optional GetTools routes (ONLY use if naturally relevant; leave relatedTools empty for pure tech stories):',
+    'Optional Toolsome routes (ONLY use if naturally relevant; leave relatedTools empty for pure tech stories):',
     toolLines,
     '',
-    'Existing GetTools blog posts (link naturally if relevant):',
+    'Existing Toolsome blog posts (link naturally if relevant):',
     postLines,
     '',
     'Return ONLY valid JSON matching this schema:',

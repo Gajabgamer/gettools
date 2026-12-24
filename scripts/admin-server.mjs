@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 
 /**
- * Local-only GetTools Content Admin Studio server.
+ * Local-only Toolsome Content Admin Studio server.
  * Runs strictly on http://127.0.0.1:4177 — NEVER bundled into dist/ or deployed publicly.
  * Keys live in gitignored .env.local on your PC.
  *
@@ -149,7 +149,7 @@ function unquote(val) {
   return t;
 }
 
-// --- Load real GetTools catalog ---
+// --- Load real Toolsome catalog ---
 function loadLocales() {
   const locales = {};
   if (!fs.existsSync(LOCALES_DIR)) return locales;
@@ -284,7 +284,7 @@ function listAllPosts() {
 
 function serializeMarkdown(post) {
   const today = new Date().toISOString().slice(0, 10);
-  const siteUrl = getEnvVal('SITE_URL', 'https://gettools.tech').replace(/\/+$/, '');
+  const siteUrl = getEnvVal('SITE_URL', 'https://toolso.me').replace(/\/+$/, '');
   const tools = Array.isArray(post.relatedTools) ? post.relatedTools : [];
   const fm = [
     '---',
@@ -396,7 +396,7 @@ async function fetchSourceExcerpt(url) {
     const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'GetToolsAdminStudio/1.0' }
+      headers: { 'User-Agent': 'ToolsomeAdminStudio/1.0' }
     });
     clearTimeout(timer);
     if (!res.ok) return '';
@@ -416,7 +416,7 @@ async function fetchSourceExcerpt(url) {
 async function generateWithGemini({ topic, url, angle, notes, toolRoute, type, force }) {
   const apiKey = getEnvVal('GEMINI_API_KEY');
   const model = getEnvVal('GEMINI_MODEL', 'gemini-2.5-flash');
-  const siteUrl = getEnvVal('SITE_URL', 'https://gettools.tech').replace(/\/+$/, '');
+  const siteUrl = getEnvVal('SITE_URL', 'https://toolso.me').replace(/\/+$/, '');
   if (!apiKey) {
     throw new Error('Add your GEMINI_API_KEY in Settings first.');
   }
@@ -471,7 +471,7 @@ async function generateWithGemini({ topic, url, angle, notes, toolRoute, type, f
     '- Open immediately with a vivid moment, surprising tension, concrete problem, or counter-intuitive hook. Never start with "TL;DR" boilerplate unless it truly fits.',
     '- Vary sentence length. Mix short punchy lines with clear, flowing paragraphs that build curiosity from section to section.',
     '- Focus on the human story: what happened, why it surprised people, what broke behind the scenes, and what readers actually take away.',
-    '- Do NOT force a code snippet or a GetTools tool mention if the story is about industry news, culture, hardware, or product shifts. Include code or commands ONLY when it genuinely elevates the story.',
+    '- Do NOT force a code snippet or a Toolsome tool mention if the story is about industry news, culture, hardware, or product shifts. Include code or commands ONLY when it genuinely elevates the story.',
     '- BANNED AI CLICHES: "In today\'s fast-paced world", "Let\'s dive in", "Game-changer", "Unlock", "Seamlessly", "Delve", "Tapestry", "Revolutionize", "At the end of the day", "Here\'s the kicker", "In conclusion".',
     '- Never use em-dashes. Use commas, colons, parentheses, or short sentences instead.',
     '- Mark any specific version, date, dollar figure, benchmark, or quote not explicitly present in the provided source excerpt with [VERIFY: ...].',
@@ -736,7 +736,7 @@ const server = http.createServer(async (req, res) => {
         configured,
         defaults: {
           GEMINI_MODEL: 'gemini-2.5-flash',
-          SITE_URL: 'https://gettools.tech'
+          SITE_URL: 'https://toolso.me'
         },
         envPath: '.env.local'
       });
@@ -919,7 +919,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log('');
-  console.log(`  GetTools Private Admin Studio running at http://${HOST}:${PORT}`);
+  console.log(`  Toolsome Private Admin Studio running at http://${HOST}:${PORT}`);
   console.log('  Local-only (never deployed to Cloudflare or included in dist/).');
   console.log('  API keys stay strictly in your gitignored .env.local file.');
   console.log('');

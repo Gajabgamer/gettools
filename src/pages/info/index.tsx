@@ -192,7 +192,7 @@ export default function InfoPage({ page }: InfoPageProps) {
                 size="small"
                 component="a"
                 href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-                  'GetTools Feedback'
+                  'Toolsome Feedback'
                 )}`}
                 startIcon={<Icon icon="lucide:send" fontSize={15} />}
                 sx={{

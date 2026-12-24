@@ -1,4 +1,4 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_RECENT = 5;
 
@@ -6,22 +6,22 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'gt-send-selection',
-      title: 'Send selection to GetTools Clipboard',
+      title: 'Send selection to Toolsome Clipboard',
       contexts: ['selection']
     });
     chrome.contextMenus.create({
       id: 'gt-send-link',
-      title: 'Send link to GetTools Clipboard',
+      title: 'Send link to Toolsome Clipboard',
       contexts: ['link']
     });
     chrome.contextMenus.create({
       id: 'gt-send-image',
-      title: 'Send image to GetTools Clipboard',
+      title: 'Send image to Toolsome Clipboard',
       contexts: ['image']
     });
     chrome.contextMenus.create({
       id: 'gt-send-page',
-      title: 'Send current page URL to GetTools Clipboard',
+      title: 'Send current page URL to Toolsome Clipboard',
       contexts: ['page']
     });
   });

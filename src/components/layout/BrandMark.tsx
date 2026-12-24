@@ -77,7 +77,7 @@ export function BrandWordmark({
               whiteSpace: 'nowrap'
             }}
           >
-            Get
+            toolso
           </Typography>
           <Typography
             component="span"
@@ -90,7 +90,7 @@ export function BrandWordmark({
               whiteSpace: 'nowrap'
             }}
           >
-            Tools
+            .me
           </Typography>
         </Box>
       )}

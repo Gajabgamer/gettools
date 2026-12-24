@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GetTools Admin Studio (Local Only)</title>
+  <title>Toolsome Admin Studio (Local Only)</title>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -134,7 +134,7 @@
   <header>
     <div class="brand">
       <div class="brand-mark">G</div>
-      <span>GetTools Admin Studio</span>
+      <span>Toolsome Admin Studio</span>
       <span class="badge">Local Only · 127.0.0.1</span>
     </div>
     <nav class="tabs">
@@ -189,7 +189,7 @@
               </select>
             </div>
             <div>
-              <label for="genTool">Optional GetTools Tie-In</label>
+              <label for="genTool">Optional Toolsome Tie-In</label>
               <select id="genTool"><option value="">None — pure tech story (recommended)</option></select>
             </div>
           </div>
@@ -234,7 +234,7 @@
           </div>
 
           <div class="url-bar">
-            <span id="edUrlPreview">https://gettools.tech/blog/your-slug</span>
+            <span id="edUrlPreview">https://toolso.me/blog/your-slug</span>
             <button class="btn" id="copyBlogUrlBtn" style="margin-left:auto; padding:4px 9px; font-size:0.76rem;">Copy URL</button>
           </div>
 
@@ -304,7 +304,7 @@
         <textarea id="xMain" placeholder="Opening hook or sharp story takeaway..."></textarea>
 
         <label for="xReply">Reply 1 (auto-threaded under Main Post) <span id="xReplyCount" class="char-count">0/280</span></label>
-        <textarea id="xReply" style="min-height:80px;" placeholder="Full story here: https://gettools.tech/blog/..."></textarea>
+        <textarea id="xReply" style="min-height:80px;" placeholder="Full story here: https://toolso.me/blog/..."></textarea>
 
         <div class="actions" style="margin-top: 16px;">
           <button class="btn primary" id="postXApiBtn">Post Directly to X (Auto-Reply)</button>
@@ -333,7 +333,7 @@
           </div>
           <div>
             <label for="setSiteUrl">Site URL</label>
-            <input id="setSiteUrl" placeholder="https://gettools.tech" />
+            <input id="setSiteUrl" placeholder="https://toolso.me" />
           </div>
         </div>
 
@@ -368,7 +368,7 @@
 
   <script>
     const state = {
-      siteUrl: 'https://gettools.tech',
+      siteUrl: 'https://toolso.me',
       posts: [],
       usedSources: {},
       catalog: [],

@@ -1,4 +1,4 @@
-# GetTools robots.txt
+# Toolsome robots.txt
 User-agent: *
 Allow: /
 Disallow: /api/
@@ -20,4 +20,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://gettools.tech/sitemap.xml
+Sitemap: https://toolso.me/sitemap.xml

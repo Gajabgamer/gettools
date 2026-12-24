@@ -1,11 +1,11 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const el = (id) => document.getElementById(id);
 
 let loadedImg = null;
 let loadedName = 'image';
 let origBytes = 0;
 let resultBlob = null;
-let resultName = 'gettools-compressed.jpg';
+let resultName = 'toolsome-compressed.jpg';
 
 function showError(msg) {
   const box = el('error-box');

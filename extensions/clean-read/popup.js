@@ -1,4 +1,4 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const el = (id) => document.getElementById(id);
 
 let extracted = null;

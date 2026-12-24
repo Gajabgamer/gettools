@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools QuickCite",
+  "name": "Toolsome QuickCite",
   "version": "1.0.0",
   "description": "One-click webpage citations in APA 7, MLA 9, IEEE, Chicago, and BibTeX formats. Auto-reads title, author, site, and date locally.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools QuickCite",
+    "default_title": "Toolsome QuickCite",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools SecretScrub",
+  "name": "Toolsome SecretScrub",
   "version": "1.0.0",
   "description": "Zero-network secret & PII redactor: mask API keys, JWTs, .env values, emails, IPs, and phone numbers before pasting into AI chats or logs.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools SecretScrub",
+    "default_title": "Toolsome SecretScrub",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

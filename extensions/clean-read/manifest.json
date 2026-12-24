@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "GetTools CleanRead",
+  "name": "Toolsome CleanRead",
   "version": "1.0.0",
   "description": "Strip ads and clutter into a calm reading view with font/theme controls, Copy/Download Markdown, Print-clean PDF, and Send to Phone.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
-  "host_permissions": ["https://gettools.tech/*"],
+  "host_permissions": ["https://toolso.me/*"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools CleanRead",
+    "default_title": "Toolsome CleanRead",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

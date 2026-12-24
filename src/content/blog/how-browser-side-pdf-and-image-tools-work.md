@@ -17,7 +17,7 @@ Modern web browsers no longer need that detour. Today, almost every common file 
 
 ## The Four Building Blocks Behind Local Tools
 
-When you drop a file into a browser utility on GetTools, JavaScript reads a local reference to that file straight from your device storage. From there, four web technologies do the real work.
+When you drop a file into a browser utility on Toolsome, JavaScript reads a local reference to that file straight from your device storage. From there, four web technologies do the real work.
 
 ### 1. HTML5 Canvas for Fast Image Editing
 
@@ -29,7 +29,7 @@ Because no network upload takes place, resizing a resume photo or creating a QR 
 
 Some formats require heavier libraries that were originally written in C, C++, or Rust. WebAssembly allows those libraries to compile into compact binary modules that run at near native speed inside a browser sandbox.
 
-On GetTools, WebAssembly powers advanced tasks such as:
+On Toolsome, WebAssembly powers advanced tasks such as:
 
 - **PDF manipulation and compression** using PDFium and Ghostscript workers inside [Compress PDF](/pdf/compress-pdf) and [PDF Editor](/pdf/editor).
 - **Audio and video processing** through WebAssembly builds of FFmpeg powering [Trim Video](/video/trim) and [Extract Audio](/audio/extract-audio).
