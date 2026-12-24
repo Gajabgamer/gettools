@@ -34,24 +34,24 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/about',
     navLabel: 'About',
     schemaType: 'AboutPage',
-    metaTitle: 'About Toolsome | Free Privacy-First Browser Utilities',
+    metaTitle: 'About Toolso.me | Free Privacy-First Browser Utilities',
     metaDescription:
-      'Learn how Toolsome runs 134 free image, PDF, video, audio, text, and developer utilities directly inside your browser without uploading files to a server.',
-    title: 'About Toolsome',
+      'Learn how Toolso.me runs 134 free image, PDF, video, audio, text, and developer utilities directly inside your browser without uploading files to a server.',
+    title: 'About Toolso.me',
     subtitle:
       'A fast, clutter-free collection of everyday browser utilities designed to keep your files on your own device.',
     sections: [
       {
         heading: 'What We Build',
         paragraphs: [
-          'Toolsome brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 11 lightweight browser extensions, and original technical articles.',
+          'Toolso.me brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 11 lightweight browser extensions, and original technical articles.',
           'Every utility is free to use without creating an account, installing desktop software, or waiting in a server upload queue.'
         ]
       },
       {
         heading: 'How Local Processing Works',
         paragraphs: [
-          'Unlike traditional web converters that upload your documents and photos to a remote server, Toolsome runs processing directly inside your browser using modern web standards and WebAssembly libraries. Once a tool loads, your files are read, transformed, and exported from your device memory.',
+          'Unlike traditional web converters that upload your documents and photos to a remote server, Toolso.me runs processing directly inside your browser using modern web standards and WebAssembly libraries. Once a tool loads, your files are read, transformed, and exported from your device memory.',
           'Because file contents never leave your computer or phone during processing, you can work more comfortably with resumes, receipts, screenshots, contracts, and private photos.'
         ],
         bullets: [
@@ -69,15 +69,15 @@ export const INFO_PAGES: InfoPageData[] = [
         ]
       },
       {
-        heading: 'Why Toolsome Is Free',
+        heading: 'Why Toolso.me Is Free',
         paragraphs: [
-          'Toolsome is kept free and accessible by maintaining a lightweight static architecture and, where enabled, displaying non-intrusive advertising. We aim to keep ads separated from tool inputs, settings, and download buttons so they never interrupt your work or mimic site controls.'
+          'Toolso.me is kept free and accessible by maintaining a lightweight static architecture and, where enabled, displaying non-intrusive advertising. We aim to keep ads separated from tool inputs, settings, and download buttons so they never interrupt your work or mimic site controls.'
         ]
       },
       {
         heading: 'Open-Source Roots',
         paragraphs: [
-          'Toolsome builds upon the MIT-licensed open-source OmniTools project. We maintain a focused, English-only interface with streamlined navigation, keyboard search, accessible light and dark themes, and task-specific guides built around real workflows.'
+          'Toolso.me builds upon the MIT-licensed open-source OmniTools project. We maintain a focused, English-only interface with streamlined navigation, keyboard search, accessible light and dark themes, and task-specific guides built around real workflows.'
         ],
         links: [
           {
@@ -100,7 +100,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'If you spot a bug, want to suggest a new browser utility, or have a question about how a tool handles a file format, reach out through our Contact page.'
         ],
-        links: [{ label: 'Contact Toolsome', href: '/contact' }]
+        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
       }
     ]
   },
@@ -109,24 +109,24 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/privacy',
     navLabel: 'Privacy Policy',
     schemaType: 'WebPage',
-    metaTitle: 'Privacy Policy | Toolsome',
+    metaTitle: 'Privacy Policy | Toolso.me',
     metaDescription:
-      'Read how Toolsome handles files locally in your browser, uses local storage for preferences, and discloses cookies and third-party advertising such as Google AdSense.',
+      'Read how Toolso.me handles files locally in your browser, uses local storage for preferences, and discloses cookies and third-party advertising such as Google AdSense.',
     title: 'Privacy Policy',
     subtitle:
-      'How Toolsome protects your files through client-side processing and how cookies, storage, and third-party advertising are handled.',
+      'How Toolso.me protects your files through client-side processing and how cookies, storage, and third-party advertising are handled.',
     lastUpdated: INFO_LAST_UPDATED,
     sections: [
       {
         heading: 'Summary',
         paragraphs: [
-          'Toolsome is designed so that the files, images, PDFs, audio, video, and text you process stay on your device. We do not require accounts, we do not operate a file-upload database, and we do not sell your personal information.'
+          'Toolso.me is designed so that the files, images, PDFs, audio, video, and text you process stay on your device. We do not require accounts, we do not operate a file-upload database, and we do not sell your personal information.'
         ]
       },
       {
         heading: '1. Local File Processing',
         paragraphs: [
-          'All standard conversion, editing, compression, formatting, and analysis tools on Toolsome execute locally inside your web browser. Files you select or drag into those tools are processed in your browser memory and downloaded directly back to your device. We do not upload, store, inspect, or back up those file contents on our servers.'
+          'All standard conversion, editing, compression, formatting, and analysis tools on Toolso.me execute locally inside your web browser. Files you select or drag into those tools are processed in your browser memory and downloaded directly back to your device. We do not upload, store, inspect, or back up those file contents on our servers.'
         ]
       },
       {
@@ -139,7 +139,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '2. Browser Storage (localStorage)',
         paragraphs: [
-          'Toolsome uses your browser localStorage strictly to remember non-personal preferences so the site feels consistent when you return:'
+          'Toolso.me uses your browser localStorage strictly to remember non-personal preferences so the site feels consistent when you return:'
         ],
         bullets: [
           'Theme preference (light, dark, or system mode).',
@@ -149,8 +149,8 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '3. Cookies and Third-Party Advertising',
         paragraphs: [
-          'To keep Toolsome free to use, we may display advertisements served by third-party advertising partners, including Google AdSense, when advertising is enabled on the site.',
-          'Third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet. Google’s use of advertising cookies enables it and its partners to serve ads to visitors based on their visit to Toolsome and/or other sites on the internet.',
+          'To keep Toolso.me free to use, we may display advertisements served by third-party advertising partners, including Google AdSense, when advertising is enabled on the site.',
+          'Third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet. Google’s use of advertising cookies enables it and its partners to serve ads to visitors based on their visit to Toolso.me and/or other sites on the internet.',
           'You may opt out of personalized advertising by visiting Google Ads Settings. Alternatively, you can opt out of a third-party vendor’s use of cookies for personalized advertising by visiting aboutads.info or adjusting cookie controls in your browser settings.'
         ],
         links: [
@@ -182,13 +182,13 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: '5. Consent for Visitors in the EEA, UK, and California',
         paragraphs: [
           'Where required by law (such as the GDPR in the European Economic Area and UK, or CPRA/CCPA in California), visitors will be presented with appropriate consent choices before non-essential advertising cookies are used for personalized ads. You can also manage or delete cookies directly in your browser at any time.',
-          'Because Toolsome does not collect user accounts or store uploaded files, we generally hold no personal data about your tool usage.'
+          'Because Toolso.me does not collect user accounts or store uploaded files, we generally hold no personal data about your tool usage.'
         ]
       },
       {
         heading: '6. Children’s Privacy',
         paragraphs: [
-          'Toolsome is a general-audience utility platform and is not directed to children under the age of 13. We do not knowingly collect personal information from children.'
+          'Toolso.me is a general-audience utility platform and is not directed to children under the age of 13. We do not knowingly collect personal information from children.'
         ]
       },
       {
@@ -208,7 +208,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'If you have questions about this Privacy Policy or wish to exercise any applicable privacy rights, please email us via our Contact page.'
         ],
-        links: [{ label: 'Contact Toolsome', href: '/contact' }]
+        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
       }
     ]
   },
@@ -217,47 +217,47 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/terms',
     navLabel: 'Terms of Service',
     schemaType: 'WebPage',
-    metaTitle: 'Terms of Service | Toolsome',
+    metaTitle: 'Terms of Service | Toolso.me',
     metaDescription:
-      'Review the terms for using Toolsome browser utilities, including acceptable use, local file responsibility, warranties, liability limits, and open-source licensing.',
+      'Review the terms for using Toolso.me browser utilities, including acceptable use, local file responsibility, warranties, liability limits, and open-source licensing.',
     title: 'Terms of Service',
     subtitle:
-      'The straightforward rules and disclaimers that apply when you use Toolsome and its browser-based utilities.',
+      'The straightforward rules and disclaimers that apply when you use Toolso.me and its browser-based utilities.',
     lastUpdated: INFO_LAST_UPDATED,
     sections: [
       {
         heading: '1. Acceptance of Terms',
         paragraphs: [
-          'By accessing or using Toolsome, you agree to these Terms of Service and our Privacy Policy. If you do not agree with any part of these terms, please do not use the website.'
+          'By accessing or using Toolso.me, you agree to these Terms of Service and our Privacy Policy. If you do not agree with any part of these terms, please do not use the website.'
         ]
       },
       {
         heading: '2. Permitted Use',
         paragraphs: [
-          'You may use the utilities and guides on Toolsome free of charge for lawful personal, educational, and commercial tasks. No account registration is required.'
+          'You may use the utilities and guides on Toolso.me free of charge for lawful personal, educational, and commercial tasks. No account registration is required.'
         ]
       },
       {
         heading: '3. Your Files and Backups',
         paragraphs: [
-          'Toolsome processes files locally inside your browser. You remain solely responsible for the files you choose to edit or convert, including verifying that you hold the rights to use them.',
+          'Toolso.me processes files locally inside your browser. You remain solely responsible for the files you choose to edit or convert, including verifying that you hold the rights to use them.',
           'Always keep backups of original documents, photos, media, or data files before modifying them, and review exported outputs before submitting them to official portals (such as passport applications, government forms, legal filings, or production code).'
         ]
       },
       {
         heading: '4. Acceptable Use',
-        paragraphs: ['When using Toolsome, you agree not to:'],
+        paragraphs: ['When using Toolso.me, you agree not to:'],
         bullets: [
           'Use the site to violate any applicable law or third-party intellectual property right.',
           'Attempt to disrupt, overload, probe, or bypass security controls on the site or its hosting infrastructure.',
           'Run automated bulk scraping that degrades availability for other users.',
-          'Misrepresent output from Toolsome as certified, official, or professionally audited advice.'
+          'Misrepresent output from Toolso.me as certified, official, or professionally audited advice.'
         ]
       },
       {
         heading: '5. Advertising and Third-Party Services',
         paragraphs: [
-          'Toolsome may display third-party advertisements (including Google AdSense) and link to third-party resources. Interactions with advertisers or external websites are strictly between you and those third parties, and we are not responsible for their products, claims, or policies.'
+          'Toolso.me may display third-party advertisements (including Google AdSense) and link to third-party resources. Interactions with advertisers or external websites are strictly between you and those third parties, and we are not responsible for their products, claims, or policies.'
         ]
       },
       {
@@ -276,19 +276,19 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '7. Disclaimer of Warranties',
         paragraphs: [
-          'Toolsome is provided on an "as is" and "as available" basis without warranties of any kind, whether express or implied, including merchantability, fitness for a particular purpose, accuracy, or uninterrupted availability. Browser compatibility and device memory limits may affect performance on large files.'
+          'Toolso.me is provided on an "as is" and "as available" basis without warranties of any kind, whether express or implied, including merchantability, fitness for a particular purpose, accuracy, or uninterrupted availability. Browser compatibility and device memory limits may affect performance on large files.'
         ]
       },
       {
         heading: '8. Limitation of Liability',
         paragraphs: [
-          'To the maximum extent permitted by applicable law, Toolsome and its operators will not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of data, revenue, or profits resulting from your use of, or inability to use, the site or its tools.'
+          'To the maximum extent permitted by applicable law, Toolso.me and its operators will not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of data, revenue, or profits resulting from your use of, or inability to use, the site or its tools.'
         ]
       },
       {
         heading: '9. Changes to These Terms',
         paragraphs: [
-          'We may update these Terms of Service from time to time. Continued use of Toolsome after updated terms are posted constitutes acceptance of the revised terms.'
+          'We may update these Terms of Service from time to time. Continued use of Toolso.me after updated terms are posted constitutes acceptance of the revised terms.'
         ]
       },
       {
@@ -296,7 +296,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'Questions about these Terms of Service can be sent through our Contact page.'
         ],
-        links: [{ label: 'Contact Toolsome', href: '/contact' }]
+        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
       }
     ]
   },
@@ -305,10 +305,10 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/contact',
     navLabel: 'Contact',
     schemaType: 'ContactPage',
-    metaTitle: 'Contact Toolsome | Support, Bugs & Feedback',
+    metaTitle: 'Contact Toolso.me | Support, Bugs & Feedback',
     metaDescription:
-      'Contact the Toolsome team to report a bug, suggest a new browser tool, ask a privacy question, or discuss partnerships.',
-    title: 'Contact Toolsome',
+      'Contact the Toolso.me team to report a bug, suggest a new browser tool, ask a privacy question, or discuss partnerships.',
+    title: 'Contact Toolso.me',
     subtitle:
       'Questions, bug reports, new tool suggestions, or privacy inquiries are always welcome.',
     sections: [
@@ -316,7 +316,7 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: 'How We Can Help',
         bullets: [
           'Bug reports: Tell us the tool URL, your browser and operating system, and what happened.',
-          'Tool requests: Share the format or workflow you want added to Toolsome.',
+          'Tool requests: Share the format or workflow you want added to Toolso.me.',
           'Guide corrections: Let us know if a reference spec or step can be clearer.',
           'Privacy or legal inquiries: Questions about our Privacy Policy, Terms of Service, or advertising disclosures.',
           'Partnerships and advertising: Business inquiries related to sponsorships or collaborations.'
@@ -331,7 +331,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'Helpful Links',
         links: [
-          { label: 'About Toolsome', href: '/about' },
+          { label: 'About Toolso.me', href: '/about' },
           { label: 'Privacy Policy', href: '/privacy' },
           { label: 'Terms of Service', href: '/terms' },
           { label: 'Browse All Guides', href: '/guides' }

@@ -28,13 +28,40 @@ import {
   LIVE_EXTENSIONS
 } from '../../data/extensions';
 import { getCategoryAccent } from 'config/uiConfig';
-import { buildCanonicalUrl, CONTACT_EMAIL, SITE_URL } from 'config/siteConfig';
+import {
+  buildCanonicalUrl,
+  CONTACT_EMAIL,
+  SITE_NAME,
+  SITE_URL
+} from 'config/siteConfig';
+
+function productName(name: string) {
+  return name.startsWith(SITE_NAME + ' ')
+    ? name.slice(SITE_NAME.length + 1)
+    : name;
+}
+
+function Publisher() {
+  return (
+    <Typography
+      component="span"
+      sx={{
+        display: 'block',
+        color: 'text.secondary',
+        fontSize: '0.75rem',
+        lineHeight: 1.4
+      }}
+    >
+      By {SITE_NAME}
+    </Typography>
+  );
+}
 
 type DownloadCounts = Record<string, number>;
 
 const EXT_FAQS = [
   {
-    q: 'Are Toolsome extensions safe to install manually?',
+    q: 'Are Toolso.me extensions safe to install manually?',
     a: 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'
   },
   {
@@ -131,20 +158,23 @@ function ExtensionStoreCard({
           loading="lazy"
           style={{ borderRadius: 6, flexShrink: 0, display: 'block' }}
         />
-        <Typography
-          component="h3"
-          sx={{
-            fontSize: '0.96rem',
-            fontWeight: 700,
-            color: 'text.primary',
-            lineHeight: 1.25,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis'
-          }}
-        >
-          {ext.name.replace(/^Toolsome\s+/, '')}
-        </Typography>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            component="h3"
+            sx={{
+              fontSize: '0.96rem',
+              fontWeight: 700,
+              color: 'text.primary',
+              lineHeight: 1.25,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {productName(ext.name)}
+          </Typography>
+          <Publisher />
+        </Box>
       </Stack>
 
       {/* Compact meta line (honest metadata — no fake star ratings) */}
@@ -282,14 +312,14 @@ export default function ExtensionsPage() {
     '@graph': [
       {
         '@type': 'CollectionPage',
-        name: 'Toolsome Browser Extensions',
+        name: 'Toolso.me Browser Extensions',
         url: canonicalUrl,
         description:
           'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab, QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.'
       },
       {
         '@type': 'ItemList',
-        name: 'Toolsome Manifest V3 Browser Extensions',
+        name: 'Toolso.me Manifest V3 Browser Extensions',
         numberOfItems: LIVE_EXTENSIONS.length,
         itemListElement: LIVE_EXTENSIONS.map((ext, idx) => ({
           '@type': 'ListItem',
@@ -346,14 +376,14 @@ export default function ExtensionsPage() {
       }}
     >
       <Helmet>
-        <title>11 Free Browser Extensions (Manifest V3 ZIPs) | Toolsome</title>
+        <title>11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me</title>
         <meta
           name="description"
           content="Download 11 lightweight, fast-execution Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc. No ads, no tracking, free during beta."
         />
         <meta
           property="og:title"
-          content="11 Free Browser Extensions (Manifest V3 ZIPs) | Toolsome"
+          content="11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me"
         />
         <meta
           property="og:description"
@@ -498,7 +528,7 @@ export default function ExtensionsPage() {
             <Button
               component="a"
               href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-                'Toolsome Extension Idea'
+                'Toolso.me Extension Idea'
               )}`}
               variant="outlined"
               size="medium"
@@ -515,9 +545,9 @@ export default function ExtensionsPage() {
             </Button>
             <ShareButton
               path="/extensions"
-              title="Toolsome Extensions"
+              title="Toolso.me Extensions"
               size="medium"
-              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on toolso.me"
+              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on Toolso.me"
               label="Share hub"
             />
           </Box>
@@ -711,7 +741,7 @@ export default function ExtensionsPage() {
             {
               step: 'STEP 1',
               title: 'Extract the ZIP',
-              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/Toolsome).'
+              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/Toolso.me).'
             },
             {
               step: 'STEP 2',
@@ -881,12 +911,15 @@ export default function ExtensionsPage() {
                     alignItems="flex-start"
                     spacing={1}
                   >
-                    <Typography
-                      variant="h2"
-                      sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
-                    >
-                      {selected.name}
-                    </Typography>
+                    <Box>
+                      <Typography
+                        variant="h2"
+                        sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
+                      >
+                        {productName(selected.name)}
+                      </Typography>
+                      <Publisher />
+                    </Box>
                     <ShareButton
                       path={`/extensions?ext=${selected.slug}`}
                       title={selected.name}

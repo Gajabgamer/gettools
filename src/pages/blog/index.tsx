@@ -53,7 +53,7 @@ export default function BlogIndexPage() {
         name: `${SITE_NAME} Blog`,
         url: canonicalUrl,
         description:
-          'Practical developer workflows, copy-paste code snippets, and browser utility guides from Toolsome.'
+          'Practical developer workflows, copy-paste code snippets, and browser utility guides from Toolso.me.'
       },
       {
         '@type': 'BreadcrumbList',
@@ -85,16 +85,16 @@ export default function BlogIndexPage() {
       }}
     >
       <Helmet>
-        <title>Blog | Toolsome</title>
+        <title>Blog | Toolso.me</title>
         <meta
           name="description"
-          content="Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolsome."
+          content="Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolso.me."
         />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title" content="Blog | Toolsome" />
+        <meta property="og:title" content="Blog | Toolso.me" />
         <meta
           property="og:description"
-          content="Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolsome."
+          content="Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolso.me."
         />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>

@@ -55,7 +55,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
     engineDetails:
       'Standard operations such as cropping, rotation, opacity changes, color adjustments, and watermarking use the HTML5 Canvas 2D API. Compression and format conversion encode images directly inside browser memory using native encoders and WebAssembly codecs. Smart tools such as background removal and text extraction load lightweight models locally inside the tab so pixel data stays private.',
     privacyNote:
-      'Your selected images are read into temporary browser memory as Blob or ArrayBuffer objects. No image file is uploaded to a Toolsome server, stored in a database, or used for analytics. Closing or refreshing the browser tab clears the working memory automatically.',
+      'Your selected images are read into temporary browser memory as Blob or ArrayBuffer objects. No image file is uploaded to a Toolso.me server, stored in a database, or used for analytics. Closing or refreshing the browser tab clears the working memory automatically.',
     limitsNote:
       'Modern desktop browsers handle photos up to 20 to 40 MB smoothly. On mobile devices, very high resolution images (for example 48 megapixel originals) may process faster if resized first because Canvas memory scales with total pixel width multiplied by height.',
     useCases: [
@@ -184,7 +184,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
   pdf: {
     label: 'PDF Tools',
     overview:
-      'PDF files often carry contracts, tax statements, resumes, academic papers, and bank records that you should not upload to unknown websites. Toolsome PDF utilities perform merging, splitting, rotation, compression, image extraction, form filling, protection, and page rendering directly inside your browser.',
+      'PDF files often carry contracts, tax statements, resumes, academic papers, and bank records that you should not upload to unknown websites. Toolso.me PDF utilities perform merging, splitting, rotation, compression, image extraction, form filling, protection, and page rendering directly inside your browser.',
     engineLabel: 'pdf.js, pdf lib, PDFium WebAssembly, and client side workers',
     engineDetails:
       'Document structure operations manipulate PDF objects, page trees, and cross reference tables inside browser memory. Visual rendering and rasterization run through PDF.js and WebAssembly builds of PDFium and Ghostscript workers, producing crisp page previews and downloadable PDF or PNG exports without server round trips.',
@@ -213,7 +213,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
       {
         question: 'Is it safe to merge or edit confidential PDFs here?',
         answer:
-          'Yes. All PDF operations run locally inside your browser tab. Documents are never transmitted to or stored on a Toolsome server.'
+          'Yes. All PDF operations run locally inside your browser tab. Documents are never transmitted to or stored on a Toolso.me server.'
       },
       {
         question: 'Will editing a PDF preserve selectable text?',
@@ -257,7 +257,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
     ],
     faqs: [
       {
-        question: 'Does Toolsome add watermarks to exported videos?',
+        question: 'Does Toolso.me add watermarks to exported videos?',
         answer:
           'No. Every video export is completely free of watermarks, branding overlays, or account gates.'
       },
@@ -364,7 +364,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
   json: {
     label: 'JSON Tools',
     overview:
-      'JSON is the backbone of modern web APIs, configuration files, and cloud logs. Developers often paste sensitive webhook payloads or user records into random online formatters without realizing those payloads are logged remotely. Toolsome JSON utilities validate, prettify, minify, sort, compare, escape, and convert JSON entirely inside your browser.',
+      'JSON is the backbone of modern web APIs, configuration files, and cloud logs. Developers often paste sensitive webhook payloads or user records into random online formatters without realizing those payloads are logged remotely. Toolso.me JSON utilities validate, prettify, minify, sort, compare, escape, and convert JSON entirely inside your browser.',
     engineLabel: 'Native JavaScript JSON parser and structured diff engine',
     engineDetails:
       'Parsing, validation, formatting, sorting, escaping, and stringification use V8 / browser native JSON routines paired with deterministic key traversal and structural comparison algorithms. No external API calls are made when you paste data.',
@@ -634,7 +634,7 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
   time: {
     label: 'Time & Date Tools',
     overview:
-      'Working across UTC servers, Unix epoch timestamps, cron schedules, Discord chat timestamps, and global time zones causes endless off by one bugs. Toolsome time utilities calculate, convert, and verify dates cleanly inside your browser.',
+      'Working across UTC servers, Unix epoch timestamps, cron schedules, Discord chat timestamps, and global time zones causes endless off by one bugs. Toolso.me time utilities calculate, convert, and verify dates cleanly inside your browser.',
     engineLabel: 'Native JavaScript Date, Intl.DateTimeFormat, and cron parser',
     engineDetails:
       'Conversions distinguish between 10 digit Unix seconds and 13 digit JavaScript milliseconds, apply exact Gregorian leap year rules, compute elapsed intervals across UTC offsets, and evaluate standard five field cron expressions.',
@@ -787,7 +787,7 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
       {
         question: 'Can you recover my password if I forget it?',
         answer:
-          'No. Neither your file nor your password is ever sent to Toolsome, so store your password safely in a password manager before deleting your unlocked copy.'
+          'No. Neither your file nor your password is ever sent to Toolso.me, so store your password safely in a password manager before deleting your unlocked copy.'
       },
       {
         question: 'Does password protection alter visual quality?',
@@ -950,7 +950,7 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
       'Random characters are selected using the browser Web Crypto API (crypto.getRandomValues) rather than Math.random, running completely offline once the page loads so generated passwords never travel over the internet.',
     faqs: [
       {
-        question: 'Are generated passwords sent to Toolsome servers?',
+        question: 'Are generated passwords sent to Toolso.me servers?',
         answer:
           'No. Generation runs purely inside your device browser using Web Crypto APIs. Nothing is transmitted or saved.'
       },

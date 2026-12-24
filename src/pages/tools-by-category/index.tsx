@@ -50,20 +50,20 @@ export default function ToolsByCategory() {
       }}
     >
       <Helmet>
-        <title>{`${rawTitle} | Toolsome`}</title>
+        <title>{`${rawTitle} | Toolso.me`}</title>
         <meta
           name="description"
           content={
             categoryInfo?.description ||
-            `Free browser-based ${rawTitle.toLowerCase()} on Toolsome.`
+            `Free browser-based ${rawTitle.toLowerCase()} on Toolso.me.`
           }
         />
-        <meta property="og:title" content={`${rawTitle} | Toolsome`} />
+        <meta property="og:title" content={`${rawTitle} | Toolso.me`} />
         <meta
           property="og:description"
           content={
             categoryInfo?.description ||
-            `Free browser-based ${rawTitle.toLowerCase()} on Toolsome.`
+            `Free browser-based ${rawTitle.toLowerCase()} on Toolso.me.`
           }
         />
         <link

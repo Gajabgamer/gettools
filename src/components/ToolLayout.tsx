@@ -57,7 +57,7 @@ export default function ToolLayout({
   const titles: Record<string, string> = toolTitles;
   const pageTitle = `${
     titles[new URL(canonicalUrl).pathname] || toolTitle
-  } | Toolsome`;
+  } | Toolso.me`;
   const cleanFullPath = fullPath.replace(/^\/+/, '');
   const toolSlug = cleanFullPath.startsWith(`${type}/`)
     ? cleanFullPath.slice(type.length + 1)

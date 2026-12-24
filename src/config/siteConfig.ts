@@ -1,4 +1,4 @@
-export const SITE_NAME = 'Toolsome';
+export const SITE_NAME = 'Toolso.me';
 export const SITE_URL = (
   import.meta.env.VITE_SITE_URL || 'https://toolso.me'
 ).replace(/\/+$/, '');
@@ -17,7 +17,7 @@ export function buildHomepageJsonLd() {
     '@graph': [
       {
         '@type': 'WebSite',
-        alternateName: 'GetTools',
+        alternateName: ['Toolsome', 'GetTools'],
         '@id': `${SITE_URL}/#website`,
         url: `${SITE_URL}/`,
         name: SITE_NAME,
@@ -29,7 +29,7 @@ export function buildHomepageJsonLd() {
       {
         '@type': 'Organization',
         '@id': `${SITE_URL}/#organization`,
-        name: 'Toolsome',
+        name: 'Toolso.me',
         url: `${SITE_URL}/`
       },
       {
