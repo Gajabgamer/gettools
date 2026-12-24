@@ -103,20 +103,59 @@ export default function Home() {
         </script>
       </Helmet>
 
-      {/* Clean, direct header */}
       <Box mb={3.5}>
-        <Typography
-          variant="h1"
-          sx={{
-            fontSize: 'clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem)',
-            fontWeight: 700,
-            color: 'text.primary',
-            lineHeight: 1.2,
-            mb: 0.75
-          }}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          justifyContent="space-between"
+          gap={0.75}
+          mb={0.75}
         >
-          All Tools
-        </Typography>
+          <Typography
+            variant="h1"
+            sx={{
+              fontSize: 'clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem)',
+              fontWeight: 700,
+              color: 'text.primary',
+              lineHeight: 1.2
+            }}
+          >
+            All Tools
+          </Typography>
+          <Typography
+            component="p"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.9,
+              fontSize: { xs: '1rem', sm: '1.125rem' },
+              fontWeight: 800,
+              letterSpacing: '-0.03em',
+              lineHeight: 1.35,
+              color: 'text.primary'
+            }}
+          >
+            <Box
+              component="img"
+              src="/toolsome-extension.svg"
+              alt=""
+              sx={{ width: '1.9em', height: 'auto' }}
+            />
+            <span>
+              toolso
+              <Box component="span" sx={{ color: 'primary.main' }}>
+                .me
+              </Box>{' '}
+              <Box
+                component="span"
+                sx={{ color: 'text.secondary', fontWeight: 500 }}
+              >
+                is
+              </Box>{' '}
+              awesome
+            </span>
+          </Typography>
+        </Stack>
         <Typography
           variant="body2"
           color="text.secondary"
