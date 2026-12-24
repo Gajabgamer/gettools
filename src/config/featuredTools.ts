@@ -88,5 +88,22 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
       'reader',
       'bookmarks'
     ]
+  },
+  {
+    path: 'blog',
+    name: 'Blog',
+    shortDescription:
+      'Find step-by-step guides, developer tips, and code snippets for everyday tasks.',
+    icon: 'lucide:newspaper',
+    category: 'blog',
+    categoryLabel: 'Guides',
+    keywords: [
+      'blog',
+      'articles',
+      'guides',
+      'tutorials',
+      'developer tips',
+      'code snippets'
+    ]
   }
 ];
