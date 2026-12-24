@@ -388,7 +388,15 @@ export default function ExtensionsPage() {
           gap: 3
         }}
       >
-        <Box sx={{ maxWidth: 520, position: 'relative', zIndex: 1 }}>
+        <Box
+          sx={{
+            width: '100%',
+            maxWidth: 520,
+            minWidth: 0,
+            position: 'relative',
+            zIndex: 1
+          }}
+        >
           <Stack
             direction="row"
             spacing={1}
@@ -456,11 +464,19 @@ export default function ExtensionsPage() {
             Arc. Click any card to preview and download.
           </Typography>
 
-          <Stack
-            direction="row"
-            spacing={1.25}
-            flexWrap="wrap"
-            alignItems="center"
+          <Box
+            sx={{
+              display: { xs: 'grid', md: 'flex' },
+              gridTemplateColumns:
+                'repeat(auto-fit, minmax(clamp(8rem, 45%, 100%), 1fr))',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 1.25,
+              '& > :first-child': { gridColumn: '1 / -1' },
+              '& > .MuiButton-root': {
+                '@media (max-width: 899.95px)': { minHeight: 44, px: 1 }
+              }
+            }}
           >
             <Button
               variant="contained"
@@ -502,14 +518,14 @@ export default function ExtensionsPage() {
               message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on gettools.tech"
               label="Share hub"
             />
-          </Stack>
+          </Box>
         </Box>
 
         {/* Visual Icon Dock (makes the hub feel alive immediately) */}
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, 52px)',
+            gridTemplateColumns: 'repeat(4, minmax(0, 52px))',
             gap: 1.25,
             p: 1.75,
             borderRadius: '16px',
@@ -537,8 +553,8 @@ export default function ExtensionsPage() {
               onClick={() => setSelected(ext)}
               sx={{
                 all: 'unset',
-                width: 52,
-                height: 52,
+                width: '100%',
+                aspectRatio: '1',
                 borderRadius: '13px',
                 cursor: 'pointer',
                 transition: 'transform 160ms ease',
@@ -551,6 +567,8 @@ export default function ExtensionsPage() {
                 width={52}
                 height={52}
                 style={{
+                  width: '100%',
+                  height: 'auto',
                   borderRadius: 13,
                   display: 'block',
                   boxShadow: '0 4px 12px rgba(15,23,42,0.16)'
