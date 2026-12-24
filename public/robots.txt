@@ -1,4 +1,4 @@
-# Toolsome robots.txt
+# Toolso.me robots.txt
 User-agent: *
 Allow: /
 Disallow: /api/

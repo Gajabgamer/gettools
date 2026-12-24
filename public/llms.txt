@@ -1,4 +1,4 @@
-# Toolsome
+# Toolso.me
 
 > Free, privacy-first browser utilities for images, PDFs, video, audio, text, JSON, CSV, XML, lists, numbers, and dates. All processing happens locally in the browser with no server uploads or account sign-up required.
 

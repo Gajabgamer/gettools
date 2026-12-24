@@ -64,7 +64,7 @@ export interface ExtensionItem {
 export const LIVE_EXTENSIONS: ExtensionItem[] = [
   {
     slug: 'online-clipboard',
-    name: 'Toolsome Online Clipboard',
+    name: 'Toolso.me Online Clipboard',
     tagline:
       'Send text, links, screenshots, and web images between devices with a 6-digit PIN or offline QR code.',
     icon: 'lucide:clipboard-paste',
@@ -77,7 +77,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     downloadUrl: META['online-clipboard'].downloadUrl,
     badge: 'UPDATED v1.1',
     offline: false,
-    networkLabel: 'toolso.me API only',
+    networkLabel: 'Toolso.me API only',
     features: [
       'Right-click text, links, webpages, or images to send instantly',
       'Ctrl+V screenshot paste + Recent tab (last 5 active session PINs)',
@@ -102,14 +102,14 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       },
       {
         name: 'https://toolso.me/*',
-        reason: 'Sends and retrieves temporary clips from your Toolsome API.'
+        reason: 'Sends and retrieves temporary clips from your Toolso.me API.'
       }
     ],
     webAppLink: { label: 'Open Web App', path: '/online-clipboard' }
   },
   {
     slug: 'smart-tab',
-    name: 'Toolsome SmartTab',
+    name: 'Toolso.me SmartTab',
     tagline:
       'Clean URL trackers, scan offline QR codes, share open tabs as a 6-digit PIN bookmark pack (TabShelf), and export tab lists.',
     icon: 'lucide:qr-code',
@@ -150,7 +150,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-snap',
-    name: 'Toolsome QuickSnap',
+    name: 'Toolso.me QuickSnap',
     tagline:
       'One-click clean screenshot capture with Black Redact, Pixel Blur, and Crop before copying, saving, or sending to your phone.',
     icon: 'lucide:camera',
@@ -191,7 +191,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-resize',
-    name: 'Toolsome QuickResize',
+    name: 'Toolso.me QuickResize',
     tagline:
       'Compress photos under 50 KB / 100 KB, resize passport/signature dimensions, and convert WebP to JPG/PNG right in your browser.',
     icon: 'lucide:minimize-2',
@@ -233,7 +233,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'plain-paste',
-    name: 'Toolsome PlainPaste',
+    name: 'Toolso.me PlainPaste',
     tagline:
       'Fix broken PDF line-breaks, strip HTML/Markdown, normalize smart quotes, dedupe lines, switch case, and count words.',
     icon: 'lucide:remove-formatting',
@@ -262,7 +262,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'clean-read',
-    name: 'Toolsome CleanRead',
+    name: 'Toolso.me CleanRead',
     tagline:
       'Strip ads and clutter into a calm reading view with Light/Sepia/Dark themes, Markdown export, Print-clean PDF, and Send to Phone.',
     icon: 'lucide:book-open',
@@ -302,7 +302,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-cite',
-    name: 'Toolsome QuickCite',
+    name: 'Toolso.me QuickCite',
     tagline:
       'Generate copy-ready webpage citations in APA 7, MLA 9, IEEE, Chicago, and BibTeX with editable metadata and local saved list.',
     icon: 'lucide:quote',
@@ -342,7 +342,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'secret-scrub',
-    name: 'Toolsome SecretScrub',
+    name: 'Toolso.me SecretScrub',
     tagline:
       'Mask API keys, GitHub/AWS/Stripe tokens, JWTs, .env values, emails, and IPs locally before pasting logs into AI chats or Slack.',
     icon: 'lucide:shield-alert',
@@ -370,7 +370,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'dev-lens',
-    name: 'Toolsome DevLens',
+    name: 'Toolso.me DevLens',
     tagline:
       'Zero-network developer popup for JSON formatting, JWT expiry decoding, Base64, Unix timestamps, and screen color picking.',
     icon: 'lucide:braces',
@@ -403,7 +403,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'page-lens',
-    name: 'Toolsome PageLens',
+    name: 'Toolso.me PageLens',
     tagline:
       'One-click SEO & page inspector: title/meta lengths, canonical, robots, H1 count, missing alt-text, JSON-LD schema, and storage keys.',
     icon: 'lucide:scan-search',
@@ -439,7 +439,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'mock-gen',
-    name: 'Toolsome MockGen',
+    name: 'Toolso.me MockGen',
     tagline:
       'Generate cryptographically random passwords, passphrases, UUIDv4 lists, dummy JSON/CSV test users, and Lorem Ipsum offline.',
     icon: 'lucide:dice-5',

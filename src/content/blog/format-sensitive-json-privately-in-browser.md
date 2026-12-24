@@ -27,7 +27,7 @@ node -e "const fs=require('fs'); console.log(JSON.stringify(JSON.parse(fs.readFi
 python3 -m json.tool payload.json
 ```
 
-When you are comparing nested keys or want syntax errors highlighted visually, open [Prettify JSON](/json/prettify) in Toolsome. It parses and formats the text directly inside your browser tab with no upload step.
+When you are comparing nested keys or want syntax errors highlighted visually, open [Prettify JSON](/json/prettify) in Toolso.me. It parses and formats the text directly inside your browser tab with no upload step.
 
 ## Three Quick Workflows
 
@@ -43,4 +43,4 @@ When you are comparing nested keys or want syntax errors highlighted visually, o
 
 ## Related Reading
 
-If you want a step-by-step comparison table for common validation errors, check the [Format, Prettify & Validate JSON guide](/use-cases/format-and-validate-json) or browse all [Toolsome Guides](/guides).
+If you want a step-by-step comparison table for common validation errors, check the [Format, Prettify & Validate JSON guide](/use-cases/format-and-validate-json) or browse all [Toolso.me Guides](/guides).

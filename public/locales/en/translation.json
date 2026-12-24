@@ -93,7 +93,7 @@
     }
   },
   "hero": {
-    "brand": "Toolsome",
+    "brand": "Toolso.me",
     "description": "Fast, free, privacy-first utilities for images, PDFs, video, audio, text, lists, and data, processed directly in your browser.",
     "examples": {
       "calculateNumberSum": "Calculate number sum",

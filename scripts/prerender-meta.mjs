@@ -241,7 +241,7 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
         const cDesc =
           resolveKey(cDescKey) ||
           cShort ||
-          `Free browser calculator for ${cName} on Toolsome.`;
+          `Free browser calculator for ${cName} on Toolso.me.`;
         const fullSlug = `generic-calc/${cSlug}`;
         const item = {
           cat,
@@ -268,7 +268,7 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
   const toolDesc =
     resolveKey(descKey) ||
     toolShort ||
-    `Free browser utility for ${toolName} on Toolsome. Files stay on your device.`;
+    `Free browser utility for ${toolName} on Toolso.me. Files stay on your device.`;
 
   const item = { cat, slug, route: `/${cat}/${slug}`, name: toolName, desc: toolDesc, short: toolShort };
   toolsList.push(item);
@@ -284,10 +284,10 @@ const homeJsonLd = {
   '@graph': [
     {
       '@type': 'WebSite',
-      alternateName: 'GetTools',
+      alternateName: ['Toolsome', 'GetTools'],
       '@id': `${SITE_URL}/#website`,
       url: `${SITE_URL}/`,
-      name: 'Toolsome',
+      name: 'Toolso.me',
       description:
         'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
       inLanguage: 'en',
@@ -296,13 +296,13 @@ const homeJsonLd = {
       {
         '@type': 'Organization',
         '@id': `${SITE_URL}/#organization`,
-        name: 'Toolsome',
+        name: 'Toolso.me',
         url: `${SITE_URL}/`
     },
     {
       '@type': 'WebApplication',
       '@id': `${SITE_URL}/#webapp`,
-      name: 'Toolsome',
+      name: 'Toolso.me',
       url: `${SITE_URL}/`,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Any',
@@ -315,7 +315,7 @@ const homeJsonLd = {
 };
 
 const homeBody = [
-  `<header><h1>All Tools</h1><p>toolso.me is awesome</p><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Edit files locally in your browser.</p></header>
+  `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Edit files locally in your browser.</p></header>
   <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
@@ -343,7 +343,7 @@ writeRouteFile(
   '/',
   injectHeadAndBody(
     '/',
-    'Toolsome | Free Online Tools for Images, PDF, Audio and More',
+    'Toolso.me | Free Online Tools for Images, PDF, Audio and More',
     'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
     homeJsonLd,
     homeBody
@@ -365,7 +365,7 @@ const clipJsonLd = {
   '@graph': [
     {
       '@type': 'WebApplication',
-      name: 'Toolsome Online Clipboard',
+      name: 'Toolso.me Online Clipboard',
       url: clipUrl,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Any',
@@ -403,7 +403,7 @@ writeRouteFile(
   '/online-clipboard',
   injectHeadAndBody(
     '/online-clipboard',
-    'Online Clipboard: Send Text, Images & Files | Toolsome',
+    'Online Clipboard: Send Text, Images & Files | Toolso.me',
     clipDesc,
     clipJsonLd,
     clipBody
@@ -416,20 +416,20 @@ const extUrl = `${SITE_URL}/extensions`;
 const extDesc =
   'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab (TabShelf), QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.';
 const extList = [
-  ['Toolsome Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
-  ['Toolsome SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
-  ['Toolsome QuickSnap', '1.0.0', '/downloads/toolsome-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
-  ['Toolsome QuickResize', '1.0.0', '/downloads/toolsome-quickresize-extension.zip', 'Compress photos under 50 KB / 100 KB, resize passport dimensions, and convert WebP to JPG/PNG.'],
-  ['Toolsome PlainPaste', '1.0.0', '/downloads/toolsome-plainpaste-extension.zip', 'Fix broken PDF line-breaks, strip HTML/Markdown, straighten quotes, and convert case offline.'],
-  ['Toolsome CleanRead', '1.0.0', '/downloads/toolsome-cleanread-extension.zip', 'Distraction-free reading view with Light/Sepia/Dark themes, Markdown export, and Print PDF.'],
-  ['Toolsome QuickCite', '1.0.0', '/downloads/toolsome-quickcite-extension.zip', 'One-click APA 7, MLA 9, IEEE, Chicago, and BibTeX citations from active tab metadata.'],
-  ['Toolsome SecretScrub', '1.0.0', '/downloads/toolsome-secretscrub-extension.zip', 'Zero-network secret & PII redactor for API keys, JWTs, .env values, emails, and IPs.'],
-  ['Toolsome DevLens', '1.0.0', '/downloads/toolsome-devlens-extension.zip', 'Zero-network popup for JSON, JWT expiry, Base64, Unix timestamps, and EyeDropper colors.'],
-  ['Toolsome PageLens', '1.0.0', '/downloads/toolsome-pagelens-extension.zip', 'SEO, meta tags, canonical, robots, JSON-LD schema, alt-text, and storage inspector.'],
-  ['Toolsome MockGen', '1.0.0', '/downloads/toolsome-mockgen-extension.zip', 'Offline passwords, passphrases, bulk UUIDv4, dummy Users JSON/CSV, and Lorem Ipsum.']
+  ['Toolso.me Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
+  ['Toolso.me SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
+  ['Toolso.me QuickSnap', '1.0.0', '/downloads/toolsome-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
+  ['Toolso.me QuickResize', '1.0.0', '/downloads/toolsome-quickresize-extension.zip', 'Compress photos under 50 KB / 100 KB, resize passport dimensions, and convert WebP to JPG/PNG.'],
+  ['Toolso.me PlainPaste', '1.0.0', '/downloads/toolsome-plainpaste-extension.zip', 'Fix broken PDF line-breaks, strip HTML/Markdown, straighten quotes, and convert case offline.'],
+  ['Toolso.me CleanRead', '1.0.0', '/downloads/toolsome-cleanread-extension.zip', 'Distraction-free reading view with Light/Sepia/Dark themes, Markdown export, and Print PDF.'],
+  ['Toolso.me QuickCite', '1.0.0', '/downloads/toolsome-quickcite-extension.zip', 'One-click APA 7, MLA 9, IEEE, Chicago, and BibTeX citations from active tab metadata.'],
+  ['Toolso.me SecretScrub', '1.0.0', '/downloads/toolsome-secretscrub-extension.zip', 'Zero-network secret & PII redactor for API keys, JWTs, .env values, emails, and IPs.'],
+  ['Toolso.me DevLens', '1.0.0', '/downloads/toolsome-devlens-extension.zip', 'Zero-network popup for JSON, JWT expiry, Base64, Unix timestamps, and EyeDropper colors.'],
+  ['Toolso.me PageLens', '1.0.0', '/downloads/toolsome-pagelens-extension.zip', 'SEO, meta tags, canonical, robots, JSON-LD schema, alt-text, and storage inspector.'],
+  ['Toolso.me MockGen', '1.0.0', '/downloads/toolsome-mockgen-extension.zip', 'Offline passwords, passphrases, bulk UUIDv4, dummy Users JSON/CSV, and Lorem Ipsum.']
 ];
 const extFaqs = [
-  ['Are Toolsome extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'],
+  ['Are Toolso.me extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'],
   ['Why manual .zip install instead of the Chrome Web Store?', 'We are keeping everything free and iterating rapidly during beta before paying for store publishing. Unpacked installation takes under a minute in Chrome, Edge, Brave, Opera, Vivaldi, or Arc.'],
   ['Will these extensions stay free after beta?', 'Core local extensions and standard Online Clipboard limits remain free. Optional cloud upgrades such as larger file caps, longer expiry, or saved history may be added later based on real user feedback.']
 ];
@@ -438,13 +438,13 @@ const extJsonLd = {
   '@graph': [
     {
       '@type': 'CollectionPage',
-      name: 'Toolsome Browser Extensions',
+      name: 'Toolso.me Browser Extensions',
       url: extUrl,
       description: extDesc
     },
     {
       '@type': 'ItemList',
-      name: 'Toolsome Manifest V3 Browser Extensions',
+      name: 'Toolso.me Manifest V3 Browser Extensions',
       numberOfItems: extList.length,
       itemListElement: extList.map(([name, ver, href, desc], idx) => ({
         '@type': 'ListItem',
@@ -493,7 +493,7 @@ writeRouteFile(
   '/extensions',
   injectHeadAndBody(
     '/extensions',
-    '11 Free Browser Extensions (Manifest V3 ZIPs) | Toolsome',
+    '11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me',
     extDesc,
     extJsonLd,
     extBody
@@ -507,7 +507,7 @@ const guidesJsonLd = {
   '@graph': [
     {
       '@type': 'CollectionPage',
-      name: 'Toolsome Guides',
+      name: 'Toolso.me Guides',
       url: `${SITE_URL}/guides`,
       description:
         'Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser.'
@@ -538,7 +538,7 @@ writeRouteFile(
   '/guides',
   injectHeadAndBody(
     '/guides',
-    'Guides & Use Cases | Toolsome',
+    'Guides & Use Cases | Toolso.me',
     'Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser.',
     guidesJsonLd,
     guidesBody
@@ -648,7 +648,7 @@ for (const tool of toolsList) {
 
   writeRouteFile(
     tool.route,
-    injectHeadAndBody(tool.route, `${toolTitles[tool.route] || tool.name} | Toolsome`, tool.desc, jsonLd, bodyHtml)
+    injectHeadAndBody(tool.route, `${toolTitles[tool.route] || tool.name} | Toolso.me`, tool.desc, jsonLd, bodyHtml)
   );
   count += 1;
 }
@@ -657,7 +657,7 @@ for (const tool of toolsList) {
 for (const [cat, items] of toolsByCat.entries()) {
   const title = catEntries[cat]?.title || `${cat} Tools`;
   const desc =
-    catEntries[cat]?.description || `Free browser utilities in ${title.toLowerCase()} on Toolsome.`;
+    catEntries[cat]?.description || `Free browser utilities in ${title.toLowerCase()} on Toolso.me.`;
   const route = `/categories/${cat}`;
   const canonical = `${SITE_URL}${route}`;
   const catDoc = toolDocs ? toolDocs.getCategoryDocumentation(cat) : null;
@@ -710,7 +710,7 @@ for (const [cat, items] of toolsByCat.entries()) {
       : ''
   ].join('\n');
 
-  writeRouteFile(route, injectHeadAndBody(route, `${title} | Toolsome`, desc, jsonLd, bodyHtml));
+  writeRouteFile(route, injectHeadAndBody(route, `${title} | Toolso.me`, desc, jsonLd, bodyHtml));
   count += 1;
 }
 
@@ -803,7 +803,7 @@ for (const p of legalPages) {
         name: p.title,
         url: canonical,
         description: p.metaDescription,
-        isPartOf: { '@type': 'WebSite', name: 'Toolsome', url: `${SITE_URL}/` }
+        isPartOf: { '@type': 'WebSite', name: 'Toolso.me', url: `${SITE_URL}/` }
       },
       {
         '@type': 'BreadcrumbList',
@@ -860,10 +860,10 @@ const blogIndexJsonLd = {
   '@graph': [
     {
       '@type': 'CollectionPage',
-      name: 'Toolsome Blog',
+      name: 'Toolso.me Blog',
       url: `${SITE_URL}/blog`,
       description:
-        'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolsome.'
+        'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolso.me.'
     },
     {
       '@type': 'BreadcrumbList',
@@ -893,8 +893,8 @@ writeRouteFile(
   '/blog',
   injectHeadAndBody(
     '/blog',
-    'Blog | Toolsome',
-    'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolsome.',
+    'Blog | Toolso.me',
+    'Practical developer workflows, copy-paste code snippets, and privacy-first browser utility guides from Toolso.me.',
     blogIndexJsonLd,
     blogIndexBody
   )
@@ -914,8 +914,8 @@ for (const post of blogPosts) {
         url: canonical,
         datePublished: post.date || undefined,
         dateModified: post.updated || post.date || undefined,
-        author: { '@type': 'Organization', name: 'Toolsome', url: `${SITE_URL}/about` },
-        publisher: { '@type': 'Organization', name: 'Toolsome', url: `${SITE_URL}/` },
+        author: { '@type': 'Organization', name: 'Toolso.me', url: `${SITE_URL}/about` },
+        publisher: { '@type': 'Organization', name: 'Toolso.me', url: `${SITE_URL}/` },
         mainEntityOfPage: canonical
       },
       {
@@ -947,7 +947,7 @@ for (const post of blogPosts) {
 
   writeRouteFile(
     route,
-    injectHeadAndBody(route, `${post.title} | Toolsome Blog`, post.description, articleJsonLd, bodyHtml)
+    injectHeadAndBody(route, `${post.title} | Toolso.me Blog`, post.description, articleJsonLd, bodyHtml)
   );
   count += 1;
 }
@@ -955,7 +955,7 @@ for (const post of blogPosts) {
 console.log(`Pre-rendered full semantic HTML + SEO metadata for ${count} routes.`);
 
 // Cloudflare serves this document with a real 404 status for unmatched paths.
-const missing = injectHeadAndBody('/404', 'Page not found | Toolsome', 'Browse all tools.', {},
+const missing = injectHeadAndBody('/404', 'Page not found | Toolso.me', 'Browse all tools.', {},
   '<h1>Page not found</h1><a href="/">Browse all tools</a>')
   .replace(/<link rel="canonical"[^>]*>/, '')
   .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')

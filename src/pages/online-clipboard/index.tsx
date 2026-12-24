@@ -562,7 +562,7 @@ export default function OnlineClipboardPage({
     '@graph': [
       {
         '@type': 'WebApplication',
-        name: 'Toolsome Online Clipboard',
+        name: 'Toolso.me Online Clipboard',
         url: canonicalUrl,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any',
@@ -634,7 +634,7 @@ export default function OnlineClipboardPage({
         <>
           <Helmet>
             <title>
-              Online Clipboard: Send Text, Images & Files | Toolsome
+              Online Clipboard: Send Text, Images & Files | Toolso.me
             </title>
             <meta
               name="description"
@@ -643,7 +643,7 @@ export default function OnlineClipboardPage({
             <link rel="canonical" href={canonicalUrl} />
             <meta
               property="og:title"
-              content="Online Clipboard: Send Text, Images & Files | Toolsome"
+              content="Online Clipboard: Send Text, Images & Files | Toolso.me"
             />
             <meta
               property="og:description"
@@ -690,7 +690,7 @@ export default function OnlineClipboardPage({
             <ShareButton
               path="/online-clipboard"
               title="Online Clipboard"
-              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on toolso.me"
+              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on Toolso.me"
               label="Share tool"
             />
           </Box>
@@ -1581,7 +1581,7 @@ export default function OnlineClipboardPage({
         icon={<Icon icon="lucide:shield-check" fontSize={20} />}
         sx={{ mt: 2.5 }}
       >
-        Unlike Toolsome&apos; browser-only converters, Online Clipboard uses{' '}
+        Unlike the browser-only converters on Toolso.me, Online Clipboard uses{' '}
         <strong>temporary encrypted cloud storage</strong> strictly for the
         expiry window you select (15 min to 24 hr), then deletes items
         automatically.
@@ -1730,7 +1730,7 @@ export default function OnlineClipboardPage({
                 <li>
                   Click <strong>Load unpacked</strong>, select the extracted{' '}
                   <code>toolsome-online-clipboard</code> folder, and pin the
-                  Toolsome icon to your toolbar.
+                  Toolso.me icon to your toolbar.
                 </li>
               </Box>
             </Box>

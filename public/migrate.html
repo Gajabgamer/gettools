@@ -3,16 +3,18 @@
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Move preferences | Toolsome</title>
+<title>Move preferences | Toolso.me</title>
 <style>
 body{font:1rem/1.6 system-ui;color:#1b212e;background:#f7f8ff;margin:10vh auto;padding:1rem;max-width:32rem}
 button{font:inherit;color:white;background:#4d61da;padding:.6rem 1rem;border:0;border-radius:.75rem;cursor:pointer}a{color:#384dbb}
+.brand{display:flex;align-items:center;gap:10px;font:750 1.18rem system-ui;letter-spacing:-.03em}.brand svg,.brand strong{color:#4d61da;font-weight:inherit}.brand path{stroke:white}
+@media(prefers-color-scheme:dark){body{color:#f1f3fa;background:#101319}.brand svg,.brand strong,a{color:#8596f5}.brand path{stroke:#101319}}
 </style></head><body>
-<img src="/logo-light.svg" width="186" alt="Toolsome">
+<div class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 512 512"><circle cx="256" cy="256" r="256" fill="currentColor"/><path transform="translate(64 136)" stroke-width="23" stroke-linejoin="round" fill="none" d="M124 34 H153 C162 34 164 41 162 49 A32 32 0 1 0 222 49 C220 41 222 34 231 34 H260 A34 34 0 0 1 294 68 V78 C294 89 301 93 311 90 A32 32 0 1 1 311 150 C301 147 294 151 294 162 V172 A34 34 0 0 1 260 206 H231 C222 206 220 199 222 191 A32 32 0 1 0 162 191 C164 199 162 206 153 206 H124 A34 34 0 0 1 90 172 V162 C90 151 83 147 73 150 A32 32 0 1 1 73 90 C83 93 90 89 90 78 V68 A34 34 0 0 1 124 34 Z"/></svg><span>Tool<strong>so.me</strong></span></div>
 <h1>Move your preferences</h1>
-<p id="message">Copy your bookmarks, theme, language and tool filters from GetTools to Toolsome in this browser. Your original settings stay in place. Clipboard contents and files are excluded.</p>
-<button id="move">Continue to Toolsome</button>
-<p><a href="https://toolso.me/">Go to Toolsome</a></p>
+<p id="message">Copy your bookmarks, theme, language and tool filters from GetTools to Toolso.me in this browser. Your original settings stay in place. Clipboard contents and files are excluded.</p>
+<button id="move">Continue to Toolso.me</button>
+<p><a href="https://toolso.me/">Go to Toolso.me</a></p>
 <script>
 const move = document.querySelector('#move');
 const message = document.querySelector('#message');
@@ -42,7 +44,7 @@ if(location.origin+'/migrate'===source){
   history.replaceState(null,'','/migrate');
   try{
     const data=clean(JSON.parse(decodeURIComponent(payload)));
-    message.textContent='Merge bookmarks and replace the selected preferences on Toolsome? Imported settings include '+(Object.keys(data).join(', ')||'nothing')+'.';
+    message.textContent='Merge bookmarks and replace the selected preferences on Toolso.me? Imported settings include '+(Object.keys(data).join(', ')||'nothing')+'.';
     move.textContent='Import preferences';
     move.onclick=()=>{
       try{

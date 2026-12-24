@@ -56,7 +56,7 @@ export default function GuidesPage() {
     '@graph': [
       {
         '@type': 'CollectionPage',
-        name: 'Toolsome Guides',
+        name: 'Toolso.me Guides',
         url: canonicalUrl,
         description:
           'Step-by-step browser utility guides with live tools, practical reference tables, and FAQs.'
@@ -91,12 +91,12 @@ export default function GuidesPage() {
       }}
     >
       <Helmet>
-        <title>Guides & Use Cases | Toolsome</title>
+        <title>Guides & Use Cases | Toolso.me</title>
         <meta
           name="description"
           content="Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser."
         />
-        <meta property="og:title" content="Guides & Use Cases | Toolsome" />
+        <meta property="og:title" content="Guides & Use Cases | Toolso.me" />
         <meta
           property="og:description"
           content="Practical how-to guides for compressing photos, resizing passport images, merging PDFs privately, running OCR, trimming video, and formatting JSON in your browser."

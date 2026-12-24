@@ -2,48 +2,23 @@ import React from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 
 export function BrandLogoMark({ size = 34 }: { size?: number }) {
-  const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
-  const bg = isDark ? '#6E81F2' : '#4D61DA';
-  const softTile = isDark ? '#E8ECF9' : '#DCE3FC';
-  const midTile = isDark ? '#FFFFFF' : '#FFFFFF';
-
+  const dark = useTheme().palette.mode === 'dark';
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 512 512"
       fill="none"
-      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      style={{
-        display: 'block',
-        flexShrink: 0,
-        filter: isDark
-          ? 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35))'
-          : 'drop-shadow(0 1px 2px rgba(77, 97, 218, 0.28))'
-      }}
+      style={{ display: 'block', flexShrink: 0 }}
     >
-      <rect width="64" height="64" rx="15" fill={bg} />
-      <rect x="13" y="13" width="17" height="17" rx="4" fill={midTile} />
-      <rect
-        x="34"
-        y="13"
-        width="17"
-        height="11"
-        rx="3.5"
-        fill={softTile}
-        fillOpacity="0.92"
-      />
-      <rect x="34" y="28" width="17" height="23" rx="4" fill={midTile} />
-      <rect
-        x="13"
-        y="34"
-        width="17"
-        height="17"
-        rx="4"
-        fill={midTile}
-        fillOpacity="0.48"
+      <circle cx="256" cy="256" r="256" fill={dark ? '#8596F5' : '#4D61DA'} />
+      <path
+        transform="translate(64 136)"
+        stroke={dark ? '#101319' : '#FFFFFF'}
+        strokeWidth="23"
+        strokeLinejoin="round"
+        d="M124 34 H153 C162 34 164 41 162 49 A32 32 0 1 0 222 49 C220 41 222 34 231 34 H260 A34 34 0 0 1 294 68 V78 C294 89 301 93 311 90 A32 32 0 1 1 311 150 C301 147 294 151 294 162 V172 A34 34 0 0 1 260 206 H231 C222 206 220 199 222 191 A32 32 0 1 0 162 191 C164 199 162 206 153 206 H124 A34 34 0 0 1 90 172 V162 C90 151 83 147 73 150 A32 32 0 1 1 73 90 C83 93 90 89 90 78 V68 A34 34 0 0 1 124 34 Z"
       />
     </svg>
   );
@@ -65,34 +40,23 @@ export function BrandWordmark({
     >
       <BrandLogoMark size={markSize} />
       {!compact && (
-        <Box display="flex" alignItems="baseline">
-          <Typography
-            component="span"
-            sx={{
-              fontWeight: 800,
-              fontSize: markSize >= 32 ? '1.18rem' : '1.08rem',
-              letterSpacing: '-0.03em',
-              color: 'text.primary',
-              lineHeight: 1,
-              whiteSpace: 'nowrap'
-            }}
-          >
-            toolso
-          </Typography>
-          <Typography
-            component="span"
-            sx={{
-              fontWeight: 800,
-              fontSize: markSize >= 32 ? '1.18rem' : '1.08rem',
-              letterSpacing: '-0.03em',
-              color: 'primary.main',
-              lineHeight: 1,
-              whiteSpace: 'nowrap'
-            }}
-          >
-            .me
-          </Typography>
-        </Box>
+        <Typography
+          component="span"
+          sx={{
+            fontWeight: 750,
+            fontSize: markSize >= 32 ? '1.18rem' : '1.08rem',
+            letterSpacing: '-0.03em',
+            color: (theme) =>
+              theme.palette.mode === 'dark' ? '#F1F3FA' : '#1B212E',
+            lineHeight: 1,
+            whiteSpace: 'nowrap'
+          }}
+        >
+          Tool
+          <Box component="span" sx={{ color: 'primary.main' }}>
+            so.me
+          </Box>
+        </Typography>
       )}
     </Box>
   );

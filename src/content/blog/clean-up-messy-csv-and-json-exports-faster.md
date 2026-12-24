@@ -54,4 +54,4 @@ jq '.' response.json > formatted.json
 
 ## Privacy Check Before Sharing Cleaned Files
 
-Customer exports, CRM tables, and webhook logs often carry emails, phone numbers, internal IDs, or bearer tokens. Because Toolsome CSV and JSON utilities execute locally inside browser tab memory, your source data never touches an external server. Before dropping a snippet into a ticket or chat thread, trim unnecessary personal columns and mask any credentials.
+Customer exports, CRM tables, and webhook logs often carry emails, phone numbers, internal IDs, or bearer tokens. Because Toolso.me CSV and JSON utilities execute locally inside browser tab memory, your source data never touches an external server. Before dropping a snippet into a ticket or chat thread, trim unnecessary personal columns and mask any credentials.
