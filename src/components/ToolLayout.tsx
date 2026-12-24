@@ -11,9 +11,11 @@ import { useTranslation } from 'react-i18next';
 import { ToolCategory } from '@tools/defineTool';
 import { FullI18nKey } from '../i18n';
 import AdSlot from './ads/AdSlot';
+import ToolGuideSection from './ToolGuideSection';
 import { adsConfig } from 'config/adsConfig';
 import { getCategoryAccent } from 'config/uiConfig';
-import { buildCanonicalUrl } from 'config/siteConfig';
+import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
+import { getToolDocumentation } from '../data/toolGuideContent';
 
 export default function ToolLayout({
   children,
@@ -51,6 +53,72 @@ export default function ToolLayout({
   const showRails = adsConfig.provider !== 'none' || adsConfig.showPlaceholders;
 
   const canonicalUrl = buildCanonicalUrl(fullPath);
+  const cleanFullPath = fullPath.replace(/^\/+/, '');
+  const toolSlug = cleanFullPath.startsWith(`${type}/`)
+    ? cleanFullPath.slice(type.length + 1)
+    : cleanFullPath;
+  const toolDoc = getToolDocumentation({
+    category: type,
+    slug: toolSlug,
+    title: toolTitle,
+    description: toolDescription
+  });
+  const toolJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: toolTitle,
+        url: canonicalUrl,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        description: toolDescription
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'All Tools',
+            item: `${SITE_URL}/`
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: category?.rawTitle || type,
+            item: `${SITE_URL}/categories/${type}`
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: toolTitle,
+            item: canonicalUrl
+          }
+        ]
+      },
+      {
+        '@type': 'HowTo',
+        name: `How to use ${toolTitle}`,
+        description: toolDescription,
+        step: toolDoc.steps.map((text, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          text
+        }))
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: toolDoc.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+        }))
+      }
+    ]
+  };
 
   return (
     <Box
@@ -70,6 +138,7 @@ export default function ToolLayout({
         <meta property="og:title" content={`${toolTitle} | GetTools`} />
         <meta property="og:description" content={toolDescription} />
         <link rel="canonical" href={canonicalUrl} />
+        <script type="application/ld+json">{JSON.stringify(toolJsonLd)}</script>
       </Helmet>
 
       {/* Optional left ad rail (visible on wide desktop screens when ads enabled) */}
@@ -100,6 +169,13 @@ export default function ToolLayout({
         <Box>{children}</Box>
 
         <AdSlot slot="toolBottom" variant="banner" />
+
+        <ToolGuideSection
+          category={type}
+          slug={toolSlug}
+          title={toolTitle}
+          description={toolDescription}
+        />
 
         {relatedTools.length > 0 && (
           <>

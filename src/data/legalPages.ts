@@ -26,7 +26,7 @@ export interface InfoPageData {
   sections: InfoSection[];
 }
 
-export const INFO_LAST_UPDATED = 'December 22, 2026';
+export const INFO_LAST_UPDATED = 'December 24, 2026';
 
 export const INFO_PAGES: InfoPageData[] = [
   {
@@ -44,7 +44,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'What We Build',
         paragraphs: [
-          'GetTools brings together 134 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number tools, and timestamp conversion. Alongside the tools, we publish 19 focused how-to guides with step-by-step instructions, reference tables, and answers to common questions.',
+          'GetTools brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 11 lightweight browser extensions, and original technical articles.',
           'Every utility is free to use without creating an account, installing desktop software, or waiting in a server upload queue.'
         ]
       },
@@ -59,6 +59,13 @@ export const INFO_PAGES: InfoPageData[] = [
           'PDF merging, splitting, rotation, protection, and page rendering run in-browser without uploading documents.',
           'Audio and video trimming and format conversions execute client-side using WebAssembly.',
           'Text, JSON, CSV, XML, list, and date utilities execute instantaneously in JavaScript.'
+        ]
+      },
+      {
+        heading: 'Editorial and Quality Standards',
+        paragraphs: [
+          'Every tool page documents what the utility does, how it executes inside the browser, practical device limits, and how privacy is handled. Guides and blog articles focus on reproducible workflows, accurate technical notes, and real developer or student problems rather than rewritten headlines.',
+          'When we reference external experiments or open source projects, we clearly attribute the original source and add independent technical analysis.'
         ]
       },
       {
@@ -167,7 +174,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '4. Hosting, Logs, and External Requests',
         paragraphs: [
-          'Like most websites, our static hosting and content delivery providers (such as Cloudflare Pages or Vercel) automatically process standard technical request information when your browser loads pages or assets. This may include IP address, browser type, operating system, referring URL, requested path, and timestamp for security, reliability, and abuse prevention.',
+          'Like most websites, our hosting and content delivery network (Cloudflare Workers and Static Assets) automatically processes standard technical request information when your browser loads pages or assets. This may include IP address, browser type, operating system, referring URL, requested path, and timestamp for security, reliability, and abuse prevention.',
           'Some tools may fetch open-source fonts, icons, or WebAssembly runtime files from standard public CDNs when a tool is opened. No user file contents are transmitted in those requests.'
         ]
       },

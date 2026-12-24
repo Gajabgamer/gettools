@@ -22,9 +22,13 @@
 - Developers: SecretScrub (offline secret & PII redactor), DevLens (offline JSON/JWT/Base64/Unix/EyeDropper), PageLens (SEO/schema inspector), MockGen (offline passwords/UUID/mock JSON/CSV)
 
 ## Blog Posts
+- [How Browser Side PDF and Image Tools Process Files Without Uploads](https://gettools.tech/blog/how-browser-side-pdf-and-image-tools-work)
+- [How to Compress Photos Under 50 KB and 100 KB Without Blur](https://gettools.tech/blog/compress-photos-under-50kb-and-100kb-without-blur)
+- [A Faster Workflow for Cleaning Messy CSV and JSON Exports](https://gettools.tech/blog/clean-up-messy-csv-and-json-exports-faster)
+- [How Six Digit PIN and Encrypted Clipboard Sharing Works Under the Hood](https://gettools.tech/blog/how-six-digit-pin-and-encrypted-clipboard-sharing-works)
 - [How to Format and Inspect Sensitive JSON Without Uploading It](https://gettools.tech/blog/format-sensitive-json-privately-in-browser)
 - [Running Web Apps Directly Inside a Shared Drive](https://gettools.tech/blog/shared-drive-running-web-apps-workflow)
-- [I Left 100+ AI Agents Alone for 323 Days](https://gettools.tech/blog/i-left-100-plus-ai-agents-alone-for-323-days)
+- [What Happened When 100 AI Agents Ran Unsupervised for 323 Days](https://gettools.tech/blog/i-left-100-plus-ai-agents-alone-for-323-days)
 
 ## Use-Case Guides (23)
 - [Send Text from Phone to PC Online](https://gettools.tech/use-cases/share-text-phone-to-pc)

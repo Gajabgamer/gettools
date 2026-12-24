@@ -42,8 +42,21 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
     const category = categoryMatch[1].trim();
     categories.add(category);
     if (pathMatch) {
-      const slug = pathMatch[1].trim().replace(/^\/+/, '');
-      routes.add(`/${category}/${slug}`);
+      const slug = pathMatch[1].trim().replace(/^\/+|\/+$/g, '');
+      // generic-calc expands dynamically from data/*.ts below
+      if (slug === 'generic-calc') {
+        const calcDataDir = path.join(path.dirname(file), 'data');
+        if (fs.existsSync(calcDataDir)) {
+          for (const entry of fs.readdirSync(calcDataDir)) {
+            if (!entry.endsWith('.ts') || entry === 'index.ts' || entry === 'types.ts') continue;
+            const cSrc = fs.readFileSync(path.join(calcDataDir, entry), 'utf8');
+            const cSlug = cSrc.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+|\/+$/g, '');
+            if (cSlug) routes.add(`/${category}/generic-calc/${cSlug}`);
+          }
+        }
+      } else {
+        routes.add(`/${category}/${slug}`);
+      }
     }
   }
 }

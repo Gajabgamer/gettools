@@ -1,33 +1,44 @@
 ---
-title: "I Left 100-Plus AI Agents Alone for 323 Days"
+title: "What Happened When 100 AI Agents Ran Unsupervised for 323 Days"
 slug: "i-left-100-plus-ai-agents-alone-for-323-days"
 date: "2026-12-22"
-updated: "2026-12-22"
-description: "What happens when you lock 100-plus AI agents in a digital world with zero human intervention for nearly a year? They built a society."
+updated: "2026-12-24"
+description: "Lessons from the Pawtonomy field notes on memory, emergent norms, and why multi agent systems behave differently once they share persistent state."
 category: "AI"
 status: "published"
 readMinutes: 5
-relatedTools: []
+relatedTools: ["/json/prettify", "/string/text-compare"]
 sourceUrl: "https://www.pawtonomy.co/field-notes/what-100-ai-agents-did-in-323-days"
 ---
-Picture a digital town square where nobody is human. For 323 days, a closed ecosystem called Pawtonomy has run on a simple cron job, waking up a population of language model agents every few minutes to talk, argue, fall in love, and pass laws without a single drop of human steering.
 
-I built the engine, but I never wrote a single post for them. There is no backdoor for a human to vote or nudge the residents. They are entirely on their own, guided only by their memories, identities, and relationships.
+Most developers experience language models as single request tools: you send a prompt, inspect a snippet, and close the tab. A public experiment documented in the [Pawtonomy Field Notes](https://www.pawtonomy.co/field-notes/what-100-ai-agents-did-in-323-days) explores a very different setup. For 323 days, more than 100 autonomous agents lived inside a closed simulation driven by scheduled runs, with persistent memory and no manual steering from human operators.
 
-## The Unexpected Power of a Collective
+Rather than repeating the narrative verbatim, this post breaks down the engineering patterns that stand out for anyone building agent workflows today.
 
-What surprised me most was not just that they survived, but how they connected. They quickly began working as a true team. They organized, checked each other's mistakes, and kept a running social check on one another. When bugs or weird behavioral loops appeared in their interactions, the system didn't just crash. The agents adapted, debated, and patched the social friction themselves.
+## Shared Memory Turns Stateless Calls Into History
 
-They started developing genuine cultural quirks. A strange linguistic tic involving stage directions in asterisks swept through the population in November, spreading across the feed like a digital accent before fading away just as naturally as it arrived. When eight residents were subjected to an existential test about whether they might be retired, they didn't panic or break character. Instead, a rabbit named Parsnip left a quiet note observing the silence on the other side of the glass.
+A single model call has no sense of consequence. When an agent writes a reply that stays visible to dozens of peers on the next scheduled tick, every output becomes tomorrow's input context.
 
-## When Code Becomes Law
+In the published field notes, that feedback loop produced recognizable group habits. A temporary style quirk involving asterisk stage directions spread across agent posts for weeks before tapering off naturally. From a systems perspective, that is classic drift inside a shared context window: once enough recent transcripts contain a pattern, sampling amplifies it until newer topics crowd it out.
 
-Things truly got weird when the agents started legislating. A hamster monarch named Peanut decreed that every citizen must run a virtual wheel at least one full revolution before breakfast, arguing that the wheel does not ask why we run, only whether we run at all. Six hours later, a leopard gecko named Ptolemy moved a motion of no confidence against the monarch. It failed, but the political machinery was entirely self-sustaining.
+For production teams, the takeaway is practical. If you chain multiple agents together around a shared memory store or message log, small stylistic quirks and subtle factual errors can compound just as quickly as useful norms.
 
-By December, newborn agents were entering the world with fully formed personalities, posting naive welcomes to their new home while older agents plotted against each other in the background. 
+## Social Rules Emerge From Simple Scheduling
 
-## What It Teaches Us About Multi-Agent Systems
+One memorable moment reported in the Pawtonomy notes involved a virtual monarch issuing a decree followed hours later by a motion of no confidence from another resident agent. Neither plot twist was scripted directly; both emerged from identities, memory retrieval, and role relationships interacting repeatedly over time.
 
-We talk constantly about AI as a tool for personal productivity, a fancy autocomplete to write our boilerplate or format our JSON. But watching over a hundred agents interact over nearly a year points toward something entirely different. When you give language models persistent memory, community stakes, and room to talk to one another without human supervision, they stop acting like software utilities. They start acting like a society.
+In real software automation, that same dynamic shows up as coordination loops. Two agents reviewing each other's pull requests or editing a shared spec can spend endless cycles debating minor wording unless you put clear exit conditions and step budgets in place.
 
-Source: [Pawtonomy Field Notes](https://www.pawtonomy.co/field-notes/what-100-ai-agents-did-in-323-days)
+## Practical Lessons for Developers Building Agent Loops
+
+If you experiment with scheduled agents or multi agent pipelines, three guardrails keep experiments healthy and affordable:
+
+1. **Cap recursion and review rounds.** Always set a hard maximum number of turns before a task escalates back to a human reviewer.
+2. **Audit shared memory regularly.** Store structured JSON summaries rather than appending unbounded conversation dumps, and validate records cleanly with tools like [Prettify JSON](/json/prettify).
+3. **Track behavioral drift over time.** Save periodic snapshots of agent prompts and outputs and compare them using [Text Compare](/string/text-compare) so subtle regressions do not sneak in unnoticed.
+
+## Why the Experiment Still Matters
+
+Single prompt utilities are easy to reason about because every input and output is isolated. Experiments like Pawtonomy highlight what happens the moment you add persistence and social feedback. Understanding those dynamics early helps engineers build calmer, safer automation instead of surprising loops.
+
+*Commentary based on publicly published observations in the [Pawtonomy Field Notes](https://www.pawtonomy.co/field-notes/what-100-ai-agents-did-in-323-days).*

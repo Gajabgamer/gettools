@@ -269,6 +269,63 @@ export default function Home() {
           );
         })}
       </Stack>
+
+      {/* Platform overview & privacy highlights */}
+      <Box component="section" mt={7}>
+        <Grid container spacing={2.5}>
+          {[
+            {
+              icon: 'lucide:shield-check',
+              title: 'Local browser processing',
+              body: 'Images, PDFs, audio, video, JSON, CSV, and text utilities run directly inside your browser using modern WebAssembly and Canvas APIs. Your files never pass through a remote upload queue.'
+            },
+            {
+              icon: 'lucide:zap',
+              title: 'Built for fast daily work',
+              body: 'Open any tool directly with no account creation, no email wall, and no watermarked exports. Star your frequent utilities or press Ctrl+K to jump straight to what you need.'
+            },
+            {
+              icon: 'lucide:book-open',
+              title: 'Guides, extensions, and notes',
+              body: 'Pair every utility with step by step how to guides, 11 lightweight Manifest V3 browser extensions, an encrypted Online Clipboard, and practical developer articles.'
+            }
+          ].map((item) => (
+            <Grid item xs={12} md={4} key={item.title}>
+              <Box
+                sx={{
+                  p: 2.5,
+                  height: '100%',
+                  borderRadius: '12px',
+                  bgcolor: 'background.paper',
+                  border: `1px solid ${theme.palette.divider}`
+                }}
+              >
+                <Icon
+                  icon={item.icon}
+                  fontSize={20}
+                  style={{
+                    color: theme.palette.primary.main,
+                    marginBottom: 10
+                  }}
+                />
+                <Typography
+                  variant="h2"
+                  sx={{ fontSize: '0.98rem', fontWeight: 700, mb: 0.75 }}
+                >
+                  {item.title}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ lineHeight: 1.65, fontSize: '0.86rem' }}
+                >
+                  {item.body}
+                </Typography>
+              </Box>
+            </Grid>
+          ))}
+        </Grid>
+      </Box>
     </Box>
   );
 }

@@ -1,0 +1,1099 @@
+export interface ToolFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ToolDocOverride {
+  overview?: string;
+  technicalDetails?: string;
+  useCases?: string[];
+  privacyNote?: string;
+  steps?: string[];
+  tips?: string[];
+  faqs?: ToolFaqItem[];
+  relatedGuideSlug?: string;
+  relatedGuideTitle?: string;
+}
+
+export interface CategoryDocProfile {
+  label: string;
+  overview: string;
+  engineLabel: string;
+  engineDetails: string;
+  privacyNote: string;
+  limitsNote: string;
+  useCases: string[];
+  steps: string[];
+  tips: string[];
+  faqs: ToolFaqItem[];
+}
+
+export interface ResolvedToolDocumentation {
+  aboutHeading: string;
+  aboutParagraphs: string[];
+  engineLabel: string;
+  technicalDetails: string;
+  limitsNote: string;
+  privacyNote: string;
+  steps: string[];
+  tips: string[];
+  useCases: string[];
+  faqs: ToolFaqItem[];
+  relatedGuide?: {
+    slug: string;
+    title: string;
+    href: string;
+  };
+}
+
+export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
+  'image-generic': {
+    label: 'Image Tools',
+    overview:
+      'Browser image utilities handle resizing, cropping, compression, background removal, watermarking, QR generation, and optical character recognition without sending photos to a remote upload server. Because processing runs on your own device, you can edit personal photos, identity documents, receipts, and client assets with instant feedback.',
+    engineLabel: 'HTML5 Canvas, WebAssembly, and local browser inference',
+    engineDetails:
+      'Standard operations such as cropping, rotation, opacity changes, color adjustments, and watermarking use the HTML5 Canvas 2D API. Compression and format conversion encode images directly inside browser memory using native encoders and WebAssembly codecs. Smart tools such as background removal and text extraction load lightweight models locally inside the tab so pixel data stays private.',
+    privacyNote:
+      'Your selected images are read into temporary browser memory as Blob or ArrayBuffer objects. No image file is uploaded to a GetTools server, stored in a database, or used for analytics. Closing or refreshing the browser tab clears the working memory automatically.',
+    limitsNote:
+      'Modern desktop browsers handle photos up to 20 to 40 MB smoothly. On mobile devices, very high resolution images (for example 48 megapixel originals) may process faster if resized first because Canvas memory scales with total pixel width multiplied by height.',
+    useCases: [
+      'Meeting strict upload limits on exam, visa, and job application portals',
+      'Preparing clean product photos, profile pictures, and social banners',
+      'Adding copyright watermarks before sharing draft work online',
+      'Extracting editable text from screenshots, slides, and scanned notes'
+    ],
+    steps: [
+      'Upload or drop an image file from your device into the input panel.',
+      'Adjust dimensions, quality, crop area, or visual settings inside the options panel.',
+      'Inspect the live preview and confirm the output dimensions or file size.',
+      'Download or copy the processed image straight back to your device.'
+    ],
+    tips: [
+      'Keep an untouched copy of your original photo before applying heavy compression or crops.',
+      'Use JPG or WebP for photographs and PNG for screenshots, logos, or transparent graphics.',
+      'If an output looks slightly soft, raise quality in small steps rather than doubling dimensions.'
+    ],
+    faqs: [
+      {
+        question: 'Are my photos uploaded to any server?',
+        answer:
+          'No. Every image tool runs locally inside your web browser using Canvas and WebAssembly libraries. Your files stay in device memory and are saved directly back to your computer or phone.'
+      },
+      {
+        question: 'Which image formats are supported?',
+        answer:
+          'Most tools accept common web formats including PNG, JPG, JPEG, and WebP. Tools that convert formats clearly list the exact target format in the options panel.'
+      },
+      {
+        question: 'Why does a large image sometimes feel slower on a phone?',
+        answer:
+          'Browsers allocate uncompressed pixel buffers in RAM while editing. A 12 megapixel photo can occupy roughly 48 MB of memory while open, so mobile devices take a moment longer than desktop computers.'
+      }
+    ]
+  },
+  png: {
+    label: 'PNG Tools',
+    overview:
+      'PNG is a lossless image format prized for crisp text, user interface screenshots, diagrams, icons, and transparent backgrounds. Dedicated PNG utilities help reduce heavy file sizes and convert lossy photos into clean PNG output without leaving your browser.',
+    engineLabel: 'WebAssembly PNG quantization and Canvas encoding',
+    engineDetails:
+      'Lossless and near lossless PNG optimization reduces redundant color palettes, metadata blocks, and deflate stream overhead inside WebAssembly workers. Conversion routines decode source pixels via the browser image pipeline and re encode clean PNG data streams with full alpha channel support.',
+    privacyNote:
+      'All PNG compression and format conversions take place inside your browser tab. Screenshots, software dashboards, and design drafts never leave your computer.',
+    limitsNote:
+      'PNG files are naturally larger than JPG for camera photographs because PNG preserves exact pixel values. If you are optimizing a photographic scene rather than graphics or screenshots, converting to WebP or JPG usually gives a much smaller file.',
+    useCases: [
+      'Shrinking heavy software screenshots before adding them to docs or blog posts',
+      'Keeping sharp edges on logos, icons, and transparent overlays',
+      'Converting JPG images into a format ready for further lossless editing'
+    ],
+    steps: [
+      'Select one or more PNG or JPG files from your computer.',
+      'Choose your compression level or output settings in the options section.',
+      'Compare the original and processed file sizes in the preview panel.',
+      'Download the final PNG file directly to your device.'
+    ],
+    tips: [
+      'For screenshots with few colors, palette quantization typically saves 50 to 70 percent with virtually no visible change.',
+      'Keep transparency intact when exporting logos or UI stickers for web use.'
+    ],
+    faqs: [
+      {
+        question: 'Does converting JPG to PNG improve photo sharpness?',
+        answer:
+          'No. Converting JPG to PNG stops future compression loss if you plan to edit the file repeatedly, yet it cannot restore detail that was already removed when the original JPG was saved.'
+      },
+      {
+        question: 'Does PNG compression keep transparent backgrounds?',
+        answer:
+          'Yes. The alpha transparency channel is preserved during optimization so logos and cutout graphics stay clean over light or dark surfaces.'
+      },
+      {
+        question: 'Why is my PNG still larger than a JPG of the same photo?',
+        answer:
+          'PNG uses lossless compression designed for flat colors, sharp lines, and text. Photographs contain thousands of subtle gradients that compress much more efficiently as JPG or WebP.'
+      }
+    ]
+  },
+  gif: {
+    label: 'GIF Tools',
+    overview:
+      'Animated GIFs remain the easiest way to drop lightweight visual loops into documentation, pull requests, chat apps, and emails because they autoplay everywhere without a video player. These tools let you build new animations from image sequences and tune playback timing locally.',
+    engineLabel: 'Browser Canvas frame decoding and WebAssembly GIF encoding',
+    engineDetails:
+      'Frames are decoded in browser memory, adjusted for timing or disposal flags, quantized to a 256 color palette per GIF specification, and reassembled into a downloadable animated GIF file using client side workers.',
+    privacyNote:
+      'Screen recordings, product demos, and frame sequences are encoded entirely inside your device memory without uploading media to external servers.',
+    limitsNote:
+      'Because GIF supports a maximum of 256 colors per frame and lacks modern inter frame video compression, short loops (under 10 seconds) at moderate dimensions stay crisp and quick to load.',
+    useCases: [
+      'Creating quick product walkthrough loops for GitHub READMEs and bug reports',
+      'Speeding up slow screen captures or slowing down fast tutorial steps',
+      'Stitching exported design frames into a shareable animated preview'
+    ],
+    steps: [
+      'Add your animated GIF or select the sequence of images you want to combine.',
+      'Set the desired frame speed, delay, or looping preference.',
+      'Preview the resulting animation directly in the result panel.',
+      'Download the finished GIF file to share anywhere.'
+    ],
+    tips: [
+      'Trim dimensions to 640 or 800 pixels wide to keep GIF sizes friendly for chat and email.',
+      'For longer clips or photographic motion, consider WebM or MP4 video instead.'
+    ],
+    faqs: [
+      {
+        question: 'Are GIF files processed on a remote server?',
+        answer:
+          'No. Frame decoding, palette generation, and encoding happen directly in your browser memory.'
+      },
+      {
+        question: 'Why can a GIF look slightly grainy compared to video?',
+        answer:
+          'The GIF standard limits each frame to 256 colors, which can create mild dithering on smooth gradients or camera footage. Flat UI captures look much sharper.'
+      },
+      {
+        question: 'Does changing speed reduce image quality?',
+        answer:
+          'Adjusting frame delay modifies timing metadata without scaling the image dimensions, keeping the visual quality closely aligned with the source file.'
+      }
+    ]
+  },
+  pdf: {
+    label: 'PDF Tools',
+    overview:
+      'PDF files often carry contracts, tax statements, resumes, academic papers, and bank records that you should not upload to unknown websites. GetTools PDF utilities perform merging, splitting, rotation, compression, image extraction, form filling, protection, and page rendering directly inside your browser.',
+    engineLabel: 'pdf.js, pdf lib, PDFium WebAssembly, and client side workers',
+    engineDetails:
+      'Document structure operations manipulate PDF objects, page trees, and cross reference tables inside browser memory. Visual rendering and rasterization run through PDF.js and WebAssembly builds of PDFium and Ghostscript workers, producing crisp page previews and downloadable PDF or PNG exports without server round trips.',
+    privacyNote:
+      'Your documents never leave your device. Because PDF handling executes locally in WebAssembly and JavaScript, sensitive paperwork, payslips, ID scans, and legal drafts stay strictly inside your computer or phone memory.',
+    limitsNote:
+      'Desktop browsers typically handle PDFs up to 50 to 100 MB comfortably. Scanned documents made of many high resolution full page photographs use more RAM during compression or conversion than text based PDFs.',
+    useCases: [
+      'Combining separate invoices, certificates, or assignments into one packet',
+      'Extracting specific pages from a long manual or textbook',
+      'Converting PDF slides into PNG images for presentations or notes',
+      'Adding password protection before emailing confidential records'
+    ],
+    steps: [
+      'Select or drop your PDF document (or multiple files when merging).',
+      'Configure page order, page ranges, quality level, or security options.',
+      'Wait briefly while the local browser worker processes the document.',
+      'Review the output summary and download your updated PDF or image archive.'
+    ],
+    tips: [
+      'Keep an original copy of signed or digitally certified PDFs because editing or merging removes existing digital signatures.',
+      'For email attachments, test medium compression first so scanned text stays legible.',
+      'Unlock password protected PDFs before combining them with other documents.'
+    ],
+    faqs: [
+      {
+        question: 'Is it safe to merge or edit confidential PDFs here?',
+        answer:
+          'Yes. All PDF operations run locally inside your browser tab. Documents are never transmitted to or stored on a GetTools server.'
+      },
+      {
+        question: 'Will editing a PDF preserve selectable text?',
+        answer:
+          'Structural operations such as merging, splitting, rotating, and password protection preserve original text layers and fonts. Raster tools such as PDF to PNG convert pages into images by design.'
+      },
+      {
+        question: 'Why did my file open slower on the first try?',
+        answer:
+          'Advanced PDF features download a small WebAssembly engine into your browser cache the first time you open the tool. Subsequent files process much faster.'
+      }
+    ]
+  },
+  video: {
+    label: 'Video Tools',
+    overview:
+      'Quick video edits such as trimming dead air, resizing for social apps, rotating sideways phone clips, changing playback speed, or merging short takes rarely require a heavy desktop editor. These browser utilities handle everyday video adjustments cleanly with no watermarks and no account required.',
+    engineLabel: 'FFmpeg compiled to WebAssembly in browser workers',
+    engineDetails:
+      'Video processing runs through WebAssembly builds of FFmpeg inside an isolated Web Worker so the interface stays responsive while frames are processed. Stream copying handles fast cuts where codecs allow, and re encoding handles resizing, cropping, rotation, speed changes, and audio mixing.',
+    privacyNote:
+      'Video files remain strictly on your device. Large clips are read from local disk into browser worker memory and written straight back out as a downloadable file without uploading over the internet.',
+    limitsNote:
+      'Because WebAssembly video encoding runs on your device CPU without dedicated server GPUs, short clips under 2 minutes or 100 MB work best. Keep the browser tab active while processing so the browser does not throttle background worker execution.',
+    useCases: [
+      'Cutting out awkward intros and outros from screen recordings or phone clips',
+      'Resizing landscape clips to smaller web friendly dimensions',
+      'Rotating accidentally upside down or sideways footage',
+      'Combining short video takes or layering background audio'
+    ],
+    steps: [
+      'Drop your video clip (MP4, WebM, or MOV) into the upload area.',
+      'Set timestamps, output size, rotation angle, speed multiplier, or audio options.',
+      'Start processing and keep the tab open until the worker finishes.',
+      'Preview the exported video and download the clean, watermark free file.'
+    ],
+    tips: [
+      'Short clips export dramatically faster than full length recordings.',
+      'If a merge fails between clips from different phones, match their resolution or frame rate first.',
+      'Use H.264 MP4 output for the widest playback compatibility across phones and browsers.'
+    ],
+    faqs: [
+      {
+        question: 'Does GetTools add watermarks to exported videos?',
+        answer:
+          'No. Every video export is completely free of watermarks, branding overlays, or account gates.'
+      },
+      {
+        question: 'Why does video processing take longer than image editing?',
+        answer:
+          'A single minute of 1080p video at 30 frames per second contains 1,800 individual images plus audio. Encoding that locally on a laptop CPU naturally takes more time than adjusting one still photo.'
+      },
+      {
+        question: 'What video formats work best?',
+        answer:
+          'Standard MP4 (H.264/AAC), WebM, and MOV clips offer the most reliable decoding and playback in modern desktop browsers.'
+      }
+    ]
+  },
+  audio: {
+    label: 'Audio Tools',
+    overview:
+      'Browser audio utilities make it simple to trim recordings, extract soundtracks from video clips, stitch multiple clips together, and adjust playback speed without installing bulky digital audio workstations.',
+    engineLabel: 'FFmpeg WebAssembly and Web Audio processing',
+    engineDetails:
+      'Audio streams are decoded inside a local Web Worker powered by WebAssembly FFmpeg. Sample rates, start and end markers, tempo adjustments, and container muxing execute directly in device memory.',
+    privacyNote:
+      'Voice memos, interviews, podcast drafts, and music files never leave your computer or phone. Processing occurs offline inside your browser once the page loads.',
+    limitsNote:
+      'Audio files are much lighter than video, so desktop and modern mobile browsers handle podcasts, voice notes, and music clips quickly. Very long uncompressed WAV recordings consume more memory than MP3 or M4A equivalents.',
+    useCases: [
+      'Extracting MP3 audio from lecture recordings or webinar videos',
+      'Trimming silence at the start and end of voice memos',
+      'Speeding up study recordings or slowing down speech for transcription',
+      'Joining multiple short voice clips into one continuous track'
+    ],
+    steps: [
+      'Select or drop your audio or video source file.',
+      'Choose start and end times, playback speed, or target export format.',
+      'Process the clip locally and listen to the preview.',
+      'Download the final audio file directly to your device.'
+    ],
+    tips: [
+      'Use MP3 for small, universally playable files and WAV when you want lossless intermediate audio.',
+      'Listen to the first few seconds after trimming to confirm the cut lands cleanly between words.'
+    ],
+    faqs: [
+      {
+        question: 'Are my voice recordings uploaded anywhere?',
+        answer:
+          'No. Audio decoding and export run locally inside your browser tab with zero server uploads.'
+      },
+      {
+        question: 'Can I pull audio out of an MP4 video?',
+        answer:
+          'Yes. Use the Extract Audio tool to isolate the audio track from common video containers directly in your browser.'
+      },
+      {
+        question: 'Does changing speed make voices sound robotic?',
+        answer:
+          'Moderate adjustments between 0.75x and 1.5x generally stay natural. Extreme shifts above 2x compress audio timing noticeably.'
+      }
+    ]
+  },
+  converters: {
+    label: 'Converter Tools',
+    overview:
+      'Format conversion tools bridge incompatibilities between apps, websites, and devices. Whether you need to swap a modern WebP photo for JPG, convert an audio file to MP3, or turn a short clip into an animated GIF, these converters run cleanly in your browser.',
+    engineLabel: 'HTML5 Canvas and WebAssembly FFmpeg workers',
+    engineDetails:
+      'Still image conversions decode through browser image codecs and re encode using native Canvas encoders. Audio and video conversions run inside WebAssembly FFmpeg workers so container formats and codecs transform entirely client side.',
+    privacyNote:
+      'Files stay strictly on your device during conversion. No source file or exported file is saved to a remote server.',
+    limitsNote:
+      'Still image conversions complete almost instantaneously. Media conversions scale with file duration and resolution, so shorter clips finish faster on laptops and phones.',
+    useCases: [
+      'Opening or uploading WebP downloads on legacy forms that only accept JPG',
+      'Turning short reaction videos or bug captures into shareable GIFs',
+      'Converting rare audio formats into widely supported MP3 or WAV files'
+    ],
+    steps: [
+      'Drop your source file into the converter input panel.',
+      'Select your desired output format, quality, or dimension options.',
+      'Verify the preview or output details once conversion completes.',
+      'Download the newly formatted file right away.'
+    ],
+    tips: [
+      'Converting between two lossy formats (for example JPG to WebP) slightly re encodes pixels, so keep your original file when possible.',
+      'Choose WebP for modern websites that prioritize speed and JPG for maximum compatibility with older portals.'
+    ],
+    faqs: [
+      {
+        question: 'Is there a daily file limit or sign up requirement?',
+        answer:
+          'No. Because conversion runs on your own device CPU rather than paid cloud servers, you can convert files freely without creating an account.'
+      },
+      {
+        question: 'Will converting media preserve the original quality?',
+        answer:
+          'Lossless outputs such as PNG or WAV preserve exact decoded samples, while compressed outputs such as JPG or MP3 trade minor detail for much smaller file sizes.'
+      },
+      {
+        question: 'Do converted files contain tracking watermarks?',
+        answer: 'No. Exported files contain only your converted media.'
+      }
+    ]
+  },
+  json: {
+    label: 'JSON Tools',
+    overview:
+      'JSON is the backbone of modern web APIs, configuration files, and cloud logs. Developers often paste sensitive webhook payloads or user records into random online formatters without realizing those payloads are logged remotely. GetTools JSON utilities validate, prettify, minify, sort, compare, escape, and convert JSON entirely inside your browser.',
+    engineLabel: 'Native JavaScript JSON parser and structured diff engine',
+    engineDetails:
+      'Parsing, validation, formatting, sorting, escaping, and stringification use V8 / browser native JSON routines paired with deterministic key traversal and structural comparison algorithms. No external API calls are made when you paste data.',
+    privacyNote:
+      'API responses, bearer tokens, webhook logs, and configuration blobs stay inside your local browser tab memory. Nothing is sent over the network, making these tools far safer than server backed formatters.',
+    limitsNote:
+      'Typical API payloads up to several megabytes format in milliseconds. Extremely large log dumps above 20 to 30 MB may feel smoother in a streaming command line utility such as jq.',
+    useCases: [
+      'Debugging minified API responses and locating trailing commas or bad quotes',
+      'Preparing single line JSON values for environment variables and secrets managers',
+      'Converting arrays of JSON objects into CSV spreadsheets for non technical teammates',
+      'Comparing two environment configurations side by side before deployment'
+    ],
+    steps: [
+      'Paste raw JSON text or upload a .json file into the input editor.',
+      'Adjust indentation, sorting, escaping, or target format settings as needed.',
+      'Inspect the formatted result or exact validation feedback immediately.',
+      'Copy the cleaned output or download it as a file.'
+    ],
+    tips: [
+      'Strict JSON requires double quotes around keys and string values and does not allow trailing commas or comments.',
+      'Mask live secrets and session tokens before pasting screenshots or outputs into chat threads.'
+    ],
+    faqs: [
+      {
+        question: 'Is it safe to paste production API responses here?',
+        answer:
+          'Processing happens locally inside your browser tab without uploading text to a server. Even so, it is good security hygiene to redact live secret keys before sharing formatted snippets elsewhere.'
+      },
+      {
+        question: 'Why does my JavaScript object fail JSON validation?',
+        answer:
+          'JavaScript allows single quotes, unquoted property names, trailing commas, and undefined values. Standard JSON strictly requires double quoted keys and strings with no trailing commas.'
+      },
+      {
+        question: 'Can I convert nested JSON objects into CSV?',
+        answer:
+          'Yes. The JSON to CSV utility flattens arrays of objects into spreadsheet columns ready for Excel or Google Sheets.'
+      }
+    ]
+  },
+  csv: {
+    label: 'CSV Tools',
+    overview:
+      'CSV files are universal across spreadsheets, databases, CRM exports, and analytics pipelines, yet they break easily when delimiters mismatch, columns shift, or blank rows sneak in. These browser utilities inspect, reshape, convert, and repair CSV datasets instantly on your device.',
+    engineLabel: 'Client side RFC 4180 aware CSV parser and transformer',
+    engineDetails:
+      'Text streams are parsed into row and column matrices in JavaScript with delimiter detection and quote handling, enabling reliable transformations such as swapping columns, transposing rows, finding incomplete records, and exporting JSON, TSV, XML, or YAML.',
+    privacyNote:
+      'Customer spreadsheets, sales exports, student rosters, and financial tables stay entirely inside your browser memory. No spreadsheet data is transmitted to a remote server.',
+    limitsNote:
+      'Files with thousands to tens of thousands of rows transform quickly in desktop browsers. Multi hundred megabyte warehouse exports are better handled with Python, DuckDB, or command line scripts.',
+    useCases: [
+      'Finding malformed rows with missing or extra columns before a database import',
+      'Switching comma delimited exports to semicolons or tabs for regional Excel locales',
+      'Converting spreadsheet exports into clean JSON, YAML, or XML payloads',
+      'Rearranging or transposing columns without opening heavy spreadsheet software'
+    ],
+    steps: [
+      'Paste CSV rows directly or load a .csv file from your computer.',
+      'Choose your delimiter, column indices, or target output format.',
+      'Review the transformed table text and spot check header alignment.',
+      'Copy the clean result or download the updated file.'
+    ],
+    tips: [
+      'Always verify whether values containing commas are wrapped in double quotes.',
+      'Run Find Incomplete CSV Records whenever a database importer throws a vague column count error.'
+    ],
+    faqs: [
+      {
+        question: 'Will my spreadsheet data be stored online?',
+        answer:
+          'No. Every CSV utility runs inside your browser tab memory and discards working data when you clear the editor or close the tab.'
+      },
+      {
+        question: 'Why does Excel split my CSV into one column?',
+        answer:
+          'Some regional versions of Excel expect semicolons instead of commas. Use the Change CSV Separator tool to convert delimiters cleanly.'
+      },
+      {
+        question: 'Can I handle quoted values with commas inside them?',
+        answer:
+          'Yes. Standard quoted fields are respected when splitting rows into columns so addresses and product names remain intact.'
+      }
+    ]
+  },
+  xml: {
+    label: 'XML Tools',
+    overview:
+      'XML powers RSS feeds, SVG assets, sitemaps, Android layouts, and enterprise SOAP APIs. These lightweight browser utilities format unreadable single line XML documents into clean indented trees and verify tag structure locally.',
+    engineLabel: 'Browser DOMParser and deterministic XML formatter',
+    engineDetails:
+      'Validation leverages the native browser XML DOMParser to detect unclosed tags, mismatched attributes, illegal characters, and malformed declarations. Formatting walks nodes cleanly to apply consistent indentation without changing data values.',
+    privacyNote:
+      'Configuration files, feeds, and sitemaps remain inside your browser tab and are never sent to external servers.',
+    limitsNote:
+      'Standard feeds, sitemaps, and configuration manifests up to several megabytes format and validate almost instantly.',
+    useCases: [
+      'Formatting minified sitemap.xml or SOAP payloads for code review',
+      'Finding exact line mismatches in broken Android or Maven XML files',
+      'Verifying RSS feeds before publishing'
+    ],
+    steps: [
+      'Paste raw XML text into the input panel.',
+      'Pick your preferred indentation spacing if formatting.',
+      'Check the output panel for clean indented markup or syntax errors.',
+      'Copy the valid XML straight back into your editor.'
+    ],
+    tips: [
+      'Special characters such as ampersands inside text values must be escaped as &amp; in valid XML.',
+      'Every XML document must contain a single root wrapper element.'
+    ],
+    faqs: [
+      {
+        question: 'Does XML validation send my file to an online checker?',
+        answer:
+          'No. Parsing uses your browser built in XML parser entirely offline.'
+      },
+      {
+        question: 'What is the most common XML syntax error?',
+        answer:
+          'Unescaped ampersands inside URLs or text nodes and mismatched opening and closing tag names cause the majority of validation failures.'
+      },
+      {
+        question: 'Can I beautify SVG files or sitemap.xml files?',
+        answer:
+          'Yes. Both SVG graphics and XML sitemaps are valid XML dialects and format cleanly.'
+      }
+    ]
+  },
+  string: {
+    label: 'Text Tools',
+    overview:
+      'Everyday writing, editing, and coding involve repetitive text chores: removing duplicate lines, comparing drafts, cleaning invisible Unicode characters, generating URL slugs, encoding Base64 or URL strings, counting words, and fixing capitalization. These fast browser utilities handle text transformations instantly with zero network calls.',
+    engineLabel: 'Client side JavaScript string and regular expression engine',
+    engineDetails:
+      'Transformations execute synchronously in browser memory using Unicode aware regular expressions, native UTF 8 text encoders, cryptographic randomness (for password generation), and line by line diff algorithms.',
+    privacyNote:
+      'Draft emails, code snippets, logs, and notes stay strictly inside your browser tab. Sensitive text is never transmitted, logged, or stored remotely.',
+    limitsNote:
+      'Desktop and mobile browsers process tens of thousands of lines smoothly. For multi gigabyte log files, command line tools such as grep, sed, or ripgrep are better suited.',
+    useCases: [
+      'Comparing two drafts or config files side by side to spot exact edits',
+      'Cleaning pasted PDF text, smart quotes, or invisible control characters',
+      'Encoding and decoding URL parameters or Base64 strings during debugging',
+      'Generating strong random passwords and clean SEO slugs'
+    ],
+    steps: [
+      'Paste or type your text into the input panel.',
+      'Choose formatting rules, separators, case style, or comparison options.',
+      'Review the updated output live as you adjust settings.',
+      'Copy the clean text straight to your clipboard.'
+    ],
+    tips: [
+      'Use Hidden Character Detector when pasted code fails mysteriously despite looking normal.',
+      'Trim trailing spaces before comparing two lists or running deduplication.'
+    ],
+    faqs: [
+      {
+        question: 'Is my pasted text saved or logged anywhere?',
+        answer:
+          'No. Text utilities process everything locally inside your browser tab memory with no backend storage.'
+      },
+      {
+        question: 'Do these tools handle emojis and non English scripts?',
+        answer:
+          'Yes. Modern JavaScript strings operate on UTF 16 code units and utilities are written to handle Unicode characters carefully.'
+      },
+      {
+        question: 'Are generated passwords truly random?',
+        answer:
+          'The Password Generator relies on the browser Web Crypto API (crypto.getRandomValues) rather than predictable Math.random values.'
+      }
+    ]
+  },
+  list: {
+    label: 'List Tools',
+    overview:
+      'Whenever you copy keywords, email addresses, IDs, or todo items from spreadsheets and chat messages, cleaning them manually wastes time. List utilities sort, shuffle, deduplicate, reverse, chunk, wrap, unwrap, and inspect line based collections in seconds.',
+    engineLabel: 'Deterministic JavaScript array and Set operations',
+    engineDetails:
+      'Input text is split by your chosen separator (newline, comma, or custom delimiter), processed with native array, Map, Set, and Fisher Yates shuffle algorithms, and joined cleanly back into structured text.',
+    privacyNote:
+      'Contact lists, customer IDs, keyword research, and inventory sheets stay strictly inside your browser tab with no uploads.',
+    limitsNote:
+      'Lists containing up to 100,000 items sort and deduplicate smoothly on modern desktop browsers.',
+    useCases: [
+      'Wrapping raw IDs in quotes and commas to paste into SQL IN clauses',
+      'Splitting huge recipient lists into smaller batches with Chunk List',
+      'Finding unique values or spotting the most frequent entries in logs',
+      'Randomizing quiz questions, giveaway entries, or test orderings'
+    ],
+    steps: [
+      'Paste your newline or comma separated list into the input box.',
+      'Select your delimiter, sort order, batch size, or wrapper characters.',
+      'Inspect the cleaned list preview immediately.',
+      'Copy or download the finished list for your app or query.'
+    ],
+    tips: [
+      'Enable trimming if copied items include accidental leading or trailing spaces.',
+      'Use Find Most Popular to quickly spot noisy error codes or top tags inside pasted logs.'
+    ],
+    faqs: [
+      {
+        question: 'Can I use custom delimiters instead of line breaks?',
+        answer:
+          'Yes. Most list utilities allow you to switch between newlines, commas, semicolons, spaces, or custom separators.'
+      },
+      {
+        question: 'Does sorting respect numbers as well as letters?',
+        answer:
+          'Where available, you can pick alphabetical, reverse, or numeric sorting so 2 comes before 10.'
+      },
+      {
+        question: 'Is my pasted list private?',
+        answer:
+          'Yes. Everything executes inside your local browser memory with zero network transfer.'
+      }
+    ]
+  },
+  number: {
+    label: 'Number & Math Tools',
+    overview:
+      'From converting storage units and spelling out invoice amounts to generating sequences, random ports, and solving practical engineering formulas, these calculators deliver instant answers right inside your browser without clutter.',
+    engineLabel: 'Client side JavaScript arithmetic and Web Crypto randomness',
+    engineDetails:
+      'Calculations execute immediately using IEEE 754 floating point arithmetic, explicit unit conversion factors (supporting both decimal SI and binary IEC units where relevant), and Web Crypto API randomness for unbiased random number and port generation.',
+    privacyNote:
+      'Values you enter remain strictly inside your browser tab. No calculations or inputs are sent to a remote server.',
+    limitsNote:
+      'Standard JavaScript numbers maintain exact integer precision up to 2^53 minus 1. Always double check safety critical engineering or electrical results against official standards before physical installation.',
+    useCases: [
+      'Converting MB, MiB, GB, and GiB accurately when sizing cloud disks',
+      'Writing exact check or invoice amounts using Number to Words',
+      'Checking Ohm law values or cable voltage drop for low voltage projects',
+      'Generating non privileged random TCP ports during local development'
+    ],
+    steps: [
+      'Enter your starting value, range, or measurement units.',
+      'Pick the unit system or formatting preferences in the options panel.',
+      'Read the computed answer immediately as values update live.',
+      'Copy the result directly into your document, script, or specification.'
+    ],
+    tips: [
+      'Remember that disk manufacturers advertise decimal GB (1,000 MB) while operating systems often display binary GiB (1,024 MiB).',
+      'For hardware and electrical calculations, keep a safety margin above minimum calculated wire or power limits.'
+    ],
+    faqs: [
+      {
+        question: 'Do calculations work offline once the page loads?',
+        answer:
+          'Yes. All formulas and conversions execute purely in local JavaScript with zero server dependency.'
+      },
+      {
+        question: 'Why does a 1 TB drive show less than 1,000 GB in Windows?',
+        answer:
+          'Drive makers measure 1 TB using base 10 (1,000 bytes per KB), whereas Windows labels binary GiB (1,024 bytes per KiB) as GB. Byte Converter shows both clearly.'
+      },
+      {
+        question:
+          'Are engineering calculator outputs certified for construction?',
+        answer:
+          'No. Treat engineering and physics calculators as fast reference estimates and confirm safety critical installations with local electrical or structural codes.'
+      }
+    ]
+  },
+  time: {
+    label: 'Time & Date Tools',
+    overview:
+      'Working across UTC servers, Unix epoch timestamps, cron schedules, Discord chat timestamps, and global time zones causes endless off by one bugs. GetTools time utilities calculate, convert, and verify dates cleanly inside your browser.',
+    engineLabel: 'Native JavaScript Date, Intl.DateTimeFormat, and cron parser',
+    engineDetails:
+      'Conversions distinguish between 10 digit Unix seconds and 13 digit JavaScript milliseconds, apply exact Gregorian leap year rules, compute elapsed intervals across UTC offsets, and evaluate standard five field cron expressions.',
+    privacyNote:
+      'Timestamps, schedules, and log dates stay locally inside your browser tab memory.',
+    limitsNote:
+      'Time zone display reflects your device IANA time zone database. Historical daylight saving transitions depend on your browser operating system data.',
+    useCases: [
+      'Decoding 10 digit or 13 digit Unix timestamps from API logs and databases',
+      'Building Discord timestamp tags that render in each reader local time zone',
+      'Checking exact durations between project milestones or incident logs',
+      'Translating cryptic cron strings into plain English before deploying jobs'
+    ],
+    steps: [
+      'Enter a timestamp, date, duration, or cron expression.',
+      'Select UTC, local time, or output format options.',
+      'Check the live converted breakdown and preview.',
+      'Copy the formatted date string, cron expression, or Discord tag.'
+    ],
+    tips: [
+      'Unix timestamps with 10 digits represent seconds; 13 digits represent milliseconds.',
+      'Store server dates in UTC and format them into local time zones only at display time.'
+    ],
+    faqs: [
+      {
+        question:
+          'What is the difference between seconds and milliseconds timestamps?',
+        answer:
+          'Standard POSIX systems, Python, and databases commonly store Unix time in seconds (10 digits today). JavaScript Date.now() stores milliseconds (13 digits). Mixing the two shifts dates by a factor of 1,000.'
+      },
+      {
+        question: 'Do these tools adjust for leap years automatically?',
+        answer:
+          'Yes. Standard Gregorian leap year rules (divisible by 4, excluding centuries unless divisible by 400) are applied automatically.'
+      },
+      {
+        question: 'Does Discord timestamp syntax work across time zones?',
+        answer:
+          'Yes. Discord parses the underlying Unix timestamp and shows every viewer the exact date and time converted to their own device time zone.'
+      }
+    ]
+  }
+};
+
+export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
+  'pdf/merge-pdf': {
+    overview:
+      'Combine two or more PDF files into a single organized document directly in your browser. Whether you are bundling scanned receipts, assembling job application packets, or joining exported report chapters, pages remain sharp with selectable text preserved.',
+    technicalDetails:
+      'Merge PDF parses each input file page tree using pdf lib inside browser memory, copies page objects and embedded fonts into a fresh PDF document, and streams out a downloadable binary without touching a remote server.',
+    useCases: [
+      'Combining cover letter, resume, and portfolio PDFs into one application file',
+      'Merging monthly invoices or receipts for accounting review',
+      'Joining scanned assignment pages saved from a mobile scanner app'
+    ],
+    steps: [
+      'Upload or drop two or more PDF files in the order you want them combined.',
+      'Reorder or remove any file in the list before merging.',
+      'Generate the merged PDF and check the final page count.',
+      'Download the combined document directly to your device.'
+    ],
+    faqs: [
+      {
+        question: 'Does merging PDFs reduce text sharpness or image quality?',
+        answer:
+          'No. Page content streams, vector graphics, and embedded fonts are copied directly without rasterizing pages into images.'
+      },
+      {
+        question: 'Can I merge password protected PDFs?',
+        answer:
+          'Unlock protected documents first or remove their password before merging, since encrypted page trees cannot be copied without decryption.'
+      },
+      {
+        question: 'How many PDFs can I combine at once?',
+        answer:
+          'You can combine multiple files depending on available device RAM. Typical desktop browsers merge dozens of standard documents in a few seconds.'
+      }
+    ],
+    relatedGuideSlug: 'merge-pdf-files-privately',
+    relatedGuideTitle: 'Merge PDF Files Privately Guide'
+  },
+  'pdf/split-pdf': {
+    overview:
+      'Break a large PDF into smaller files or pull out only the exact pages you need. This is ideal when a portal asks for one certificate from a scanned packet or when you want to share a single chapter from a long manual.',
+    technicalDetails:
+      'Split PDF reads page indices from the source document structure using pdf lib and writes selected page ranges into new standalone PDF files in memory, preserving original layout, links, and selectable text.',
+    steps: [
+      'Load the PDF document you want to split.',
+      'Enter the specific page numbers or ranges you want extracted.',
+      'Process the document locally inside your browser.',
+      'Download the extracted PDF file or packaged pages.'
+    ],
+    faqs: [
+      {
+        question: 'Will splitting alter page formatting or margins?',
+        answer:
+          'No. Extracted pages retain their original page dimensions, orientation, embedded fonts, and vector crispness.'
+      },
+      {
+        question: 'Is there any limit on file privacy?',
+        answer:
+          'Every split runs locally in your browser memory, so contracts and tax documents stay on your computer.'
+      },
+      {
+        question: 'Can I pull non consecutive pages like 1, 4, and 7?',
+        answer:
+          'Yes. Specify individual pages or comma separated ranges to extract exactly the sections you need.'
+      }
+    ],
+    relatedGuideSlug: 'split-pdf-extract-pages',
+    relatedGuideTitle: 'Split PDF & Extract Pages Guide'
+  },
+  'pdf/compress-pdf': {
+    overview:
+      'Shrink oversized PDF files so they pass strict email attachment limits and online portal caps. Scanned documents and slide decks with large embedded photos typically see the biggest size savings.',
+    technicalDetails:
+      'Compression runs inside a local WebAssembly worker powered by Ghostscript (gs.js), optimizing embedded raster image resolutions, color streams, and redundant PDF object data without uploading the document to an external cloud queue.',
+    faqs: [
+      {
+        question: 'Why did my text only PDF shrink only slightly?',
+        answer:
+          'Text only PDFs already store characters compactly as vector paths and font subsets. Large savings happen primarily on PDFs containing high resolution scans or embedded photos.'
+      },
+      {
+        question: 'Will compressed PDFs remain readable?',
+        answer:
+          'Start with balanced compression settings and inspect small body text and tables before submitting official paperwork.'
+      },
+      {
+        question: 'Does compression upload my document?',
+        answer:
+          'No. Ghostscript executes locally inside your browser via WebAssembly.'
+      }
+    ]
+  },
+  'pdf/pdf-to-png': {
+    overview:
+      'Render PDF pages as crisp PNG images for embedding in slide decks, documentation, messaging apps, or design mockups. Each page converts cleanly inside your browser without uploading private slides or contracts.',
+    technicalDetails:
+      'PDF pages are drawn onto high resolution HTML5 Canvas surfaces via pdf.js and exported as lossless PNG files, packaged conveniently for download.',
+    relatedGuideSlug: 'convert-pdf-to-png-images',
+    relatedGuideTitle: 'Convert PDF Pages to PNG Guide'
+  },
+  'pdf/protect-pdf': {
+    overview:
+      'Lock sensitive PDF documents with a password before sending them via email or cloud storage. Protection applies encryption directly inside your browser so neither the file nor your chosen password ever leaves your device.',
+    technicalDetails:
+      'Encryption runs locally using WebAssembly PDF tooling to apply password based document security before saving the locked PDF output.',
+    faqs: [
+      {
+        question: 'Can you recover my password if I forget it?',
+        answer:
+          'No. Neither your file nor your password is ever sent to GetTools, so store your password safely in a password manager before deleting your unlocked copy.'
+      },
+      {
+        question: 'Does password protection alter visual quality?',
+        answer:
+          'No. Document content, page layout, and text sharpness remain identical to the input file.'
+      },
+      {
+        question: 'Do standard PDF viewers open the protected file?',
+        answer:
+          'Yes. Modern browsers, Adobe Acrobat Reader, macOS Preview, and mobile PDF apps prompt for the password before displaying contents.'
+      }
+    ],
+    relatedGuideSlug: 'password-protect-pdf-online',
+    relatedGuideTitle: 'Password Protect a PDF Guide'
+  },
+  'image-generic/compress': {
+    overview:
+      'Reduce photo and screenshot file sizes dramatically while keeping details sharp for websites, emails, and strict form upload limits. Live previews help you dial in the exact balance between clarity and kilobytes.',
+    technicalDetails:
+      'Browser based encoders recompress image streams locally in memory with adjustable quality levels, dimensions, and output formats. Comparing before and after byte sizes happens instantaneously without network uploads.',
+    useCases: [
+      'Meeting 50 KB or 100 KB upload limits on government, exam, and visa forms',
+      'Improving web page loading speed by trimming oversized hero images',
+      'Sending clear photos over email without hitting attachment caps'
+    ],
+    relatedGuideSlug: 'compress-image-to-50kb',
+    relatedGuideTitle: 'Compress Image to 50KB Guide'
+  },
+  'image-generic/resize': {
+    overview:
+      'Resize images to exact pixel widths, heights, or percentages while maintaining crisp proportions. Ideal for passport photos, profile pictures, app icons, and blog thumbnails.',
+    technicalDetails:
+      'Resampling draws the source bitmap onto a target HTML5 Canvas using high quality browser interpolation before encoding the resized output locally.',
+    relatedGuideSlug: 'resize-passport-photo-online',
+    relatedGuideTitle: 'Resize Passport & ID Photo Guide'
+  },
+  'image-generic/remove-background': {
+    overview:
+      'Separate subjects from cluttered backgrounds directly inside your browser to create transparent PNG cutouts for profile photos, resumes, presentations, and product shots.',
+    technicalDetails:
+      'An open source segmentation model executes locally through ONNX Runtime Web (using WebAssembly or WebGPU where available). Once the model downloads into browser cache on first run, your image pixels stay entirely on your device.',
+    faqs: [
+      {
+        question: 'Why does the first image take longer to process?',
+        answer:
+          'The segmentation model weights download into your browser cache the first time you run the tool. Subsequent images process much faster locally.'
+      },
+      {
+        question: 'What background format does the exported image use?',
+        answer:
+          'Cutouts export as PNG files with transparent alpha backgrounds so you can drop them cleanly onto any color or template.'
+      },
+      {
+        question: 'Does this upload my portrait to an AI API?',
+        answer:
+          'No. Inference runs locally inside your browser tab via ONNX Runtime Web.'
+      }
+    ],
+    relatedGuideSlug: 'remove-image-background-for-profile',
+    relatedGuideTitle: 'Remove Image Background Guide'
+  },
+  'image-generic/image-to-text': {
+    overview:
+      'Pull editable text directly from screenshots, scanned pages, error dialogs, receipts, and lecture slides using optical character recognition inside your browser.',
+    technicalDetails:
+      'OCR runs client side in WebAssembly workers without sending screenshots or scanned documents to a cloud transcription service. High contrast, horizontal text produces the highest recognition accuracy.',
+    faqs: [
+      {
+        question: 'How can I get better OCR accuracy?',
+        answer:
+          'Crop out distracting margins, make sure text sits horizontally, and use sharp high contrast screenshots rather than blurry angled photos.'
+      },
+      {
+        question: 'Are screenshots sent to a cloud OCR service?',
+        answer:
+          'No. Recognition executes locally inside your browser tab memory.'
+      },
+      {
+        question: 'Can it handle screenshots of code or error messages?',
+        answer:
+          'Yes, though you should always double check punctuation, underscores, and lookalike characters such as 0 and O or 1 and l.'
+      }
+    ],
+    relatedGuideSlug: 'extract-text-from-screenshot',
+    relatedGuideTitle: 'Extract Text from Screenshot Guide'
+  },
+  'image-generic/qr-code': {
+    overview:
+      'Generate crisp, scannable QR codes for URLs, Wi Fi networks, contact details, or short text notes directly inside your browser. Download sharp graphics ready for print posters, slides, or packaging.',
+    technicalDetails:
+      'QR matrices encode input payloads locally with configurable error correction levels so codes stay reliable even when printed small or slightly scuffed.',
+    relatedGuideSlug: 'create-qr-code-for-wifi-or-url',
+    relatedGuideTitle: 'Create QR Code for Wi Fi or URL Guide'
+  },
+  'image-generic/watermark': {
+    overview:
+      'Stamp subtle text or logo watermarks onto images to protect drafts, portfolios, proof sheets, and sample documents before sharing them publicly.',
+    technicalDetails:
+      'Overlay layers render directly onto the HTML5 Canvas with custom opacity, font styling, tiling, or corner positioning before exporting the flattened image file.',
+    relatedGuideSlug: 'add-watermark-to-photos',
+    relatedGuideTitle: 'Add Watermark to Photos Guide'
+  },
+  'png/compress-png': {
+    relatedGuideSlug: 'compress-png-without-losing-quality',
+    relatedGuideTitle: 'Compress PNG Without Losing Quality Guide'
+  },
+  'png/convert-jgp-to-png': {
+    relatedGuideSlug: 'convert-jpg-to-png-transparent',
+    relatedGuideTitle: 'Convert JPG to PNG Guide'
+  },
+  'video/trim': {
+    relatedGuideSlug: 'trim-video-without-watermark',
+    relatedGuideTitle: 'Trim Video Without Watermark Guide'
+  },
+  'audio/extract-audio': {
+    relatedGuideSlug: 'extract-mp3-audio-from-video',
+    relatedGuideTitle: 'Extract MP3 Audio from Video Guide'
+  },
+  'json/prettify': {
+    overview:
+      'Turn dense single line JSON payloads into clean, indented, easy to read output and catch syntax errors immediately without sending private API responses to a remote server.',
+    technicalDetails:
+      'Uses native browser JSON.parse and JSON.stringify formatting with configurable indentation depth and clear syntax error reporting for missing quotes, brackets, or trailing commas.',
+    relatedGuideSlug: 'format-and-validate-json',
+    relatedGuideTitle: 'Format & Validate JSON Guide'
+  },
+  'json/json-to-csv': {
+    relatedGuideSlug: 'convert-json-to-csv-for-excel',
+    relatedGuideTitle: 'Convert JSON to CSV for Excel Guide'
+  },
+  'json/minify': {
+    overview:
+      'Strip whitespace, indentation, and line breaks from JSON payloads to produce compact single line strings ideal for environment variables, HTTP bodies, and storage configs.',
+    technicalDetails:
+      'Parses input strictly through native JSON.parse to guarantee structural validity, then re serializes without spacing using JSON.stringify.',
+    useCases: [
+      'Packing service account JSON credentials into a single line environment variable',
+      'Shrinking config payloads embedded inside scripts or CI secrets',
+      'Validating structure while removing extra bytes'
+    ]
+  },
+  'json/validateJson': {
+    overview:
+      'Verify whether a JSON payload, config file, or API response follows strict RFC 8259 JSON syntax before shipping code or triggering a webhook.',
+    technicalDetails:
+      'Validates input directly inside your browser via native JSON parsing and pinpoints syntax mistakes such as trailing commas, unquoted keys, single quotes, or unclosed brackets.'
+  },
+  'string/remove-duplicate-lines': {
+    relatedGuideSlug: 'remove-duplicate-lines-from-list',
+    relatedGuideTitle: 'Remove Duplicate Lines Guide'
+  },
+  'string/text-compare': {
+    relatedGuideSlug: 'compare-two-texts-side-by-side',
+    relatedGuideTitle: 'Compare Two Texts Side by Side Guide'
+  },
+  'string/password-generator': {
+    overview:
+      'Create strong, unpredictable passwords and passphrases directly inside your browser using cryptographically secure randomness. Customize length, symbols, numbers, and ambiguous character filtering to match any site policy.',
+    technicalDetails:
+      'Random characters are selected using the browser Web Crypto API (crypto.getRandomValues) rather than Math.random, running completely offline once the page loads so generated passwords never travel over the internet.',
+    faqs: [
+      {
+        question: 'Are generated passwords sent to GetTools servers?',
+        answer:
+          'No. Generation runs purely inside your device browser using Web Crypto APIs. Nothing is transmitted or saved.'
+      },
+      {
+        question: 'How long should a strong password be?',
+        answer:
+          'Aim for at least 14 to 16 random characters for important accounts, and store unique passwords inside a reputable password manager.'
+      },
+      {
+        question: 'Why avoid similar characters like l, 1, O, and 0?',
+        answer:
+          'Excluding lookalike characters helps prevent typos whenever you must read and type a temporary password across devices.'
+      }
+    ]
+  },
+  'string/base64': {
+    overview:
+      'Encode plain text into Base64 or decode Base64 strings back into readable text directly inside your browser. Helpful for inspecting HTTP Authorization headers, Kubernetes secrets, data URIs, and JWT segments.',
+    technicalDetails:
+      'Handles UTF 8 multi byte characters properly before Base64 encoding and decoding, keeping all decoded tokens strictly inside local tab memory.'
+  },
+  'time/convert-unix-to-date': {
+    relatedGuideSlug: 'convert-unix-timestamp-to-date',
+    relatedGuideTitle: 'Convert Unix Timestamp to Date Guide'
+  },
+  'time/crontab-guru': {
+    overview:
+      'Decode five field cron schedule expressions into clear human readable English and test upcoming run schedules before deploying automated backups, scripts, or CI workflows.',
+    technicalDetails:
+      'Evaluates minute, hour, day of month, month, and day of week syntax locally including wildcards, step intervals, ranges, and comma separated lists.'
+  },
+  'time/discord-timestamp': {
+    overview:
+      'Build Discord timestamp tags that automatically display event times in every reader local time zone. Pick a date and time, choose a display style such as relative countdown or full date, and copy the tag straight into chat.',
+    technicalDetails:
+      'Converts your selected local date into a 10 digit Unix epoch second value wrapped in Discord native <t:EPOCH:FORMAT> markdown syntax.'
+  },
+  'number/byte-converter': {
+    overview:
+      'Convert cleanly between bits, bytes, kilobytes, megabytes, gigabytes, terabytes, and their binary IEC equivalents (KiB, MiB, GiB, TiB) when estimating downloads, storage drives, or cloud billing.',
+    technicalDetails:
+      'Distinguishes decimal SI base 1000 multipliers from binary base 1024 multipliers and handles bits versus bytes (factor of 8) accurately.'
+  },
+  'number/generic-calc/ohms-law': {
+    overview:
+      'Calculate voltage, current, resistance, and electrical power using Ohm law (V = I × R) and Watt law (P = V × I) right in your browser. Ideal for electronics learners, bench testing, and quick circuit sanity checks.',
+    technicalDetails:
+      'Solves missing DC circuit parameters from any two known inputs and updates derived power and unit conversions instantaneously.'
+  },
+  'number/generic-calc/cable-voltage-drop': {
+    overview:
+      'Estimate voltage drop along a copper or aluminum cable run based on length, wire gauge, current draw, and supply voltage so connected devices stay within healthy operating tolerances.',
+    technicalDetails:
+      'Applies conductor resistivity across round trip run length to estimate volt loss and percentage drop. Always confirm final wire sizing against local electrical codes before installation.'
+  },
+  'number/generic-calc/area-sphere': {
+    overview:
+      'Compute the total surface area of a sphere (4πr²) instantly from its radius or diameter for geometry homework, manufacturing estimates, and tank coating calculations.',
+    technicalDetails:
+      'Evaluates surface area using double precision Math.PI arithmetic in browser memory with support for flexible length units.'
+  },
+  'number/generic-calc/volume-sphere': {
+    overview:
+      'Calculate the internal volume of a sphere (4/3 × πr³) quickly from its radius or diameter for physics exercises, storage planning, and 3D modeling checks.',
+    technicalDetails:
+      'Applies exact cubic radius scaling using double precision floating point math right inside your browser tab.'
+  },
+  'number/generic-calc/slackline-tension': {
+    overview:
+      'Estimate line tension forces on a slackline setup using span length, sag amount, and rider weight so riggers can understand how shallow sag dramatically multiplies anchor load.',
+    technicalDetails:
+      'Uses standard static equilibrium approximation (T ≈ W × L / (4 × s)) to illustrate force amplification. Always verify outdoor rigging hardware ratings with qualified safety margins.'
+  }
+};
+
+function cleanSentence(text: string): string {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return '';
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+export function getToolDocumentation(input: {
+  category: string;
+  slug: string;
+  title: string;
+  description: string;
+}): ResolvedToolDocumentation {
+  const cat = CATEGORY_DOCS[input.category] || CATEGORY_DOCS.string;
+  const cleanSlug = input.slug.replace(/^\/+|\/+$/g, '');
+  const override =
+    TOOL_DOC_OVERRIDES[`${input.category}/${cleanSlug}`] ||
+    TOOL_DOC_OVERRIDES[cleanSlug] ||
+    {};
+
+  const descClean = cleanSentence(input.description);
+  const aboutParagraphs: string[] = [];
+
+  if (override.overview) {
+    aboutParagraphs.push(override.overview);
+  } else if (descClean) {
+    aboutParagraphs.push(
+      `${input.title} helps you accomplish this task quickly right inside your browser. ${descClean} Everything executes locally without account sign ups, file upload queues, or watermarks.`
+    );
+  } else {
+    aboutParagraphs.push(
+      `${input.title} runs directly inside your web browser so you can finish everyday work fast without installing extra software or uploading files to a remote server.`
+    );
+  }
+
+  aboutParagraphs.push(cat.overview);
+
+  const defaultFaqs: ToolFaqItem[] = [
+    {
+      question: `Is ${input.title} free to use?`,
+      answer: `Yes. ${input.title} is free to use in your browser with no account required, no hidden watermarks, and no daily cap on standard local tasks.`
+    },
+    ...cat.faqs.slice(0, 2)
+  ];
+
+  const relatedGuide =
+    override.relatedGuideSlug && override.relatedGuideTitle
+      ? {
+          slug: override.relatedGuideSlug,
+          title: override.relatedGuideTitle,
+          href: `/use-cases/${override.relatedGuideSlug}`
+        }
+      : undefined;
+
+  return {
+    aboutHeading: `About ${input.title}`,
+    aboutParagraphs,
+    engineLabel: cat.engineLabel,
+    technicalDetails: override.technicalDetails || cat.engineDetails,
+    limitsNote: cat.limitsNote,
+    privacyNote: override.privacyNote || cat.privacyNote,
+    steps: override.steps || cat.steps,
+    tips: override.tips || cat.tips,
+    useCases: override.useCases || cat.useCases,
+    faqs: override.faqs || defaultFaqs,
+    relatedGuide
+  };
+}
+
+export function getCategoryDocumentation(category: string): CategoryDocProfile {
+  return CATEGORY_DOCS[category] || CATEGORY_DOCS.string;
+}

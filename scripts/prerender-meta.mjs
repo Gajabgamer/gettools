@@ -21,6 +21,7 @@ const LOCALES_DIR = path.join(ROOT, 'public', 'locales', 'en');
 const TOOLS_DIR = path.join(ROOT, 'src', 'pages', 'tools');
 const USE_CASES_FILE = path.join(ROOT, 'src', 'data', 'useCases.ts');
 const LEGAL_PAGES_FILE = path.join(ROOT, 'src', 'data', 'legalPages.ts');
+const TOOL_DOCS_FILE = path.join(ROOT, 'src', 'data', 'toolGuideContent.ts');
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog');
 
 if (!fs.existsSync(BASE_HTML_PATH)) {
@@ -82,6 +83,19 @@ function loadLegalPages() {
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   return Array.isArray(ctx.globalThis.__INFO_PAGES__) ? ctx.globalThis.__INFO_PAGES__ : [];
+}
+
+function loadToolDocsModule() {
+  if (!fs.existsSync(TOOL_DOCS_FILE)) return null;
+  let src = fs.readFileSync(TOOL_DOCS_FILE, 'utf8');
+  src =
+    src.replace(/export\s+/g, '') +
+    '\nglobalThis.__TOOL_DOCS__ = { getToolDocumentation, getCategoryDocumentation };\n';
+  const { code } = transformSync(src, { loader: 'ts', target: 'es2020' });
+  const ctx = { globalThis: {} };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  return ctx.globalThis.__TOOL_DOCS__ || null;
 }
 
 function unquote(val) {
@@ -194,6 +208,7 @@ function walkMetaFiles(dir, files = []) {
 const catEntries = locales.translation?.categories || {};
 const useCases = loadUseCases();
 const legalPages = loadLegalPages();
+const toolDocs = loadToolDocsModule();
 const blogPosts = loadBlogPosts();
 const toolsList = [];
 const toolsByCat = new Map();
@@ -201,8 +216,42 @@ const toolsByCat = new Map();
 for (const file of walkMetaFiles(TOOLS_DIR)) {
   const src = fs.readFileSync(file, 'utf8');
   const cat = src.match(/defineTool\(\s*['"]([^'"]+)['"]/)?.[1]?.trim();
-  const slug = src.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+/, '');
+  const slug = src.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+|\/+$/g, '');
   if (!cat || !slug) continue;
+
+  if (slug === 'generic-calc') {
+    const calcDataDir = path.join(path.dirname(file), 'data');
+    if (fs.existsSync(calcDataDir)) {
+      for (const entry of fs.readdirSync(calcDataDir)) {
+        if (!entry.endsWith('.ts') || entry === 'index.ts' || entry === 'types.ts') continue;
+        const cSrc = fs.readFileSync(path.join(calcDataDir, entry), 'utf8');
+        const cSlug = cSrc.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+|\/+$/g, '');
+        if (!cSlug) continue;
+        const cNameKey = cSrc.match(/\bname\s*:\s*['"]([^'"]+)['"]/)?.[1];
+        const cDescKey = cSrc.match(/\bdescription\s*:\s*['"]([^'"]+)['"]/)?.[1];
+        const cShortKey = cSrc.match(/\bshortDescription\s*:\s*['"]([^'"]+)['"]/)?.[1];
+        const cName = resolveKey(cNameKey) || cSlug;
+        const cShort = resolveKey(cShortKey) || '';
+        const cDesc =
+          resolveKey(cDescKey) ||
+          cShort ||
+          `Free browser calculator for ${cName} on GetTools.`;
+        const fullSlug = `generic-calc/${cSlug}`;
+        const item = {
+          cat,
+          slug: fullSlug,
+          route: `/${cat}/${fullSlug}`,
+          name: cName,
+          desc: cDesc,
+          short: cShort
+        };
+        toolsList.push(item);
+        if (!toolsByCat.has(cat)) toolsByCat.set(cat, []);
+        toolsByCat.get(cat).push(item);
+      }
+    }
+    continue;
+  }
 
   const nameKey = src.match(/\bname\s*:\s*['"]([^'"]+)['"]/)?.[1];
   const descKey = src.match(/\bdescription\s*:\s*['"]([^'"]+)['"]/)?.[1];
@@ -213,7 +262,7 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
   const toolDesc =
     resolveKey(descKey) ||
     toolShort ||
-    `Free browser-based ${toolName} tool on GetTools. Files stay on your device.`;
+    `Free browser utility for ${toolName} on GetTools. Files stay on your device.`;
 
   const item = { cat, slug, route: `/${cat}/${slug}`, name: toolName, desc: toolDesc, short: toolShort };
   toolsList.push(item);
@@ -296,6 +345,11 @@ count += 1;
 const clipUrl = `${SITE_URL}/online-clipboard`;
 const clipDesc =
   'Copy and paste text, screenshots, images, and small files between phone, laptop, PC, or VM using a 6-digit PIN or QR code. No login, auto-expires, optional AES-GCM encryption.';
+const clipFaqs = [
+  ['How long do items stay on Online Clipboard?', 'Every clip automatically deletes itself when your chosen expiry timer ends (15 minutes, 1 hour, or 24 hours). Turning on Delete after reading removes the item immediately once the receiving device fetches it.'],
+  ['Can I protect sensitive text or files?', 'Yes. Enabling Encrypt (QR / Link only) encrypts your text and files inside your browser with 256 bit AES GCM before uploading. The decryption key stays only inside your share link #fragment and QR code, so the server never sees your plaintext content.'],
+  ['What file types and sizes can I transfer?', 'You can send plain text, pasted screenshots (Ctrl+V), images, and up to 3 small files (up to 5 MB each) with no account login required.']
+];
 const clipJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -315,6 +369,14 @@ const clipJsonLd = {
         { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: 'Online Clipboard', item: clipUrl }
       ]
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: clipFaqs.map(([q, a]) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a }
+      }))
     }
   ]
 };
@@ -322,8 +384,10 @@ const clipBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Online Clipboard</nav>`,
   `<h1>Online Clipboard</h1>`,
   `<p>${esc(clipDesc)}</p>`,
-  `<section><h2>How It Works</h2><ol><li>Paste text, press Ctrl+V for a screenshot, or attach up to 3 small files (5 MB each).</li><li>Pick your expiry window (15 min, 1 hour, or 24 hours) and optional AES-GCM encryption or Delete after reading.</li><li>Retrieve on any phone, laptop, PC, or virtual machine using the 6-digit PIN or QR code.</li></ol></section>`,
-  `<section><h2>Privacy &amp; Safety</h2><p>Items auto-delete when they expire or immediately when you click Delete Now. Optional encryption keeps the decryption key only inside your share link #fragment and QR code.</p></section>`
+  `<section><h2>How It Works</h2><ol><li>Paste text, press Ctrl+V for a screenshot, or attach up to 3 small files (5 MB each).</li><li>Pick your expiry window (15 min, 1 hour, or 24 hours) and optional AES GCM encryption or Delete after reading.</li><li>Retrieve on any phone, laptop, PC, or virtual machine using the 6 digit PIN or QR code.</li></ol></section>`,
+  `<section><h2>Technical Details</h2><p>Online Clipboard runs on Cloudflare Workers backed by short lived SQLite Durable Objects. Items are automatically purged on expiration, after a single read when burn mode is active, or immediately when you click Delete Now.</p></section>`,
+  `<section><h2>Privacy and Security</h2><p>For ordinary links and notes, the 6 digit PIN makes cross device handoffs effortless. For sensitive text or screenshots, enable client side AES GCM encryption so your browser encrypts data locally and keeps the decryption key only inside the URL fragment and QR code.</p><p>Read our <a href="/blog/how-six-digit-pin-and-encrypted-clipboard-sharing-works">engineering deep dive</a> or our <a href="/privacy">Privacy Policy</a>.</p></section>`,
+  `<section><h2>Frequently Asked Questions</h2>${clipFaqs.map(([q, a]) => `<article><h3>${esc(q)}</h3><p>${esc(a)}</p></article>`).join('')}</section>`
 ].join('\n');
 writeRouteFile(
   '/online-clipboard',
@@ -410,7 +474,7 @@ const extBody = [
   `<h1>Browser Extensions (Free During Beta)</h1>`,
   `<p>${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
-  ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a> — ${esc(desc)}</li>`),
+  ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
   `</ul></section>`,
   `<section><h2>Manual Install (1 Minute, Free)</h2><ol><li>Extract the downloaded ZIP file.</li><li>Open chrome://extensions, edge://extensions, or brave://extensions.</li><li>Enable Developer mode.</li><li>Click Load unpacked and select the extracted folder.</li></ol></section>`,
   `<section><h2>Frequently Asked Questions</h2>${extFaqs.map(([q, a]) => `<article><h3>${esc(q)}</h3><p>${esc(a)}</p></article>`).join('')}</section>`
@@ -472,7 +536,7 @@ writeRouteFile(
 );
 count += 1;
 
-// 3. Individual tool pages
+// 3. Individual tool pages (full documentation, technical details, privacy, FAQs, and JSON-LD)
 for (const tool of toolsList) {
   const catTitle = catEntries[tool.cat]?.title || `${tool.cat} Tools`;
   const canonical = `${SITE_URL}${tool.route}`;
@@ -480,34 +544,90 @@ for (const tool of toolsList) {
     .filter((t) => t.route !== tool.route)
     .slice(0, 4);
 
+  const doc = toolDocs
+    ? toolDocs.getToolDocumentation({
+        category: tool.cat,
+        slug: tool.slug,
+        title: tool.name,
+        description: tool.desc
+      })
+    : null;
+
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      name: tool.name,
+      url: canonical,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: tool.desc
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: catTitle, item: `${SITE_URL}/categories/${tool.cat}` },
+        { '@type': 'ListItem', position: 3, name: tool.name, item: canonical }
+      ]
+    }
+  ];
+
+  if (doc) {
+    graph.push({
+      '@type': 'HowTo',
+      name: `How to use ${tool.name}`,
+      description: tool.desc,
+      step: doc.steps.map((text, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        text
+      }))
+    });
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: doc.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: { '@type': 'Answer', text: f.answer }
+      }))
+    });
+  }
+
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebApplication',
-        name: tool.name,
-        url: canonical,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Any',
-        isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        description: tool.desc
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: catTitle, item: `${SITE_URL}/categories/${tool.cat}` },
-          { '@type': 'ListItem', position: 3, name: tool.name, item: canonical }
-        ]
-      }
-    ]
+    '@graph': graph
   };
 
   const bodyHtml = [
     `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/categories/${esc(tool.cat)}">${esc(catTitle)}</a> / ${esc(tool.name)}</nav>`,
     `<h1>${esc(tool.name)}</h1>`,
     `<p>${esc(tool.desc)}</p>`,
+    doc?.relatedGuide
+      ? `<p><a href="${esc(doc.relatedGuide.href)}">Read step by step guide: ${esc(doc.relatedGuide.title)}</a></p>`
+      : '',
+    doc
+      ? [
+          `<section><h2>${esc(doc.aboutHeading)}</h2>${doc.aboutParagraphs
+            .map((p) => `<p>${esc(p)}</p>`)
+            .join('')}${
+            doc.useCases?.length
+              ? `<h3>Common use cases</h3><ul>${doc.useCases.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>`
+              : ''
+          }</section>`,
+          `<section><h2>How to use</h2><ol>${doc.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${
+            doc.tips?.length
+              ? `<h3>Practical tips</h3><ul>${doc.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`
+              : ''
+          }</section>`,
+          `<section><h2>Technical details</h2><p><strong>Engine:</strong> ${esc(doc.engineLabel)}</p><p>${esc(doc.technicalDetails)}</p><p>${esc(doc.limitsNote)}</p></section>`,
+          `<section><h2>Privacy and local security</h2><p>${esc(doc.privacyNote)}</p><p>Read our <a href="/privacy">Privacy Policy</a> or learn more on the <a href="/about">About page</a>.</p></section>`,
+          `<section><h2>Frequently asked questions</h2>${doc.faqs
+            .map((f) => `<article><h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p></article>`)
+            .join('')}</section>`
+        ].join('\n')
+      : '',
     related.length
       ? `<section><h2>Related Tools</h2><ul>${related
           .map((r) => `<li><a href="${esc(r.route)}">${esc(r.name)}</a></li>`)
@@ -522,26 +642,40 @@ for (const tool of toolsList) {
   count += 1;
 }
 
-// 4. Category overview pages
+// 4. Category overview pages (with engine, privacy, and FAQs)
 for (const [cat, items] of toolsByCat.entries()) {
   const title = catEntries[cat]?.title || `${cat} Tools`;
   const desc =
-    catEntries[cat]?.description || `Free browser-based ${title.toLowerCase()} on GetTools.`;
+    catEntries[cat]?.description || `Free browser utilities in ${title.toLowerCase()} on GetTools.`;
   const route = `/categories/${cat}`;
   const canonical = `${SITE_URL}${route}`;
+  const catDoc = toolDocs ? toolDocs.getCategoryDocumentation(cat) : null;
+
+  const graph = [
+    { '@type': 'CollectionPage', name: title, url: canonical, description: desc },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: title, item: canonical }
+      ]
+    }
+  ];
+
+  if (catDoc?.faqs?.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: catDoc.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: { '@type': 'Answer', text: f.answer }
+      }))
+    });
+  }
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'CollectionPage', name: title, url: canonical, description: desc },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'All Tools', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: title, item: canonical }
-        ]
-      }
-    ]
+    '@graph': graph
   };
 
   const bodyHtml = [
@@ -553,7 +687,16 @@ for (const [cat, items] of toolsByCat.entries()) {
         (t) =>
           `<li><a href="${esc(t.route)}">${esc(t.name)}</a>${t.short ? `: ${esc(t.short)}` : ''}</li>`
       )
-      .join('')}</ul>`
+      .join('')}</ul>`,
+    catDoc
+      ? [
+          `<section><h2>About ${esc(title)}</h2><p>${esc(catDoc.overview)}</p><h3>How these tools run</h3><p>${esc(catDoc.engineDetails)}</p></section>`,
+          `<section><h2>Privacy and device notes</h2><p>${esc(catDoc.privacyNote)}</p><p>${esc(catDoc.limitsNote)}</p></section>`,
+          `<section><h2>Frequently asked questions</h2>${catDoc.faqs
+            .map((f) => `<article><h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p></article>`)
+            .join('')}</section>`
+        ].join('\n')
+      : ''
   ].join('\n');
 
   writeRouteFile(route, injectHeadAndBody(route, `${title} | GetTools`, desc, jsonLd, bodyHtml));

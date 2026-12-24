@@ -19,6 +19,7 @@ import { validNamespaces } from '../../i18n';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import ToolCard from '@components/allTools/ToolCard';
 import AdSlot from '@components/ads/AdSlot';
+import { CategoryGuideSection } from '@components/ToolGuideSection';
 import { getCategoryAccent } from 'config/uiConfig';
 import { buildCanonicalUrl } from 'config/siteConfig';
 
@@ -169,6 +170,10 @@ export default function ToolsByCategory() {
             No tools matched "{searchTerm}".
           </Typography>
         </Box>
+      )}
+
+      {categoryName && (
+        <CategoryGuideSection category={categoryName} title={rawTitle} />
       )}
     </Box>
   );
