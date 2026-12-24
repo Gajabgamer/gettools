@@ -7,6 +7,10 @@ const origin = (process.env.SITE_URL || 'https://toolso.me').replace(
   /\/+$/,
   ''
 );
+assert.notEqual(new URL(origin).hostname, 'gettools.tech', 'Remove the old SITE_URL override before deployment');
+assert.equal((process.env.VITE_SITE_URL || 'https://toolso.me').replace(/\/+$/, ''), origin, 'Client and static origins differ');
+assert.ok(read('robots.txt').includes('Sitemap: ' + origin + '/sitemap.xml'), 'robots.txt sitemap origin mismatch');
+assert.match(read('migrate.html'), /content="noindex"/);
 const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(
   (m) => m[1]
 );
