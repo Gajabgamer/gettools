@@ -15,6 +15,7 @@ import { marked } from 'marked';
 const SITE_URL = (process.env.SITE_URL || 'https://gettools.tech').replace(/\/+$/, '');
 const CONTACT_EMAIL = process.env.VITE_CONTACT_EMAIL || 'hello@gettools.tech';
 const ROOT = process.cwd();
+const toolTitles = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/config/toolTitles.json'), 'utf8'));
 const DIST_DIR = path.join(ROOT, 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 const LOCALES_DIR = path.join(ROOT, 'public', 'locales', 'en');
@@ -154,7 +155,10 @@ function wrapStaticShell(innerHtml) {
 
 function injectHeadAndBody(route, metaTitle, metaDesc, jsonLdObj, bodyHtml) {
   const canonical = route === '/' ? `${SITE_URL}/` : `${SITE_URL}${route}`;
-  let html = baseHtml;
+  let html = baseHtml.replace(
+    '<meta property="og:type" content="website"',
+    `<meta property="og:type" data-react-helmet="true" content="${route.startsWith('/blog/') ? 'article' : 'website'}"`
+  );
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(metaTitle)}</title>`);
   html = html.replace(
@@ -183,7 +187,9 @@ function injectHeadAndBody(route, metaTitle, metaDesc, jsonLdObj, bodyHtml) {
     `<div id="root">${wrapStaticShell(bodyHtml)}</div>`
   );
 
-  return html;
+  // Let react-helmet replace prerendered tags on mount and client navigation.
+  return html.replace(/<(meta (?:name="description"|property="og:(?:title|description)")|link rel="canonical"|script type="application\/ld\+json")/g,
+    '<$1 data-react-helmet="true"');
 }
 
 function writeRouteFile(route, html) {
@@ -282,13 +288,15 @@ const homeJsonLd = {
       url: `${SITE_URL}/`,
       name: 'GetTools',
       description:
-        'Free browser-based utilities for images, PDFs, video, audio, text, JSON, CSV, numbers, and dates. Files stay on your device.',
+        'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
       inLanguage: 'en',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/?q={search_term_string}` },
-        'query-input': 'required name=search_term_string'
-      }
+      publisher: { '@id': `${SITE_URL}/#organization` }
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'GetTools',
+        url: `${SITE_URL}/`
     },
     {
       '@type': 'WebApplication',
@@ -300,13 +308,14 @@ const homeJsonLd = {
       browserRequirements: 'Requires a modern browser with JavaScript enabled.',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      description: `Collection of ${toolsList.length} free, client-side online utilities for editing images, PDFs, video, audio, text, and structured data without uploading files to a server.`
+      description: `Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.`
     }
   ]
 };
 
 const homeBody = [
-  `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Files stay on your device.</p></header>`,
+  `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Edit files locally in your browser.</p></header>
+  <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
     .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
@@ -333,8 +342,8 @@ writeRouteFile(
   '/',
   injectHeadAndBody(
     '/',
-    'GetTools | Free Browser Utilities',
-    'GetTools offers free browser tools for images, PDFs, video, audio, text, JSON, CSV, and everyday utilities. Files stay on your device.',
+    'GetTools | Free Online Tools for Images, PDF, Audio and More',
+    'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
     homeJsonLd,
     homeBody
   )
@@ -556,6 +565,7 @@ for (const tool of toolsList) {
   const graph = [
     {
       '@type': 'WebApplication',
+      '@id': `${canonical}#app`,
       name: tool.name,
       url: canonical,
       applicationCategory: 'UtilitiesApplication',
@@ -637,7 +647,7 @@ for (const tool of toolsList) {
 
   writeRouteFile(
     tool.route,
-    injectHeadAndBody(tool.route, `${tool.name} | GetTools`, tool.desc, jsonLd, bodyHtml)
+    injectHeadAndBody(tool.route, `${toolTitles[tool.route] || tool.name} | GetTools`, tool.desc, jsonLd, bodyHtml)
   );
   count += 1;
 }
@@ -711,13 +721,9 @@ for (const g of useCases) {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'WebApplication',
+        '@type': 'WebPage',
         name: g.title,
         url: canonical,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Any',
-        isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         description: g.metaDescription
       },
       {
@@ -946,3 +952,30 @@ for (const post of blogPosts) {
 }
 
 console.log(`Pre-rendered full semantic HTML + SEO metadata for ${count} routes.`);
+
+// Cloudflare serves this document with a real 404 status for unmatched paths.
+const missing = injectHeadAndBody('/404', 'Page not found | GetTools', 'Browse all tools.', {},
+  '<h1>Page not found</h1><a href="/">Browse all tools</a>')
+  .replace(/<link rel="canonical"[^>]*>/, '')
+  .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')
+  .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+fs.writeFileSync(path.join(DIST_DIR, '404.html'), missing);
+
+// Keep previously published guide links and slash variants working in one hop.
+const aliases = {
+  '/json/validate': '/json/validateJson',
+  '/video/gif': '/converters/video-to-gif',
+  '/pdf/extract-images-from-pdf': '/pdf/extract-image-from-pdf',
+  '/string/url-encode': '/string/url-encode-string'
+};
+const routes = new Set([...fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8')
+  .matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1]).pathname));
+const redirects = [];
+for (const [from, to] of Object.entries(aliases)) {
+  if (routes.has(from) || !routes.has(to)) throw Error('Invalid redirect ' + from);
+  redirects.push(`${from} ${to} 301`, `${from}/ ${to} 301`);
+}
+for (const route of routes) {
+  if (route !== '/') redirects.push(`${route}/ ${route} 301`);
+}
+fs.writeFileSync(path.join(DIST_DIR, '_redirects'), redirects.join('\n') + '\n');

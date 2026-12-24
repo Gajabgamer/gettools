@@ -1,3 +1,4 @@
+import toolTitles from '../config/toolTitles.json';
 import { Box, Grid, Stack, Typography, useTheme } from '@mui/material';
 import React, { ReactNode } from 'react';
 import { Helmet } from 'react-helmet';
@@ -53,6 +54,10 @@ export default function ToolLayout({
   const showRails = adsConfig.provider !== 'none' || adsConfig.showPlaceholders;
 
   const canonicalUrl = buildCanonicalUrl(fullPath);
+  const titles: Record<string, string> = toolTitles;
+  const pageTitle = `${
+    titles[new URL(canonicalUrl).pathname] || toolTitle
+  } | GetTools`;
   const cleanFullPath = fullPath.replace(/^\/+/, '');
   const toolSlug = cleanFullPath.startsWith(`${type}/`)
     ? cleanFullPath.slice(type.length + 1)
@@ -68,6 +73,7 @@ export default function ToolLayout({
     '@graph': [
       {
         '@type': 'WebApplication',
+        '@id': `${canonicalUrl}#app`,
         name: toolTitle,
         url: canonicalUrl,
         applicationCategory: 'UtilitiesApplication',
@@ -133,9 +139,9 @@ export default function ToolLayout({
       }}
     >
       <Helmet>
-        <title>{`${toolTitle} | GetTools`}</title>
+        <title>{pageTitle}</title>
         <meta name="description" content={toolDescription} />
-        <meta property="og:title" content={`${toolTitle} | GetTools`} />
+        <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={toolDescription} />
         <link rel="canonical" href={canonicalUrl} />
         <script type="application/ld+json">{JSON.stringify(toolJsonLd)}</script>

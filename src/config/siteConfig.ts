@@ -21,16 +21,15 @@ export function buildHomepageJsonLd() {
         url: `${SITE_URL}/`,
         name: SITE_NAME,
         description:
-          'Free browser-based utilities for images, PDFs, video, audio, text, JSON, CSV, numbers, and dates. Files stay on your device.',
+          'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
         inLanguage: 'en',
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate: `${SITE_URL}/?q={search_term_string}`
-          },
-          'query-input': 'required name=search_term_string'
-        }
+        publisher: { '@id': `${SITE_URL}/#organization` }
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'GetTools',
+        url: `${SITE_URL}/`
       },
       {
         '@type': 'WebApplication',
@@ -48,13 +47,13 @@ export function buildHomepageJsonLd() {
           priceCurrency: 'USD'
         },
         description:
-          'Collection of 134 free, client-side online utilities for editing images, PDFs, video, audio, text, and structured data without uploading files to a server.',
+          'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
         featureList: [
           'Image compression, resizing, cropping, OCR, and background removal',
           'PDF merge, split, rotate, protect, and PDF-to-PNG conversion',
           'JSON, CSV, XML, and text formatting utilities',
           'Video and audio trimming and conversion in the browser',
-          '100% client-side processing with no account required'
+          'Local file editing and optional temporary clipboard sharing'
         ]
       }
     ]

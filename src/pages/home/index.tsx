@@ -82,10 +82,20 @@ export default function Home() {
       }}
     >
       <Helmet>
-        <title>GetTools | Free Browser Utilities</title>
+        <title>
+          GetTools | Free Online Tools for Images, PDF, Audio and More
+        </title>
         <meta
           name="description"
-          content="Free browser tools for images, PDFs, video, audio, text, JSON, CSV, numbers, and dates. Files stay on your device."
+          content="Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices."
+        />
+        <meta
+          property="og:title"
+          content="GetTools | Free Online Tools for Images, PDF, Audio and More"
+        />
+        <meta
+          property="og:description"
+          content="Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices."
         />
         <link rel="canonical" href={`${SITE_URL}/`} />
         <script type="application/ld+json">

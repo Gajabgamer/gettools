@@ -1,7 +1,25 @@
-import { Navigate, RouteObject } from 'react-router-dom';
+import { RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
 import { USE_CASES } from '../data/useCases';
 import { INFO_PAGES } from '../data/legalPages';
+
+import { Helmet } from 'react-helmet';
+import { Box, Typography, Link } from '@mui/material';
+
+function NotFound() {
+  return (
+    <Box component="section" sx={{ py: 6, textAlign: 'center' }}>
+      <Helmet>
+        <title>Page not found | GetTools</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <Typography variant="h4" component="h1" gutterBottom>
+        Page not found
+      </Typography>
+      <Link href="/">Browse all tools</Link>
+    </Box>
+  );
+}
 
 const Home = lazy(() => import('../pages/home'));
 const ToolsByCategory = lazy(() => import('../pages/tools-by-category'));
@@ -52,7 +70,7 @@ const routes: RouteObject[] = [
   })),
   {
     path: '*',
-    element: <Navigate to="404" />
+    element: <NotFound />
   }
 ];
 
