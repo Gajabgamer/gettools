@@ -1,4 +1,4 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_RECENT = 5;
 const el = (id) => document.getElementById(id);
@@ -427,7 +427,7 @@ async function handleRetrieve() {
     el('retrieve-key').value
   );
   if (code.length !== 6) {
-    showError('Enter a valid 6-digit PIN or full GetTools share link.');
+    showError('Enter a valid 6-digit PIN or full Toolsome share link.');
     return;
   }
 
@@ -643,7 +643,7 @@ el('btn-download-txt').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `gettools-clip-${retrievedState.code}.txt`;
+  a.download = `toolsome-clip-${retrievedState.code}.txt`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });

@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="public/logo-light.svg" />
-    <img src="public/logo-light.svg" alt="GetTools Logo" width="220" />
+    <img src="public/logo-light.svg" alt="Toolsome Logo" width="220" />
   </picture>
 
   <br /><br />
@@ -11,7 +11,7 @@
   <p>Every file is processed locally in your browser. Zero server uploads. No sign-up required.</p>
 
   <p>
-    <a href="https://gettools.tech"><img src="https://img.shields.io/badge/Website-gettools.tech-4D61DA?style=flat-square" alt="Website" /></a>
+    <a href="https://toolso.me"><img src="https://img.shields.io/badge/Website-toolso.me-4D61DA?style=flat-square" alt="Website" /></a>
     <img src="https://img.shields.io/badge/Categories-14-3B82F6?style=flat-square" alt="14 Categories" />
     <img src="https://img.shields.io/badge/Guides-19-0EA5E9?style=flat-square" alt="19 Guides" />
     <img src="https://img.shields.io/badge/Pre--rendered_Routes-170-10B981?style=flat-square" alt="170 Pre-rendered Routes" />
@@ -32,7 +32,7 @@
 
 ## Overview
 
-**GetTools** is a clean, English-only web platform built on top of the MIT-licensed [OmniTools](https://github.com/iib0011/omni-tools) utility engine. It pairs everyday client-side utilities across 14 categories with 19 step-by-step use-case guides, a story-driven tech blog, and build-time static HTML pre-rendering for fast crawling and indexing.
+**Toolsome** is a clean, English-only web platform built on top of the MIT-licensed [OmniTools](https://github.com/iib0011/omni-tools) utility engine. It pairs everyday client-side utilities across 14 categories with 19 step-by-step use-case guides, a story-driven tech blog, and build-time static HTML pre-rendering for fast crawling and indexing.
 
 > **Privacy by architecture:** Images, PDFs, audio, video, text, and structured data stay inside browser memory using JavaScript and WebAssembly. There is no file-upload backend or user account database.
 
@@ -134,7 +134,7 @@ The dev server starts at `http://localhost:5173`.
 
 ## Content Workflow
 
-GetTools includes an optional, **local-only** publishing workflow for writing tech stories and developer guides without ever exposing API keys in the frontend bundle or auto-publishing unreviewed AI content.
+Toolsome includes an optional, **local-only** publishing workflow for writing tech stories and developer guides without ever exposing API keys in the frontend bundle or auto-publishing unreviewed AI content.
 
 1. Copy `.env.example` to `.env.local` (gitignored).
 2. Run `npm run admin` and open `http://127.0.0.1:4177`.
@@ -154,13 +154,13 @@ All API keys and unpublished drafts stay strictly on your local machine (`.env.l
 - **Output directory:** `dist`
 - **Environment variables:**
   - `NODE_OPTIONS=--max-old-space-size=4096`
-  - `SITE_URL=https://gettools.tech` *(override if deploying to another domain)*
-  - `VITE_SITE_URL=https://gettools.tech`
+  - `SITE_URL=https://toolso.me` *(override if deploying to another domain)*
+  - `VITE_SITE_URL=https://toolso.me`
   - `VITE_CONTACT_EMAIL=hello@gettools.tech`
 
 Static assets are configured via [wrangler.jsonc](wrangler.jsonc) with `not_found_handling: "single-page-application"` and `observability.logs` enabled. Security/cache headers and `/ads.txt` content-type rules live in [public/_headers](public/_headers).
 
-> **Note on ads & headers:** GetTools uses single-threaded FFmpeg WASM, so **no** `Cross-Origin-Embedder-Policy: require-corp` header is set — third-party scripts such as Google AdSense load without isolation conflicts.
+> **Note on ads & headers:** Toolsome uses single-threaded FFmpeg WASM, so **no** `Cross-Origin-Embedder-Policy: require-corp` header is set — third-party scripts such as Google AdSense load without isolation conflicts.
 
 ## Attribution & License
 
@@ -170,6 +170,6 @@ Built on the open-source utility engine from [OmniTools](https://github.com/iib0
 
 ## Contact
 
-- Website: [https://gettools.tech](https://gettools.tech)
+- Website: [https://toolso.me](https://toolso.me)
 - Email: [hello@gettools.tech](mailto:hello@gettools.tech)
 - Issues & feedback: [GitHub Issues](https://github.com/Gajabgamer/gettools/issues)

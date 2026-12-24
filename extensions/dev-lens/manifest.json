@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools DevLens",
+  "name": "Toolsome DevLens",
   "version": "1.0.0",
   "description": "Zero-network local developer popup: JSON formatter/validator, JWT expiry decoder, Base64, Unix timestamp converter, and color eyedropper.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["clipboardWrite", "storage"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools DevLens",
+    "default_title": "Toolsome DevLens",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

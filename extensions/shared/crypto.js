@@ -1,4 +1,4 @@
-/* Pure Web Crypto AES-GCM 256-bit helpers matching gettools.tech/online-clipboard */
+/* Pure Web Crypto AES-GCM 256-bit helpers matching toolso.me/online-clipboard */
 (function initClipCrypto(global) {
   function bytesToBase64Url(bytes) {
     let binary = '';

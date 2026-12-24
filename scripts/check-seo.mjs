@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const read = (file) => readFileSync(join('dist', file), 'utf8');
-const origin = (process.env.SITE_URL || 'https://gettools.tech').replace(
+const origin = (process.env.SITE_URL || 'https://toolso.me').replace(
   /\/+$/,
   ''
 );

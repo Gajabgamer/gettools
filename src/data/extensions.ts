@@ -64,7 +64,7 @@ export interface ExtensionItem {
 export const LIVE_EXTENSIONS: ExtensionItem[] = [
   {
     slug: 'online-clipboard',
-    name: 'GetTools Online Clipboard',
+    name: 'Toolsome Online Clipboard',
     tagline:
       'Send text, links, screenshots, and web images between devices with a 6-digit PIN or offline QR code.',
     icon: 'lucide:clipboard-paste',
@@ -77,7 +77,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     downloadUrl: META['online-clipboard'].downloadUrl,
     badge: 'UPDATED v1.1',
     offline: false,
-    networkLabel: 'gettools.tech API only',
+    networkLabel: 'toolso.me API only',
     features: [
       'Right-click text, links, webpages, or images to send instantly',
       'Ctrl+V screenshot paste + Recent tab (last 5 active session PINs)',
@@ -90,7 +90,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       },
       {
         name: 'contextMenus',
-        reason: 'Adds right-click "Send to GetTools Clipboard" shortcuts.'
+        reason: 'Adds right-click "Send to Toolsome Clipboard" shortcuts.'
       },
       {
         name: 'clipboardWrite',
@@ -101,15 +101,15 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
         reason: 'Stores your last 5 active PINs locally in your session.'
       },
       {
-        name: 'https://gettools.tech/*',
-        reason: 'Sends and retrieves temporary clips from your GetTools API.'
+        name: 'https://toolso.me/*',
+        reason: 'Sends and retrieves temporary clips from your Toolsome API.'
       }
     ],
     webAppLink: { label: 'Open Web App', path: '/online-clipboard' }
   },
   {
     slug: 'smart-tab',
-    name: 'GetTools SmartTab',
+    name: 'Toolsome SmartTab',
     tagline:
       'Clean URL trackers, scan offline QR codes, share open tabs as a 6-digit PIN bookmark pack (TabShelf), and export tab lists.',
     icon: 'lucide:qr-code',
@@ -142,7 +142,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
         reason: 'Copies clean URLs, PINs, or exported tab lists.'
       },
       {
-        name: 'https://gettools.tech/*',
+        name: 'https://toolso.me/*',
         reason: 'Used only when you click Send to Phone or Share Pack.'
       }
     ],
@@ -150,7 +150,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-snap',
-    name: 'GetTools QuickSnap',
+    name: 'Toolsome QuickSnap',
     tagline:
       'One-click clean screenshot capture with Black Redact, Pixel Blur, and Crop before copying, saving, or sending to your phone.',
     icon: 'lucide:camera',
@@ -191,7 +191,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-resize',
-    name: 'GetTools QuickResize',
+    name: 'Toolsome QuickResize',
     tagline:
       'Compress photos under 50 KB / 100 KB, resize passport/signature dimensions, and convert WebP to JPG/PNG right in your browser.',
     icon: 'lucide:minimize-2',
@@ -214,7 +214,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       {
         name: 'contextMenus',
         reason:
-          'Adds right-click "Resize / Compress with GetTools QuickResize".'
+          'Adds right-click "Resize / Compress with Toolsome QuickResize".'
       },
       {
         name: 'downloads',
@@ -225,7 +225,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
         reason: 'Passes the selected image URL to the popup.'
       },
       {
-        name: 'https://gettools.tech/*',
+        name: 'https://toolso.me/*',
         reason: 'Used only when clicking "Send compressed image to Phone".'
       }
     ],
@@ -233,7 +233,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'plain-paste',
-    name: 'GetTools PlainPaste',
+    name: 'Toolsome PlainPaste',
     tagline:
       'Fix broken PDF line-breaks, strip HTML/Markdown, normalize smart quotes, dedupe lines, switch case, and count words.',
     icon: 'lucide:remove-formatting',
@@ -262,7 +262,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'clean-read',
-    name: 'GetTools CleanRead',
+    name: 'Toolsome CleanRead',
     tagline:
       'Strip ads and clutter into a calm reading view with Light/Sepia/Dark themes, Markdown export, Print-clean PDF, and Send to Phone.',
     icon: 'lucide:book-open',
@@ -302,7 +302,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'quick-cite',
-    name: 'GetTools QuickCite',
+    name: 'Toolsome QuickCite',
     tagline:
       'Generate copy-ready webpage citations in APA 7, MLA 9, IEEE, Chicago, and BibTeX with editable metadata and local saved list.',
     icon: 'lucide:quote',
@@ -342,7 +342,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'secret-scrub',
-    name: 'GetTools SecretScrub',
+    name: 'Toolsome SecretScrub',
     tagline:
       'Mask API keys, GitHub/AWS/Stripe tokens, JWTs, .env values, emails, and IPs locally before pasting logs into AI chats or Slack.',
     icon: 'lucide:shield-alert',
@@ -370,7 +370,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'dev-lens',
-    name: 'GetTools DevLens',
+    name: 'Toolsome DevLens',
     tagline:
       'Zero-network developer popup for JSON formatting, JWT expiry decoding, Base64, Unix timestamps, and screen color picking.',
     icon: 'lucide:braces',
@@ -403,7 +403,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'page-lens',
-    name: 'GetTools PageLens',
+    name: 'Toolsome PageLens',
     tagline:
       'One-click SEO & page inspector: title/meta lengths, canonical, robots, H1 count, missing alt-text, JSON-LD schema, and storage keys.',
     icon: 'lucide:scan-search',
@@ -439,7 +439,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'mock-gen',
-    name: 'GetTools MockGen',
+    name: 'Toolsome MockGen',
     tagline:
       'Generate cryptographically random passwords, passphrases, UUIDv4 lists, dummy JSON/CSV test users, and Lorem Ipsum offline.',
     icon: 'lucide:dice-5',

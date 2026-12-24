@@ -48,7 +48,7 @@ export function buildToolShareMessage(
   const hook = snippet
     ? ` — ${snippet.charAt(0).toLowerCase()}${snippet.slice(1)}`
     : '';
-  return `${title} free in your browser (no login, files stay local)${hook}. Plus 130+ free tools on gettools.tech`;
+  return `${title} free in your browser (no login, files stay local)${hook}. Plus 130+ free tools on toolso.me`;
 }
 
 export function buildExtensionShareMessage(
@@ -56,11 +56,11 @@ export function buildExtensionShareMessage(
   tagline: string,
   offline: boolean
 ): string {
-  const cleanName = name.replace(/^GetTools\s+/, '');
+  const cleanName = name.replace(/^Toolsome\s+/, '');
   const mode = offline ? ' (100% offline)' : '';
   const snippet = cleanSnippet(tagline, 86);
   const lower = snippet.charAt(0).toLowerCase() + snippet.slice(1);
-  return `Now use ${cleanName} as a Chrome extension${mode} — ${lower} + 130+ free tools on gettools.tech`;
+  return `Now use ${cleanName} as a Chrome extension${mode} — ${lower} + 130+ free tools on toolso.me`;
 }
 
 export default function ShareButton({

@@ -562,7 +562,7 @@ export default function OnlineClipboardPage({
     '@graph': [
       {
         '@type': 'WebApplication',
-        name: 'GetTools Online Clipboard',
+        name: 'Toolsome Online Clipboard',
         url: canonicalUrl,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any',
@@ -634,7 +634,7 @@ export default function OnlineClipboardPage({
         <>
           <Helmet>
             <title>
-              Online Clipboard: Send Text, Images & Files | GetTools
+              Online Clipboard: Send Text, Images & Files | Toolsome
             </title>
             <meta
               name="description"
@@ -643,7 +643,7 @@ export default function OnlineClipboardPage({
             <link rel="canonical" href={canonicalUrl} />
             <meta
               property="og:title"
-              content="Online Clipboard: Send Text, Images & Files | GetTools"
+              content="Online Clipboard: Send Text, Images & Files | Toolsome"
             />
             <meta
               property="og:description"
@@ -690,7 +690,7 @@ export default function OnlineClipboardPage({
             <ShareButton
               path="/online-clipboard"
               title="Online Clipboard"
-              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on gettools.tech"
+              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on toolso.me"
               label="Share tool"
             />
           </Box>
@@ -1448,7 +1448,7 @@ export default function OnlineClipboardPage({
                           const u = URL.createObjectURL(blob);
                           const a = document.createElement('a');
                           a.href = u;
-                          a.download = `gettools-clip-${retrieved.code}.txt`;
+                          a.download = `toolsome-clip-${retrieved.code}.txt`;
                           a.click();
                           URL.revokeObjectURL(u);
                         }}
@@ -1581,7 +1581,7 @@ export default function OnlineClipboardPage({
         icon={<Icon icon="lucide:shield-check" fontSize={20} />}
         sx={{ mt: 2.5 }}
       >
-        Unlike GetTools&apos; browser-only converters, Online Clipboard uses{' '}
+        Unlike Toolsome&apos; browser-only converters, Online Clipboard uses{' '}
         <strong>temporary encrypted cloud storage</strong> strictly for the
         expiry window you select (15 min to 24 hr), then deletes items
         automatically.
@@ -1670,8 +1670,8 @@ export default function OnlineClipboardPage({
               </Button>
               <Button
                 component="a"
-                href="/downloads/gettools-online-clipboard-extension.zip"
-                download="gettools-online-clipboard-extension.zip"
+                href="/downloads/toolsome-online-clipboard-extension.zip"
+                download="toolsome-online-clipboard-extension.zip"
                 variant="contained"
                 size="small"
                 startIcon={<Icon icon="lucide:download" fontSize={16} />}
@@ -1715,7 +1715,7 @@ export default function OnlineClipboardPage({
                 }}
               >
                 <li>
-                  Extract <code>gettools-online-clipboard-extension.zip</code>{' '}
+                  Extract <code>toolsome-online-clipboard-extension.zip</code>{' '}
                   to a permanent folder on your computer.
                 </li>
                 <li>
@@ -1729,8 +1729,8 @@ export default function OnlineClipboardPage({
                 </li>
                 <li>
                   Click <strong>Load unpacked</strong>, select the extracted{' '}
-                  <code>gettools-online-clipboard</code> folder, and pin the
-                  GetTools icon to your toolbar.
+                  <code>toolsome-online-clipboard</code> folder, and pin the
+                  Toolsome icon to your toolbar.
                 </li>
               </Box>
             </Box>

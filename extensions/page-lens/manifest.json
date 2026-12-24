@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools PageLens",
+  "name": "Toolsome PageLens",
   "version": "1.0.0",
   "description": "One-click SEO, meta tag, canonical, OpenGraph, JSON-LD schema, and browser storage inspector for the active tab. 100% local.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "scripting", "clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools PageLens",
+    "default_title": "Toolsome PageLens",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "GetTools PlainPaste",
+  "name": "Toolsome PlainPaste",
   "version": "1.0.0",
   "description": "Zero-network text cleaner: fix broken PDF line-breaks, strip HTML/markdown formatting, normalize quotes, switch case, and count words.",
-  "homepage_url": "https://gettools.tech/extensions",
+  "homepage_url": "https://toolso.me/extensions",
   "permissions": ["clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools PlainPaste",
+    "default_title": "Toolsome PlainPaste",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

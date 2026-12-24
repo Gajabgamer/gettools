@@ -1,4 +1,4 @@
-const API_BASE = 'https://gettools.tech';
+const API_BASE = 'https://toolso.me';
 const el = (id) => document.getElementById(id);
 const canvas = el('canvas');
 const ctx = canvas.getContext('2d');
@@ -134,7 +134,7 @@ el('btn-download').addEventListener('click', async () => {
   const url = URL.createObjectURL(blob);
   chrome.downloads.download({
     url,
-    filename: `gettools-snap-${Date.now()}.png`,
+    filename: `toolsome-snap-${Date.now()}.png`,
     saveAs: true
   });
 });

@@ -34,7 +34,7 @@ type DownloadCounts = Record<string, number>;
 
 const EXT_FAQS = [
   {
-    q: 'Are GetTools extensions safe to install manually?',
+    q: 'Are Toolsome extensions safe to install manually?',
     a: 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'
   },
   {
@@ -143,7 +143,7 @@ function ExtensionStoreCard({
             textOverflow: 'ellipsis'
           }}
         >
-          {ext.name.replace(/^GetTools\s+/, '')}
+          {ext.name.replace(/^Toolsome\s+/, '')}
         </Typography>
       </Stack>
 
@@ -282,14 +282,14 @@ export default function ExtensionsPage() {
     '@graph': [
       {
         '@type': 'CollectionPage',
-        name: 'GetTools Browser Extensions',
+        name: 'Toolsome Browser Extensions',
         url: canonicalUrl,
         description:
           'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab, QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.'
       },
       {
         '@type': 'ItemList',
-        name: 'GetTools Manifest V3 Browser Extensions',
+        name: 'Toolsome Manifest V3 Browser Extensions',
         numberOfItems: LIVE_EXTENSIONS.length,
         itemListElement: LIVE_EXTENSIONS.map((ext, idx) => ({
           '@type': 'ListItem',
@@ -346,14 +346,14 @@ export default function ExtensionsPage() {
       }}
     >
       <Helmet>
-        <title>11 Free Browser Extensions (Manifest V3 ZIPs) | GetTools</title>
+        <title>11 Free Browser Extensions (Manifest V3 ZIPs) | Toolsome</title>
         <meta
           name="description"
           content="Download 11 lightweight, fast-execution Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc. No ads, no tracking, free during beta."
         />
         <meta
           property="og:title"
-          content="11 Free Browser Extensions (Manifest V3 ZIPs) | GetTools"
+          content="11 Free Browser Extensions (Manifest V3 ZIPs) | Toolsome"
         />
         <meta
           property="og:description"
@@ -498,7 +498,7 @@ export default function ExtensionsPage() {
             <Button
               component="a"
               href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-                'GetTools Extension Idea'
+                'Toolsome Extension Idea'
               )}`}
               variant="outlined"
               size="medium"
@@ -515,9 +515,9 @@ export default function ExtensionsPage() {
             </Button>
             <ShareButton
               path="/extensions"
-              title="GetTools Extensions"
+              title="Toolsome Extensions"
               size="medium"
-              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on gettools.tech"
+              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on toolso.me"
               label="Share hub"
             />
           </Box>
@@ -711,7 +711,7 @@ export default function ExtensionsPage() {
             {
               step: 'STEP 1',
               title: 'Extract the ZIP',
-              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/GetTools).'
+              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/Toolsome).'
             },
             {
               step: 'STEP 2',

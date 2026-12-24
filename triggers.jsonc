@@ -1,0 +1,19 @@
+{
+  "name": "gettools",
+  "routes": [
+    {
+      "pattern": "gettools.tech",
+      "custom_domain": true
+    },
+    {
+      "pattern": "toolso.me",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.toolso.me",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": true
+}

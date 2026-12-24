@@ -1,17 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "GetTools Online Clipboard",
+  "name": "Toolsome Online Clipboard",
   "version": "1.1.0",
   "description": "Send text, links, screenshots, and web images to any device with a 6-digit PIN or QR code. Optional AES-GCM encryption.",
-  "homepage_url": "https://gettools.tech/online-clipboard",
+  "homepage_url": "https://toolso.me/online-clipboard",
   "permissions": ["activeTab", "contextMenus", "clipboardWrite", "storage"],
-  "host_permissions": ["https://gettools.tech/*"],
+  "host_permissions": ["https://toolso.me/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GetTools Online Clipboard",
+    "default_title": "Toolsome Online Clipboard",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

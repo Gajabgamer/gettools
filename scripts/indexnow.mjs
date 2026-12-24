@@ -10,7 +10,7 @@ import path from 'node:path';
  *   npm run indexnow -- /blog/my-new-post /       # submit specific paths
  */
 
-const SITE_URL = (process.env.SITE_URL || 'https://gettools.tech').replace(
+const SITE_URL = (process.env.SITE_URL || 'https://toolso.me').replace(
   /\/+$/,
   ''
 );

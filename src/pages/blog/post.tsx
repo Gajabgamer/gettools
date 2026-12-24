@@ -187,7 +187,7 @@ export default function BlogPostPage() {
       }}
     >
       <Helmet>
-        <title>{`${post.title} | GetTools Blog`}</title>
+        <title>{`${post.title} | Toolsome Blog`}</title>
         <meta name="description" content={post.description} />
         <link rel="canonical" href={canonicalUrl} />
         <meta property="og:type" content="article" />
@@ -432,7 +432,7 @@ export default function BlogPostPage() {
         )}
       </Box>
 
-      {/* Related GetTools utilities */}
+      {/* Related Toolsome utilities */}
       {relatedToolCards.length > 0 && (
         <Box mt={4}>
           <Typography

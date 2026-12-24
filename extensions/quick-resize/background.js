@@ -2,7 +2,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'gt-quick-resize',
-      title: 'Resize / Compress with GetTools QuickResize',
+      title: 'Resize / Compress with Toolsome QuickResize',
       contexts: ['image']
     });
   });
