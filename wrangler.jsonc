@@ -29,5 +29,15 @@
       "invocation_logs": true,
       "persist": true
     }
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "CLIP_STORE",
+          "class_name": "ClipStore"
+        }
+      ]
+    }
   }
 }
