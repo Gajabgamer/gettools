@@ -392,6 +392,7 @@ export default function ExtensionsPage() {
           sx={{
             width: '100%',
             maxWidth: 520,
+            containerType: 'inline-size',
             minWidth: 0,
             position: 'relative',
             zIndex: 1
@@ -466,7 +467,8 @@ export default function ExtensionsPage() {
 
           <Box
             sx={{
-              display: { xs: 'grid', md: 'flex' },
+              display: 'flex',
+              '@container (max-width: 32rem)': { display: 'grid' },
               gridTemplateColumns:
                 'repeat(auto-fit, minmax(clamp(8rem, 45%, 100%), 1fr))',
               flexWrap: 'wrap',
@@ -474,7 +476,7 @@ export default function ExtensionsPage() {
               gap: 1.25,
               '& > :first-child': { gridColumn: '1 / -1' },
               '& > .MuiButton-root': {
-                '@media (max-width: 899.95px)': { minHeight: 44, px: 1 }
+                '@container (max-width: 32rem)': { minHeight: 44, px: 1 }
               }
             }}
           >
