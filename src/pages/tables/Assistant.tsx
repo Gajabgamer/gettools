@@ -1,3 +1,5 @@
+import { intent, Config, defaults } from './packs';
+import { capabilities } from './capabilities.mjs';
 import { ContextMenu } from './ContextMenu';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { sheetRequest } from './worksheets';
@@ -10,7 +12,33 @@ import AddCommentOutlined from '@mui/icons-material/AddCommentOutlined';
 import { labels, Step, stepsOf } from './pipeline';
 import { localPlan, validatePlan } from './workflows';
 import { Grid, Rules } from './engine';
+function why(s: Step) {
+  switch (s.op) {
+    case 'trim':
+      return 'Remove edge spaces so equivalent values match.';
+    case 'dedupe':
+      return s.mode === 'latest'
+        ? 'Compare dates and send unresolved ties for review.'
+        : 'Keep one exact match and review conflicting keys.';
+    case 'sort':
+      return 'Move whole rows so all fields stay together.';
+    case 'filter':
+      return 'Exclude nonmatching rows from the output only.';
+    case 'flag':
+      return 'Find missing values without replacing them.';
+    default:
+      return capabilities[s.op].split('.')[0];
+  }
+}
 type Props = {
+  deselect: () => void;
+  clearPack: () => void;
+  launch: (config: Config) => void;
+  run?: React.ReactNode;
+  before: number;
+  after: number;
+  canUndo: boolean;
+  undo: () => void;
   range?: import('./context').Range;
   split: (prompt: string) => void;
   unavailable: boolean;
@@ -33,6 +61,8 @@ type Props = {
   suggest: () => void;
 };
 export function Assistant(p: Props) {
+  const [receipt, logReceipt] = useState(''),
+    [offer, propose] = useState<Step[]>([]);
   const [menu, showMenu] = useState(false);
   const [draft, type] = useState(''),
     [chat, say] = useState<string[]>([]),
@@ -58,11 +88,13 @@ export function Assistant(p: Props) {
   useEffect(() => {
     cancel();
     showMenu(false);
+    propose([]);
     remember('');
   }, [p.data, p.rules]);
+  const runningPack = !!p.run;
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [chat, busy, p.dirty]);
+  }, [chat, busy, p.dirty, runningPack]);
   const payload = {
     instruction: draft.trim(),
     headers: p.headers,
@@ -87,6 +119,18 @@ export function Assistant(p: Props) {
     wait(true);
     remember('');
     type('');
+    propose([]);
+    const shared = JSON.parse(body).analysis;
+    logReceipt(
+      label +
+        ' · ' +
+        (shared.rows?.length ?? shared.rowCount) +
+        ' rows × ' +
+        shared.headers.length +
+        ' columns · ' +
+        (shared.mode === 'summary' ? 'Counts only' : 'Values') +
+        ' sent once to Groq'
+    );
     say((v) => [...v.slice(-28), 'You · ' + label + ' · ' + draft]);
     try {
       const res = await fetch('/api/tables/plan', {
@@ -110,6 +154,7 @@ export function Assistant(p: Props) {
               : 'Analysis failed. Review the context to retry.'
         );
       say((v) => [...v, 'Groq · ' + result.message]);
+      if (result.steps?.length) propose(result.steps);
     } catch (e) {
       if (!ctrl.signal.aborted) {
         say((v) => [
@@ -122,12 +167,74 @@ export function Assistant(p: Props) {
       if (!ctrl.signal.aborted) wait(false);
     }
   }
+  function prepare(raw: Step[], replacing: boolean) {
+    const plan = raw.map((s) =>
+      Object.fromEntries(
+        Object.entries(s).filter(
+          ([, v]) => v !== '' && (!Array.isArray(v) || v.length)
+        )
+      )
+    ) as Step[];
+    const tool = plan.find((s) =>
+      ['sku', 'json', 'ledger', 'sheets'].includes(s.op)
+    );
+    if (tool) {
+      if (
+        plan.length > 1 &&
+        plan.at(-1) === tool &&
+        String(tool.op) !== 'sheets'
+      ) {
+        prepare(plan.slice(0, -1), replacing);
+      }
+      if (
+        plan.at(-1) !== tool ||
+        (plan.length > 1 && String(tool.op) === 'sheets') ||
+        p.unavailable ||
+        p.blocked
+      )
+        throw Error(
+          'Finish the current recipe first, then run one workbook tool.'
+        );
+      if (String(tool.op) === 'sheets')
+        p.split('Split into sheets by ' + (tool.column || ''));
+      else
+        p.launch({
+          kind: tool.op as unknown as Config['kind'],
+          fields: {
+            ...defaults(p.headers),
+            ...(tool.column ? { json: tool.column } : {})
+          },
+          mode: ['count', 'first', 'last'].includes(tool.mode || '')
+            ? tool.mode!
+            : 'all'
+        });
+      return;
+    }
+    if (
+      plan.some(
+        (s) =>
+          s.op === 'dedupe' && s.mode && !['review', 'latest'].includes(s.mode)
+      )
+    )
+      throw Error('Review duplicate choices manually.');
+    const candidate = [...(replacing ? steps.slice(0, -1) : steps), ...plan];
+    validatePlan({ steps: candidate }, p.data[0]);
+    p.preview(candidate);
+    remember('');
+    revise(false);
+    say((v) => [
+      ...v,
+      'Preview ready · ' + plan.map((s) => labels[s.op]).join(' → ')
+    ]);
+  }
   async function send() {
     if (!payload.instruction || busy) return;
     const ctrl = new AbortController();
     controller.current = ctrl;
     let replacing = replace;
     const msg = (s: string) => say((v) => [...v.slice(-29), s]);
+    propose([]);
+    logReceipt('Local · No sheet data sent');
     msg('You · ' + draft);
     type('');
     try {
@@ -142,6 +249,22 @@ export function Assistant(p: Props) {
             p.headers[0] +
             '” or “Count rows”.'
         );
+        return;
+      }
+      const segments = draft
+        .split(/;|\bthen\b/i)
+        .map((v) => v.trim())
+        .filter(Boolean);
+      const pack = intent(segments.at(-1) || draft, p.output, p.selection);
+      if (pack) {
+        if (segments.length > 1)
+          prepare(
+            stepsOf(localPlan(segments.slice(0, -1).join(';'), p.headers)),
+            false
+          );
+        remember('');
+        p.launch(pack);
+        msg('Preparing ' + capabilities[pack.kind]);
         return;
       }
       if (sheetRequest(payload.instruction)) {
@@ -190,6 +313,7 @@ export function Assistant(p: Props) {
           return;
         }
         wait(true);
+        logReceipt('Groq planner · Instructions and metadata only');
         const r = await fetch('/api/tables/plan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -248,29 +372,9 @@ export function Assistant(p: Props) {
               ' asc”.'
           );
         if (result.replaceLast === true) replacing = true;
-        plan = result.steps.map((s: Step) =>
-          Object.fromEntries(
-            Object.entries(s).filter(
-              ([, v]) => v !== '' && (!Array.isArray(v) || v.length)
-            )
-          )
-        );
-        if (
-          plan.some(
-            (s) =>
-              s.op === 'dedupe' &&
-              s.mode &&
-              !['latest', 'review'].includes(s.mode)
-          )
-        )
-          throw Error('Review duplicate choices manually.');
+        plan = result.steps;
       }
-      const candidate = [...(replacing ? steps.slice(0, -1) : steps), ...plan];
-      validatePlan({ steps: candidate }, p.data[0]);
-      p.preview(candidate);
-      remember('');
-      revise(false);
-      msg('Preview ready · ' + plan.map((s) => labels[s.op]).join(' → '));
+      prepare(plan, replacing);
     } catch (e) {
       if (!ctrl.signal.aborted) {
         msg(e instanceof Error ? e.message : 'Unable to plan.');
@@ -283,7 +387,7 @@ export function Assistant(p: Props) {
   return (
     <div className="ts-assistant">
       <div ref={log} className="ts-log" aria-live="polite">
-        {!chat.length && !p.dirty && (
+        {!p.run && !chat.length && !p.dirty && (
           <>
             <AutoAwesomeOutlined color="primary" sx={{ fontSize: 30 }} />
             <h2>What needs cleaning?</h2>
@@ -312,10 +416,46 @@ export function Assistant(p: Props) {
             {v}
           </p>
         ))}
+        {receipt && <small className="ts-proof">{receipt}</small>}
         {busy && <p>Working…</p>}
+        {!!offer.length && (
+          <Button
+            onClick={() => {
+              try {
+                prepare(offer, false);
+              } catch (e) {
+                say((v) => [...v, (e as Error).message]);
+              }
+              propose([]);
+            }}
+          >
+            Preview suggested actions
+          </Button>
+        )}
+        {p.run}
+        {!p.dirty && !p.run && !!chat.length && (
+          <div className="ts-check">
+            <small>Local checks · {p.after} rows flagged</small>
+            <div>{p.summary}</div>
+            {p.canUndo && (
+              <Button
+                onClick={() => {
+                  p.undo();
+                  say((v) => [...v, 'Reverted the last change.']);
+                }}
+              >
+                Revert last change
+              </Button>
+            )}
+          </div>
+        )}
         {p.dirty && (
           <div className="ts-plan">
-            <strong>Proposed recipe</strong>
+            <strong>Review changes</strong>
+            <p>
+              Rows flagged · {p.before} → {p.after}
+            </p>
+            <small>Tools used · All rows · Counts per step</small>
             {steps.map((s, i) => (
               <button key={i} onClick={p.recipe}>
                 {i + 1}. {labels[s.op]}{' '}
@@ -329,7 +469,8 @@ export function Assistant(p: Props) {
                 ]
                   .filter(Boolean)
                   .join(' · ')}{' '}
-                ({p.counts[i] ?? 0})
+                ({s.off ? 'skipped' : p.counts[i] ?? 0})<br />
+                {why(s)}
               </button>
             ))}
             <p>{p.summary}</p>
@@ -343,14 +484,18 @@ export function Assistant(p: Props) {
                   p.apply();
                   say((v) => [
                     ...v,
-                    'Applied to this sheet. Use Undo to revert.'
+                    'Applied · ' +
+                      p.summary +
+                      ' · ' +
+                      p.after +
+                      ' rows flagged.'
                   ]);
                 }}
               >
                 Apply cleanup
               </Button>
             )}
-            <Button onClick={p.discard}>Discard</Button>
+            <Button onClick={p.discard}>Revert preview</Button>
           </div>
         )}
       </div>
@@ -361,7 +506,8 @@ export function Assistant(p: Props) {
               aria-label="Assistant context"
               title="Assistant context"
               disabled={busy}
-              onClick={() => showMenu(true)}
+              aria-expanded={menu}
+              onClick={() => showMenu(!menu)}
             >
               <TuneOutlined fontSize="small" />
               Private{cloud ? ' · Groq' : ' · Local'} ⌄
@@ -374,6 +520,11 @@ export function Assistant(p: Props) {
             title="New conversation"
             onClick={() => {
               cancel();
+              p.clearPack();
+              p.deselect();
+              logReceipt('');
+              propose([]);
+              showMenu(false);
               allow(false);
               say([]);
               remember('');
@@ -384,7 +535,17 @@ export function Assistant(p: Props) {
             <AddCommentOutlined fontSize="small" />
           </button>
         </div>
-        {!!steps.length && (
+        {!!p.selection.length && !menu && (
+          <button
+            className="ts-scope"
+            title="Remove column context"
+            onClick={p.deselect}
+          >
+            {p.selection.slice(0, 2).join(', ')}
+            {p.selection.length > 2 ? ' …' : ''} · All rows ×
+          </button>
+        )}
+        {menu && !!steps.length && (
           <FormControlLabel
             control={
               <Checkbox
@@ -409,33 +570,35 @@ export function Assistant(p: Props) {
             metadata={payload}
           />
         )}
-        <div className="ts-input">
-          <textarea
-            aria-label="Ask Tables"
-            placeholder="Ask about this sheet…"
-            rows={2}
-            maxLength={1200}
-            value={draft}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-          />
-          <button
-            aria-label={busy ? 'Stop' : 'Send'}
-            disabled={!busy && !draft.trim()}
-            onClick={busy ? cancel : send}
-          >
-            {busy ? 'Stop' : <ArrowUpward fontSize="small" />}
-          </button>
-        </div>
+        {!menu && (
+          <div className="ts-input">
+            <textarea
+              aria-label="Ask Tables"
+              placeholder="Ask about this sheet…"
+              rows={2}
+              maxLength={1200}
+              value={draft}
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+            />
+            <button
+              aria-label={busy ? 'Stop' : 'Send'}
+              disabled={!busy && !draft.trim()}
+              onClick={busy ? cancel : send}
+            >
+              {busy ? 'Stop' : <ArrowUpward fontSize="small" />}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

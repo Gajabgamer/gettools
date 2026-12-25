@@ -80,6 +80,15 @@ try {
     (await tables(analysisRequest('invalid'), enabled, ok)).status,
     400
   );
+  payload.message = 'Clean up names';
+  const proposal = await (
+    await tables(analysisRequest('sheet'), enabled, ok)
+  ).json();
+  assert.deepEqual(proposal.steps, payload.steps);
+  const subset = await (
+    await tables(analysisRequest('selection'), enabled, ok)
+  ).json();
+  assert.deepEqual(subset.steps, []);
   let calls = 0;
   globalThis.fetch = async (url, init) => {
     const config = JSON.parse(init.body);

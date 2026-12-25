@@ -1,3 +1,6 @@
+import { PackList, PackRun } from './PackPanel';
+import { Config, defaults, detect } from './packs';
+import type { Part } from './worksheets';
 import { Portal, ThemeProvider, useTheme, createTheme } from '@mui/material';
 import { Workbook } from './Workbook';
 import { Assistant } from './Assistant';
@@ -376,6 +379,9 @@ function Workspace() {
       }
     }
   }, [data, dock, width]);
+  const [pack, startPack] = useState<Config>(),
+    [part, view] = useState<Part>(),
+    [locate, goTo] = useState<number>();
   const [find, showFind] = useState(false);
   type Entry = { data: Grid; rules: Rules; choices: Record<string, Decision> };
   const [past, back] = useState<Entry[]>([]),
@@ -438,6 +444,7 @@ function Workspace() {
     clear();
   }
   function showChanges() {
+    goTo(undefined);
     edit(false);
     filterIssue('');
     search('');
@@ -449,6 +456,12 @@ function Workspace() {
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const keyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && document.querySelector('.ts-context')) {
+        document
+          .querySelector<HTMLButtonElement>('.ts-context button')
+          ?.click();
+        return;
+      }
       if (
         modal ||
         workbook ||
@@ -458,6 +471,7 @@ function Workspace() {
       )
         return;
       if (e.key === 'Escape') {
+        if (document.querySelector('.ts-context')) return;
         if (help || hover) {
           toggleHelp(false);
           peek(false);
@@ -562,6 +576,27 @@ function Workspace() {
     next?.problem ||
     conflicts.some((c) => !c.decision)
   );
+  const jsonColumns = useMemo(
+    () => (preview ? detect(preview.out) : []),
+    [preview]
+  );
+  const [bookStatus, reportBook] = useState('');
+  const [actionKey, refreshPack] = useState(0);
+  function inspectPart(sheet: Part) {
+    view(sheet);
+    if (innerWidth < 1024) open('');
+  }
+  function launch(c: Config) {
+    refreshPack((v) => v + 1);
+    reportBook('');
+    view(undefined);
+    startPack(c);
+    open('Ask Tables');
+  }
+  function stopPack() {
+    startPack(undefined);
+    view(undefined);
+  }
   const outHeaders = preview?.out[0] || [];
   const extra = outHeaders.slice(data?.[0].length || 0);
   const exportOrder = [
@@ -581,6 +616,40 @@ function Workspace() {
     fail('');
     note('');
   }
+  const changes = useMemo(() => {
+    if (!preview || !dirty || !data) return;
+    const baseline = clean(data, applied, choices);
+    const previous = new Map(baseline.indexes.map((id, i) => [id, i]));
+    let cells = 0,
+      moved = 0,
+      added = 0;
+    const cols = preview.out[0].map((h) => baseline.out[0].indexOf(h));
+    preview.indexes.forEach((id, i) => {
+      const j = previous.get(id);
+      if (j === undefined) {
+        added++;
+        return;
+      }
+      if (j !== i) moved++;
+      preview.out[i + 1].forEach((value, k) => {
+        if (cols[k] >= 0 && value !== baseline.out[j + 1][cols[k]]) cells++;
+      });
+    });
+    const removed = previous.size + added - preview.indexes.length;
+    const fields = cols.filter((k) => k < 0).length;
+    return {
+      affected: inspect(baseline.out, [key, secondary]).affected,
+      summary: [
+        cells + ' cells changed',
+        removed + ' rows excluded',
+        added && added + ' rows restored',
+        fields && fields + ' columns added',
+        moved && !removed && !added && moved + ' rows moved'
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    };
+  }, [preview, dirty, data, applied, choices, key, secondary]);
   const visible = useMemo(() => {
     const only = after?.issues.get(issue);
     if (!preview || (!query.trim() && !only)) return preview;
@@ -623,6 +692,9 @@ function Workspace() {
     forward([]);
     select([]);
     setRange(undefined);
+    startPack(undefined);
+    view(undefined);
+    goTo(undefined);
     showFind(false);
     toggleHelp(false);
     let showAssistant = innerWidth >= 1280;
@@ -863,6 +935,9 @@ function Workspace() {
       return;
     load(undefined);
     setRange(undefined);
+    startPack(undefined);
+    view(undefined);
+    goTo(undefined);
     backup(undefined);
     pair(undefined);
     choose(undefined);
@@ -1196,7 +1271,13 @@ function Workspace() {
                           ? 'ts-active'
                           : ''
                     }
-                    onClick={() => open(dock === v ? '' : v)}
+                    onClick={() => {
+                      if (part && v === 'Export') {
+                        open('Ask Tables');
+                        return;
+                      }
+                      open(dock === v ? '' : v);
+                    }}
                   >
                     {v === 'Ask Tables' && (
                       <AutoAwesomeOutlined fontSize="small" />
@@ -1216,69 +1297,85 @@ function Workspace() {
               {!modal && info}
               <section className="ts-body">
                 <main className="ts-main">
-                  <div className="ts-tools">
-                    <button
-                      className={editing ? 'ts-active' : ''}
-                      disabled={dirty}
-                      onClick={() => edit(!editing)}
-                    >
-                      {editing ? 'Done editing' : 'Edit source'}
-                    </button>
-                    {editing ? (
-                      <button
-                        onClick={() => {
-                          checkpoint();
-                          load(original);
-                        }}
-                      >
-                        Restore original cells
+                  {part ? (
+                    <div className="ts-tools">
+                      <strong>
+                        {part.name} · {part.rows.length - 1} rows
+                      </strong>
+                      <button onClick={() => view(undefined)}>
+                        Back to source
                       </button>
-                    ) : (
-                      <>
-                        <button onClick={() => showFind(!find)}>Find</button>
-                        <button onClick={() => open('Recipes')}>
-                          Transform
-                        </button>
+                      <button onClick={() => open('Ask Tables')}>
+                        Workbook options
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="ts-tools">
+                      <button
+                        className={editing ? 'ts-active' : ''}
+                        disabled={dirty}
+                        onClick={() => edit(!editing)}
+                      >
+                        {editing ? 'Done editing' : 'Edit source'}
+                      </button>
+                      {editing ? (
                         <button
                           onClick={() => {
-                            replaceSteps(
-                              template('Suggested', data, before!.types)
-                            );
-                            open('Recipes');
+                            checkpoint();
+                            load(original);
                           }}
                         >
-                          Clean up
+                          Restore original cells
                         </button>
-                        {!second && (
-                          <button onClick={() => show('append')}>Append</button>
-                        )}
-                        <button
-                          className="ts-desktop"
-                          onClick={() => show('save')}
-                        >
-                          Save recipe
+                      ) : (
+                        <>
+                          <button onClick={() => showFind(!find)}>Find</button>
+                          <button onClick={() => open('Recipes')}>
+                            Transform
+                          </button>
+                          <button
+                            onClick={() => {
+                              replaceSteps(
+                                template('Suggested', data, before!.types)
+                              );
+                              open('Recipes');
+                            }}
+                          >
+                            Clean up
+                          </button>
+                          {!second && (
+                            <button onClick={() => show('append')}>
+                              Append
+                            </button>
+                          )}
+                          <button
+                            className="ts-desktop"
+                            onClick={() => show('save')}
+                          >
+                            Save recipe
+                          </button>
+                        </>
+                      )}
+                      {dirty && (
+                        <>
+                          <b>Preview</b>
+                          <button onClick={discard}>Cancel preview</button>
+                          <button
+                            className="ts-primary"
+                            onClick={commit}
+                            disabled={editing || blocked}
+                          >
+                            Apply
+                          </button>
+                        </>
+                      )}
+                      {blocked && (
+                        <button onClick={() => open('Review')}>
+                          Review issues
                         </button>
-                      </>
-                    )}
-                    {dirty && (
-                      <>
-                        <b>Preview</b>
-                        <button onClick={discard}>Cancel preview</button>
-                        <button
-                          className="ts-primary"
-                          onClick={commit}
-                          disabled={editing || blocked}
-                        >
-                          Apply
-                        </button>
-                      </>
-                    )}
-                    {blocked && (
-                      <button onClick={() => open('Review')}>
-                        Review issues
-                      </button>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                   {find && (
                     <div className="ts-inline">
                       <input
@@ -1304,28 +1401,65 @@ function Workspace() {
                   {preview.problem && (
                     <Alert severity="warning">{preview.problem}</Alert>
                   )}
-                  <Spreadsheet
-                    key={editing ? 'source' : 'output'}
-                    rows={editing ? data : visible!.out}
-                    ids={
-                      editing
-                        ? data.slice(1).map((_, i) => i + 1)
-                        : visible!.indexes
-                    }
-                    raw={data}
-                    change={editing ? change : undefined}
-                    jump={jump}
-                    select={(headings, area) => {
-                      select(headings);
-                      setRange(area);
-                    }}
-                    ask={() => open('Ask Tables')}
-                    add={(s) => {
-                      if (editing) edit(false);
-                      replaceSteps([...stepsOf(rules), s]);
-                      open('Recipes');
-                    }}
-                  />
+                  {part ? (
+                    <div className="ts-output">
+                      <table>
+                        <thead>
+                          <tr>
+                            {part.rows[0].map((v, i) => (
+                              <th key={i}>{v}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {part.rows.slice(1, 201).map((r, i) => (
+                            <tr key={i}>
+                              {r.map((v, j) => (
+                                <td key={j}>{v}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {part.rows.length > 201 && (
+                        <p>
+                          Showing first 200 rows. Workbook includes all rows.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <Spreadsheet
+                      locate={locate}
+                      json={jsonColumns}
+                      pack={(column, mode) =>
+                        launch({
+                          kind: 'json',
+                          mode,
+                          fields: { ...defaults(outHeaders), json: column }
+                        })
+                      }
+                      key={editing ? 'source' : 'output'}
+                      rows={editing ? data : visible!.out}
+                      ids={
+                        editing
+                          ? data.slice(1).map((_, i) => i + 1)
+                          : visible!.indexes
+                      }
+                      raw={data}
+                      change={editing ? change : undefined}
+                      jump={jump}
+                      select={(headings, area) => {
+                        select(headings);
+                        setRange(area);
+                      }}
+                      ask={() => open('Ask Tables')}
+                      add={(s) => {
+                        if (editing) edit(false);
+                        replaceSteps([...stepsOf(rules), s]);
+                        open('Recipes');
+                      }}
+                    />
+                  )}
                 </main>
                 <aside
                   hidden={!dock}
@@ -1382,6 +1516,38 @@ function Workspace() {
                       />
                     )}
                     <Assistant
+                      launch={launch}
+                      clearPack={stopPack}
+                      deselect={() => {
+                        select([]);
+                        setRange(undefined);
+                      }}
+                      canUndo={!!past.length && !dirty}
+                      undo={undo}
+                      before={changes?.affected ?? before!.affected}
+                      after={after!.affected}
+                      run={
+                        pack ? (
+                          <PackRun
+                            key={actionKey}
+                            onView={inspectPart}
+                            report={reportBook}
+                            initial={pack}
+                            grid={preview.out}
+                            ids={preview.indexes}
+                            view={view}
+                            source={(n) => {
+                              view(undefined);
+                              search('');
+                              filterIssue('');
+                              goTo(n);
+                              if (innerWidth < 1024) open('');
+                            }}
+                            done={stopPack}
+                            blocked={dirty || blocked || editing || !!second}
+                          />
+                        ) : undefined
+                      }
                       split={splitWorkbook}
                       unavailable={editing || !!second}
                       output={preview.out}
@@ -1400,6 +1566,7 @@ function Workspace() {
                       counts={preview.counts}
                       summary={
                         preview.problem ||
+                        changes?.summary ||
                         preview.changed +
                           ' cells changed · ' +
                           (preview.removed + preview.filtered) +
@@ -1572,6 +1739,11 @@ function Workspace() {
                   <div className="ts-scroll" hidden={dock !== 'Recipes'}>
                     <Card id="recipe" sx={{ ...panel, scrollMarginTop: 125 }}>
                       <Stack spacing={1.75}>
+                        <PackList
+                          heads={outHeaders}
+                          columns={jsonColumns}
+                          start={launch}
+                        />
                         <Typography variant="h6" fontWeight={700}>
                           Cleanup recipe
                         </Typography>
@@ -1875,15 +2047,48 @@ function Workspace() {
                 </aside>
               </section>
               <footer className="ts-foot">
-                <strong>
-                  {editing ? 'Source' : dirty ? 'Preview' : 'Sheet 1'}
-                </strong>
-                <span>
-                  {visible!.out.length - 1} rows · {outHeaders.length} columns
-                </span>
-                <button onClick={() => open('Review')}>
-                  {after!.score}% clean · {preview.changed} changes
-                </button>
+                {part ? (
+                  <>
+                    <strong>{part.name}</strong>
+                    <span>
+                      {part.rows.length - 1} rows · {part.rows[0].length}{' '}
+                      columns
+                    </span>
+                    <button onClick={() => open('Ask Tables')}>
+                      {bookStatus}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <strong>
+                      {editing ? 'Source' : dirty ? 'Preview' : 'Sheet 1'}
+                    </strong>
+                    <span>
+                      {visible!.out.length - 1} rows · {outHeaders.length}{' '}
+                      columns
+                    </span>
+                    <button onClick={() => open('Review')}>
+                      <span title="All preview rows checked for empty values, duplicates and format issues. Click to review.">
+                        {preview.problem
+                          ? 'Check incomplete'
+                          : preview.out.length === 1
+                            ? 'No rows to check'
+                            : after!.affected
+                              ? after!.affected +
+                                (after!.affected === 1
+                                  ? ' row flagged'
+                                  : ' rows flagged')
+                              : '0 issues found'}{' '}
+                        · {preview.changed} cell changes
+                        {preview.removed + preview.filtered
+                          ? ' · ' +
+                            (preview.removed + preview.filtered) +
+                            ' excluded'
+                          : ''}
+                      </span>
+                    </button>
+                  </>
+                )}
                 <div
                   className="ts-faq"
                   onMouseEnter={() => {
