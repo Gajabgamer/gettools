@@ -127,8 +127,8 @@ export default function GuidesPage() {
           color="text.secondary"
           sx={{ fontSize: '0.9rem', maxWidth: '64ch' }}
         >
-          {USE_CASES.length} focused guides paired with live browser tools,
-          quick reference tables, and FAQs. Every file stays on your device.
+          {USE_CASES.length} guides by Toolsome with working examples, reference
+          tables and answers to common questions.
         </Typography>
       </Box>
 

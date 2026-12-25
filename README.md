@@ -7,8 +7,8 @@
 
   <br /><br />
 
-  <p><strong>Free, privacy-first browser utilities, guides, and tech stories.</strong></p>
-  <p>Every file is processed locally in your browser. Zero server uploads. No sign-up required.</p>
+  <p><strong>Toolsome — <a href="https://toolso.me/">Toolso.me</a></strong></p>
+  <p>Free browser tools for images, PDFs, audio, video and code. Standard tools run locally. Online Clipboard uses temporary storage for transfers between devices.</p>
 
   <p>
     <a href="https://toolso.me"><img src="https://img.shields.io/badge/Website-toolso.me-4D61DA?style=flat-square" alt="Website" /></a>

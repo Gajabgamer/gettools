@@ -204,8 +204,7 @@ export default function AppShell({
           >
             <Stack direction="row" flexWrap="wrap" gap={2} alignItems="center">
               <Typography variant="caption" color="text.secondary">
-                © {new Date().getFullYear()} Toolso.me · Browser tools run
-                locally.
+                © {new Date().getFullYear()} Toolsome · Toolso.me
               </Typography>
               <Link
                 to="/online-clipboard"

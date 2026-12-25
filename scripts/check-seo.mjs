@@ -1,4 +1,4 @@
-﻿import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -79,6 +79,13 @@ for (const url of urls) {
     'schema graph'
   );
   check((html.match(/<h1[ >]/gi) || []).length === 1, 'H1 count');
+  if (route === '/') {
+    const website = schema['@graph'].find(node => node['@type'] === 'WebSite');
+    const publisher = schema['@graph'].find(node => node['@type'] === 'Organization');
+    check(website?.name === 'Toolso.me' && website?.alternateName?.includes('Toolsome'), 'site name and alias');
+    check(publisher?.alternateName?.includes('Toolsome') && website?.publisher?.['@id'] === publisher?.['@id'], 'publisher identity');
+    check(html.includes('<title>Toolsome (Toolso.me)') && html.includes('<h2>About Toolsome</h2>'), 'visible Toolsome name');
+  }
   const targets = new Set();
   for (const [, href] of html.matchAll(/<a\b[^>]*?href="([^"]+)"/gi)) {
     const target = new URL(href, url);

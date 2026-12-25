@@ -114,7 +114,7 @@ export default function BlogIndexPage() {
             mb: 0.75
           }}
         >
-          Blog
+          The Toolsome Blog
         </Typography>
         <Typography
           variant="body2"

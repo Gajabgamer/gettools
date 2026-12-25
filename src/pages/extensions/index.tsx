@@ -491,8 +491,8 @@ export default function ExtensionsPage() {
             color="text.secondary"
             sx={{ fontSize: '0.94rem', lineHeight: 1.5, mb: 2 }}
           >
-            {LIVE_EXTENSIONS.length} crisp tools for Chrome, Edge, Brave &amp;
-            Arc. Click any card to preview and download.
+            {LIVE_EXTENSIONS.length} tools by Toolsome for Chrome, Edge, Brave
+            &amp; Arc. Click any card to preview and download.
           </Typography>
 
           <Box

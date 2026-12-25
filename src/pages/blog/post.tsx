@@ -18,7 +18,12 @@ import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import { tools } from '@tools/index';
 import { validNamespaces } from '../../i18n';
 import { getCategoryAccent } from 'config/uiConfig';
-import { buildCanonicalUrl, SITE_NAME, SITE_URL } from 'config/siteConfig';
+import {
+  PUBLISHER,
+  buildCanonicalUrl,
+  SITE_NAME,
+  SITE_URL
+} from 'config/siteConfig';
 import { BLOG_POSTS, formatBlogDate, getBlogPostBySlug } from '../../data/blog';
 
 export default function BlogPostPage() {
@@ -144,11 +149,7 @@ export default function BlogPostPage() {
           name: SITE_NAME,
           url: `${SITE_URL}/about`
         },
-        publisher: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          url: `${SITE_URL}/`
-        },
+        publisher: PUBLISHER,
         mainEntityOfPage: canonicalUrl
       },
       {
