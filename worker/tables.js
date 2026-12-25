@@ -1,3 +1,4 @@
+import { agentTurn } from './tables-agent.js';
 import { capabilities } from '../src/pages/tables/capabilities.mjs';
 const ops = Object.keys(capabilities);
 const str = { type: 'string' };
@@ -192,8 +193,12 @@ export async function tables(request, env, quota) {
     return reply({}, 413);
   let stage = 'request';
   try {
-    const { instruction, headers, selection, context, analysis } =
+    const { instruction, headers, selection, context, analysis, agent } =
       await request.json();
+    if (agent !== undefined) {
+      stage = 'agent';
+      return await agentTurn(agent, env, quota, reply);
+    }
     if (analysis !== undefined) {
       stage = 'analysis';
       return await analyze(instruction, analysis, env, quota);

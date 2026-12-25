@@ -135,7 +135,44 @@ try {
     Response.json({
       choices: [{ message: { content: JSON.stringify(payload) } }]
     });
+  const agentRequest = (overrides = {}) =>
+    new Request('https://toolso.me/api/tables/plan', {
+      method: 'POST',
+      headers: request().headers,
+      body: JSON.stringify({
+        agent: {
+          phase: 'plan',
+          instruction: 'Prepare sheet',
+          mode: 'smart',
+          sheet: { headers: ['Name'] },
+          observations: [],
+          ...overrides
+        }
+      })
+    });
+  assert.equal((await tables(agentRequest(), enabled, ok)).status, 200);
+  assert.equal(
+    (await tables(agentRequest({ mode: 'invalid' }), enabled, ok)).status,
+    400
+  );
+  assert.equal(
+    (
+      await tables(
+        agentRequest(),
+        enabled,
+        async () => new Response(null, { status: 429 })
+      )
+    ).status,
+    429
+  );
+  payload.kind = 'implement';
+  payload.steps = [];
+  assert.equal((await tables(agentRequest(), enabled, ok)).status, 422);
+  payload.kind = 'verified';
+  assert.equal((await tables(agentRequest(), enabled, ok)).status, 422);
+  payload.kind = 'plan';
   payload.steps = [{ op: 'unsupported' }];
+  assert.equal((await tables(agentRequest(), enabled, ok)).status, 422);
   assert.equal((await tables(request(), enabled, ok)).status, 422);
   console.log(
     'PASS planner configuration, quota, request minimization, simulated Groq and unknown operation handling'

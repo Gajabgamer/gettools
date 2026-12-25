@@ -704,3 +704,49 @@
     display: none;
   }
 }
+.ts-app .ts-compose .ts-agent-open,
+.ts-agent-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-weight: 650;
+}
+.ts-agent .ts-log {
+  overflow-wrap: anywhere;
+  padding: 18px 14px;
+}
+.ts-agent .ts-log p {
+  white-space: pre-wrap;
+}
+.ts-agent .ts-plan ol {
+  padding-left: 20px;
+}
+.ts-agent li,
+.ts-agent details {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 9px 0;
+}
+.ts-agent summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--green);
+}
+.ts-agent .ts-agent-trace div {
+  border-left: 2px solid var(--line);
+  padding: 4px 10px;
+}
+.ts-agent select {
+  font: inherit;
+  background: var(--soft);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px;
+}
+.ts-agent .ts-compose small {
+  display: block;
+  line-height: 1.4;
+  margin-top: 6px;
+}

@@ -1,3 +1,4 @@
+import { AgentPanel } from './AgentPanel';
 import { address, cellAction } from './cellActions';
 import type { Range } from './context';
 import { intent, Config, defaults } from './packs';
@@ -33,6 +34,10 @@ function why(s: Step) {
   }
 }
 type Props = {
+  agentApply: (grid: Grid) => void;
+  agentKeys: string[];
+  agentOther?: Grid;
+  agentDisabled: string;
   grid: Grid;
   issues: string[];
   cellPreview: (
@@ -70,6 +75,7 @@ type Props = {
   suggest: () => void;
 };
 export function Assistant(p: Props) {
+  const [agent, openAgent] = useState(false);
   const [receipt, logReceipt] = useState(''),
     [offer, propose] = useState<Step[]>([]);
   const [pending, setPending] = useState<{
@@ -474,6 +480,26 @@ export function Assistant(p: Props) {
       if (!ctrl.signal.aborted) wait(false);
     }
   }
+  if (agent)
+    return (
+      <AgentPanel
+        source={{
+          grid: p.output,
+          selection: p.range ? address(p.range) : undefined,
+          keys: p.agentKeys,
+          other: p.agentOther
+        }}
+        initial={draft}
+        close={() => {
+          openAgent(false);
+          type('');
+        }}
+        apply={p.agentApply}
+        canUndo={p.canUndo}
+        undo={p.undo}
+        disabled={p.agentDisabled}
+      />
+    );
   return (
     <div className="ts-assistant">
       <div ref={log} className="ts-log" aria-live="polite">
@@ -642,6 +668,19 @@ export function Assistant(p: Props) {
       </div>
       <div className="ts-compose">
         <div className="ts-inline">
+          {ready && (
+            <button
+              className="ts-agent-open"
+              disabled={busy}
+              onClick={() => {
+                showMenu(false);
+                setPending(undefined);
+                openAgent(true);
+              }}
+            >
+              <AutoAwesomeOutlined sx={{ fontSize: 15 }} /> Agent
+            </button>
+          )}
           {ready ? (
             <button
               aria-label="Assistant context"
