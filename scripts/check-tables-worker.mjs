@@ -51,12 +51,12 @@ try {
   );
   assert.equal(sent.response_format.json_schema.strict, true);
   assert(!JSON.stringify(sent).includes('do-not-send'));
-  const analysisRequest = (mode) =>
+  const analysisRequest = (mode, instruction = 'Explain the data') =>
     new Request('https://toolso.me/api/tables/plan', {
       method: 'POST',
       headers: request().headers,
       body: JSON.stringify({
-        instruction: 'Explain the data',
+        instruction,
         analysis: {
           mode,
           headers: ['Name'],
@@ -89,6 +89,30 @@ try {
     await tables(analysisRequest('selection'), enabled, ok)
   ).json();
   assert.deepEqual(subset.steps, []);
+  const originalSteps = payload.steps;
+  payload.steps = [];
+  const fallback = await (
+    await tables(
+      analysisRequest('sheet', 'Please change the Name column to uppercase.'),
+      enabled,
+      ok
+    )
+  ).json();
+  assert.deepEqual(fallback.steps, [
+    { op: 'case', column: 'Name', mode: 'upper' }
+  ]);
+  const noGuess = await (
+    await tables(
+      analysisRequest(
+        'sheet',
+        'Please change the Unknown column to uppercase.'
+      ),
+      enabled,
+      ok
+    )
+  ).json();
+  assert.deepEqual(noGuess.steps, []);
+  payload.steps = originalSteps;
   let calls = 0;
   globalThis.fetch = async (url, init) => {
     const config = JSON.parse(init.body);
