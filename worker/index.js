@@ -1,3 +1,4 @@
+import { downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
 export { ClipStore } from './clip-store.js';
 
@@ -102,6 +103,22 @@ function getStatsStub(env) {
   return env.CLIP_STORE.get(id);
 }
 
+async function recordDownload(env, event) {
+  const result = await getStatsStub(env).fetch(
+    'https://clip.internal/internal/stats/inc',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event)
+    }
+  );
+  if (!result.ok) throw new Error('Stats unavailable');
+  if ((await result.json()).counted) {
+    const { slug, source, via, country } = event;
+    console.log({ event: 'extension_download', slug, source, via, country });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -127,28 +144,27 @@ export default {
         status: 200,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=30'
+          'Cache-Control': 'no-store'
         }
       });
     }
 
-    // Track real .zip downloads without delaying the asset response
+    // Serve the same asset to everyone. Analytics must never gate delivery.
     if (request.method === 'GET' && EXTENSION_ZIP_TO_SLUG.has(pathname)) {
-      const slug = EXTENSION_ZIP_TO_SLUG.get(pathname);
-      const stub = getStatsStub(env);
-      const incPromise = stub
-        .fetch('https://clip.internal/internal/stats/inc', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug })
-        })
-        .catch(() => {});
-      if (ctx && typeof ctx.waitUntil === 'function') {
-        ctx.waitUntil(incPromise);
-      } else {
-        await incPromise;
+      const response = await env.ASSETS.fetch(request);
+      const event = downloadEvent(
+        request,
+        response,
+        EXTENSION_ZIP_TO_SLUG.get(pathname)
+      );
+      if (event) {
+        ctx.waitUntil(
+          recordDownload(env, event).catch(() =>
+            console.warn('extension_download_stats_failed')
+          )
+        );
       }
-      return env.ASSETS.fetch(request);
+      return response;
     }
 
     // Only intercept /api/clip/* routes; everything else serves static assets untouched

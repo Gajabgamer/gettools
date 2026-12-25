@@ -1,3 +1,4 @@
+import { markDownload } from 'lib/extensionDownload';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -215,8 +216,18 @@ function ExtensionStoreCard({
             <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
               ·
             </Typography>
-            <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
-              {dlCount.toLocaleString()} dl
+            <Typography
+              variant="caption"
+              aria-label={`${dlCount.toLocaleString()} downloads`}
+              sx={{
+                fontSize: '0.72rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.4
+              }}
+            >
+              <Icon icon="lucide:download" fontSize={13} aria-hidden="true" />
+              {dlCount.toLocaleString()}
             </Typography>
           </>
         )}
@@ -252,6 +263,7 @@ export default function ExtensionsPage() {
   const isDark = theme.palette.mode === 'dark';
   const canonicalUrl = buildCanonicalUrl('/extensions');
 
+  const [statsRevision, refreshStats] = useState(0);
   const [counts, setCounts] = useState<DownloadCounts | null>(null);
   const [group, setGroup] = useState<'all' | ExtensionGroup>('all');
   const [selected, setSelected] = useState<ExtensionItem | null>(null);
@@ -277,7 +289,7 @@ export default function ExtensionsPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/stats/extensions')
+    fetch('/api/stats/extensions', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (active && data && typeof data.counts === 'object') {
@@ -290,7 +302,7 @@ export default function ExtensionsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [statsRevision]);
 
   const sections = useMemo(() => {
     const groups =
@@ -995,17 +1007,9 @@ export default function ExtensionsPage() {
                   variant="contained"
                   fullWidth
                   size="large"
-                  onClick={() => {
-                    if (counts) {
-                      setCounts((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              [selected.slug]: (prev[selected.slug] ?? 0) + 1
-                            }
-                          : prev
-                      );
-                    }
+                  onClick={(event) => {
+                    markDownload(event, 'hub');
+                    setTimeout(() => refreshStats((n) => n + 1), 1800);
                   }}
                   startIcon={<Icon icon="lucide:download" fontSize={18} />}
                   sx={{

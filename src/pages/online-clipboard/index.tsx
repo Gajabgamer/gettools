@@ -1,3 +1,4 @@
+import { markDownload } from 'lib/extensionDownload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -1673,6 +1674,7 @@ export default function OnlineClipboardPage({
                 component="a"
                 href="/downloads/toolsome-online-clipboard-extension.zip"
                 download="toolsome-online-clipboard-extension.zip"
+                onClick={(event) => markDownload(event, 'clipboard')}
                 variant="contained"
                 size="small"
                 startIcon={<Icon icon="lucide:download" fontSize={16} />}
