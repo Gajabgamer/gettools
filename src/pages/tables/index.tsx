@@ -1,3 +1,9 @@
+import { Builder, Quality, Resolve } from './Builder';
+import { Step, Decision, stepsOf } from './pipeline';
+import { inspect, template } from './quality';
+import { useNavigate } from 'react-router-dom';
+import Papa from 'papaparse';
+import { sendTable } from './transfer';
 import { Columns } from './Columns';
 import { snapshot, restore, project } from './workflows';
 import { Planner, Recipes } from './Automation';
@@ -36,7 +42,6 @@ import {
   empty,
   parse,
   clean,
-  recommend,
   align,
   compare,
   download,
@@ -236,6 +241,15 @@ function Sheet({
     </Stack>
   );
 }
+function Excluded({ source, kept }: { source: Grid; kept: number[] }) {
+  const ids = new Set(kept);
+  const lost = source.map((_, i) => i).filter((i) => i && !ids.has(i));
+  return lost.length ? (
+    <Sheet data={[source[0], ...lost.map((i) => source[i])]} indices={lost} />
+  ) : (
+    <Typography variant="caption">No source rows excluded.</Typography>
+  );
+}
 export default function Tables() {
   if (
     import.meta.env.PROD &&
@@ -252,6 +266,7 @@ export default function Tables() {
 }
 function Workspace() {
   const [secondary, setSecondary] = useState('');
+  const [excluded, exclude] = useState<string[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [data, load] = useState<Grid>(),
     [second, pair] = useState<Grid>(),
@@ -334,14 +349,44 @@ function Workspace() {
     [image]
   );
   useEffect(() => () => current.current?.abort(), []);
+  const navigate = useNavigate();
+  const [choices, decide] = useState<Record<string, Decision>>({});
+  const [issue, filterIssue] = useState('');
+  const [historySteps, remember] = useState<Rules[]>([]);
+  function replaceSteps(steps: Step[]) {
+    clear();
+    filterIssue('');
+    remember((h) => [...h.slice(-18), rules]);
+    setRules({ ...empty, steps });
+  }
+  const before = useMemo(
+    () => data && inspect(data, [key, secondary]),
+    [data, key, secondary]
+  );
   const preview = useMemo(
-    () => (data ? clean(data, rules) : undefined),
-    [data, rules]
+    () => (data ? clean(data, rules, choices) : undefined),
+    [data, rules, choices]
   );
   const next = useMemo(
-    () => (second ? clean(second, rules) : undefined),
-    [second, rules]
+    () => (second ? clean(second, rules, choices, 'B') : undefined),
+    [second, rules, choices]
   );
+  const after = useMemo(
+    () => preview && inspect(preview.out, [key, secondary]),
+    [preview, key, secondary]
+  );
+  const conflicts = [...(preview?.conflicts || []), ...(next?.conflicts || [])];
+  const blocked = !!(
+    preview?.problem ||
+    next?.problem ||
+    conflicts.some((c) => !c.decision)
+  );
+  const outHeaders = preview?.out[0] || [];
+  const extra = outHeaders.slice(data?.[0].length || 0);
+  const exportOrder = [
+    ...order.filter((c) => outHeaders.includes(c)),
+    ...extra.filter((c) => !order.includes(c) && !excluded.includes(c))
+  ];
   const diff = useMemo(() => {
     if (!preview || !next) return;
     try {
@@ -356,19 +401,22 @@ function Workspace() {
     note('');
   }
   const visible = useMemo(() => {
-    if (!preview || !query.trim()) return preview;
+    const only = after?.issues.get(issue);
+    if (!preview || (!query.trim() && !only)) return preview;
     const q = query.trim().toLowerCase();
     const matching = preview.indexes
       .map((_, i) => i)
-      .filter((i) =>
-        preview.out[i + 1].some((cell) => cell.toLowerCase().includes(q))
+      .filter(
+        (i) =>
+          (!only || only.has(i)) &&
+          preview.out[i + 1].some((cell) => cell.toLowerCase().includes(q))
       );
     return {
       ...preview,
       out: [preview.out[0], ...matching.map((i) => preview.out[i + 1])],
       indexes: matching.map((i) => preview.indexes[i])
     };
-  }, [preview, query]);
+  }, [preview, query, issue, after]);
   function close() {
     current.current?.abort();
     wait('');
@@ -398,6 +446,10 @@ function Workspace() {
     setKey(recipe?.key || grid[0][0]);
     setSecondary(recipe?.secondary || '');
     setOrder(grid[0]);
+    exclude([]);
+    remember([]);
+    decide({});
+    filterIssue('');
     rename(recipe?.name || (sample ? 'Weekly supplier update' : ''));
     choose(undefined);
     if (recipe) note('Recipe loaded. Review the preview before applying.');
@@ -659,8 +711,8 @@ function Workspace() {
           </Typography>
           <Typography color="text.secondary">
             {data
-              ? 'Review your data and export the result.'
-              : 'Clean a table once. Reuse the steps and see what changed next time.'}
+              ? 'Review each change before you apply it.'
+              : 'Clean your spreadsheet, compare versions and save the steps for next time.'}
           </Typography>
         </Stack>
         {!modal && info}
@@ -828,6 +880,56 @@ function Workspace() {
                 </Box>
               ))}
             </Box>
+            <Card sx={panel}>
+              <Typography component="h2" variant="h6" fontWeight={700} mb={1}>
+                Getting more from Tables
+              </Typography>
+              {[
+                [
+                  'How do I clean a contact list?',
+                  'Select the Contacts template to trim spaces, normalize email and phone fields and format names. Check the highlighted cells before applying. Save your steps to run on another list.'
+                ],
+                [
+                  'What if two rows share an ID?',
+                  'Add Remove duplicates and choose one or more key columns. Review keeps conflicting values visible. Merge only fills empty fields when the remaining values agree.'
+                ],
+                [
+                  'Why does the order matter?',
+                  'Trim spaces before removing duplicates to match rows that differ only by extra spaces. Move a step up or down and the preview recalculates.'
+                ],
+                [
+                  'Can I compare two spreadsheets?',
+                  'Pick a unique identifier or a pair of columns. Match the second file’s headings and export an Excel workbook with a separate Changes sheet.'
+                ],
+                [
+                  'What stays on my device?',
+                  'Processing runs in your browser. Saved recipes include headings, conditions and replacement values. A snapshot contains your source rows. Review both before sharing.'
+                ]
+              ].map(([title, body]) => (
+                <Box
+                  component="details"
+                  key={title}
+                  sx={{ py: 1.5, borderTop: 1, borderColor: 'divider' }}
+                >
+                  <Box
+                    component="summary"
+                    sx={{ cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    {title}
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" mt={1}>
+                    {body}
+                  </Typography>
+                </Box>
+              ))}
+              <Box sx={line}>
+                <Button href="/csv/csv-to-json">CSV to JSON</Button>
+                <Button href="/string/table-text-converter">
+                  Table converter
+                </Button>
+                <Button href="/csv/transpose-csv">Transpose CSV</Button>
+              </Box>
+            </Card>
           </>
         ) : null}
 
@@ -839,7 +941,7 @@ function Workspace() {
                   ? 'Look for the price drop on 0012 and the restocked hub on 0014.'
                   : dirty
                     ? 'Review the highlighted changes, then apply the cleanup.'
-                    : applied.unique
+                    : stepsOf(applied).some((s) => s.op === 'dedupe')
                       ? 'Try next week’s file. Match SKU to Item ID to compare the lists.'
                       : 'Select Suggest fixes to remove the repeated stand, clean prices and standardize availability.'}
               </Alert>
@@ -859,6 +961,97 @@ function Workspace() {
                 {demo ? 'Exit demo' : 'Close tables'}
               </Button>
             </Box>
+            <Box
+              sx={{
+                ...line,
+                position: 'sticky',
+                top: { xs: 55, md: 60 },
+                bgcolor: 'background.paper',
+                zIndex: 4,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                p: 0.65,
+                justifyContent: 'space-around'
+              }}
+            >
+              {['Review', 'Table', 'Recipe', 'Export'].map((name, i) => (
+                <Button
+                  size="small"
+                  sx={{ minWidth: 0, px: 1 }}
+                  key={name}
+                  onClick={() =>
+                    document
+                      .getElementById(
+                        ['quality', 'sheet', 'recipe', 'export'][i]
+                      )
+                      ?.scrollIntoView({ block: 'start' })
+                  }
+                >
+                  {name}
+                </Button>
+              ))}
+            </Box>
+            <Box id="quality" sx={{ scrollMarginTop: 125 }}>
+              {before && after && (
+                <Quality
+                  before={before}
+                  after={after}
+                  filter={issue}
+                  select={(v) => {
+                    filterIssue(v);
+                    search('');
+                  }}
+                />
+              )}
+            </Box>
+            {conflicts.length > 0 && (
+              <Resolve
+                items={conflicts}
+                decide={(id, d) => decide((v) => ({ ...v, [id]: d }))}
+              />
+            )}
+            {(preview.filtered > 0 ||
+              preview.removed > 0 ||
+              preview.changed > 0 ||
+              dirty) && (
+              <Card sx={{ ...panel, py: 1.75 }}>
+                <Box sx={{ ...line, justifyContent: 'space-between' }}>
+                  <Typography variant="body2" fontWeight={600}>
+                    {data.length - 1} → {preview.out.length - 1} rows ·{' '}
+                    {header.length} → {preview.out[0].length} columns ·{' '}
+                    {preview.changed} changed cells
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={dirty ? 'primary' : 'success'}
+                    label={dirty ? 'Preview' : 'Applied'}
+                  />
+                </Box>
+                <Box component="details" sx={{ mt: 1 }}>
+                  <Box
+                    component="summary"
+                    sx={{ fontSize: 13, cursor: 'pointer' }}
+                  >
+                    Review excluded source rows
+                  </Box>
+                  <Excluded source={data} kept={preview.indexes} />
+                  {second && next && (
+                    <>
+                      <Typography variant="body2">Second file</Typography>
+                      <Excluded source={second} kept={next.indexes} />
+                    </>
+                  )}
+                </Box>
+              </Card>
+            )}
+            {blocked && (
+              <Alert severity="warning">
+                {preview.problem ||
+                  next?.problem ||
+                  'Resolve the highlighted duplicate groups before applying or downloading.'}
+              </Alert>
+            )}
             {typeof diff === 'string' ? (
               <Alert severity="warning">{diff}</Alert>
             ) : (
@@ -892,7 +1085,7 @@ function Workspace() {
                       <Typography>No differences found.</Typography>
                     )}
                     <Button
-                      disabled={dirty}
+                      disabled={dirty || blocked}
                       onClick={() => downloadData(diff.report, 'csv')}
                     >
                       Download changes CSV
@@ -906,13 +1099,22 @@ function Workspace() {
                 display: 'grid',
                 gridTemplateColumns: {
                   xs: 'minmax(0,1fr)',
-                  md: 'minmax(0,1fr) 300px'
+                  md: 'minmax(0,1fr) 356px'
                 },
                 alignItems: 'start',
                 gap: 2
               }}
             >
-              <Stack spacing={2} minWidth={0}>
+              <Stack
+                spacing={2}
+                minWidth={0}
+                id="sheet"
+                sx={{
+                  position: { md: second ? 'static' : 'sticky' },
+                  top: 124,
+                  scrollMarginTop: 125
+                }}
+              >
                 <Card sx={panel}>
                   <Stack spacing={2} minWidth={0}>
                     <Box sx={{ ...line, justifyContent: 'space-between' }}>
@@ -959,19 +1161,37 @@ function Workspace() {
                           value={query}
                           onChange={(e) => search(e.target.value)}
                         />
-                        {query && (
+                        {(query || after?.issues.has(issue)) && (
                           <Typography variant="caption">
                             {visible!.indexes.length} matching rows. Exports
                             include all rows.
                           </Typography>
                         )}
+                        {issue && after?.issues.has(issue) && (
+                          <Chip
+                            color="primary"
+                            variant="outlined"
+                            label={issue}
+                            onDelete={() => filterIssue('')}
+                          />
+                        )}
                         <Sheet
-                          key={query}
+                          key={query + issue}
                           data={visible!.out}
                           indices={visible!.indexes}
                           raw={data}
                         />
                         <Box sx={line}>
+                          {preview.filtered > 0 && (
+                            <Chip
+                              size="small"
+                              label={preview.filtered + ' rows filtered out'}
+                            />
+                          )}
+                          <Chip
+                            size="small"
+                            label={preview.out.length - 1 + ' rows remaining'}
+                          />
                           <Chip
                             size="small"
                             label={preview.removed + ' duplicates removed'}
@@ -987,15 +1207,16 @@ function Workspace() {
                         </Box>
                       </>
                     )}
-                    {rules.required && (
+                    {(preview.flagged > 0 || !!next?.flagged) && (
                       <Alert severity={preview.flagged ? 'warning' : 'success'}>
-                        {preview.flagged} missing {rules.required} values
+                        {preview.flagged} required values missing
                         {next ? ' · ' + next.flagged + ' in second table' : ''}
                       </Alert>
                     )}
                     {preview.invalid > 0 && (
                       <Alert severity="warning">
-                        {preview.invalid} unrecognized prices left unchanged.
+                        {preview.invalid} unrecognized values left unchanged.{' '}
+                        {preview.warnings.join(', ')}
                       </Alert>
                     )}
                   </Stack>
@@ -1020,14 +1241,15 @@ function Workspace() {
                       </Typography>
                       {next.invalid > 0 && (
                         <Alert severity="warning">
-                          {next.invalid} unrecognized prices left unchanged.
+                          {next.invalid} unrecognized values left unchanged.{' '}
+                          {next.warnings.join(', ')}
                         </Alert>
                       )}
                     </Stack>
                   </Card>
                 )}
               </Stack>
-              <Card sx={panel}>
+              <Card id="recipe" sx={{ ...panel, scrollMarginTop: 125 }}>
                 <Stack spacing={1.75}>
                   <Typography variant="h6" fontWeight={700}>
                     Cleanup recipe
@@ -1037,7 +1259,7 @@ function Workspace() {
                     variant="outlined"
                     disabled={editing}
                     onClick={() => {
-                      setRules(recommend(header));
+                      replaceSteps(template('Suggested', data, before!.types));
                       clear();
                     }}
                   >
@@ -1046,115 +1268,46 @@ function Workspace() {
                   {!editing && (
                     <Planner
                       columns={header}
-                      preview={(r) => {
+                      preview={(r) => replaceSteps(stepsOf(r))}
+                    />
+                  )}
+                  {!editing && (
+                    <Builder
+                      steps={stepsOf(rules)}
+                      set={replaceSteps}
+                      grid={data}
+                      report={preview}
+                      types={before!.types}
+                    />
+                  )}
+                  {historySteps.length > 0 && !editing && (
+                    <Button
+                      onClick={() => {
+                        setRules(historySteps[historySteps.length - 1]);
+                        remember(historySteps.slice(0, -1));
                         clear();
-                        setRules(r);
                       }}
-                    />
+                    >
+                      Undo last step edit
+                    </Button>
                   )}
-                  <Select
-                    label="Sort by"
-                    optional
-                    items={header}
-                    value={rules.sort || ''}
-                    set={(sort) => setRules({ ...rules, sort })}
-                  />
-                  {rules.sort && (
-                    <FormControlLabel
-                      label="Descending"
-                      control={
-                        <Checkbox
-                          checked={!!rules.descending}
-                          onChange={(e) =>
-                            setRules({ ...rules, descending: e.target.checked })
-                          }
-                        />
+                  {conflicts.some((c) => !c.decision) && (
+                    <Button
+                      color="warning"
+                      variant="outlined"
+                      onClick={() =>
+                        document
+                          .getElementById('conflicts')
+                          ?.scrollIntoView({ block: 'start' })
                       }
-                    />
-                  )}
-                  <Select
-                    label="Flag missing values in"
-                    optional
-                    items={header}
-                    value={rules.required || ''}
-                    set={(required) => setRules({ ...rules, required })}
-                  />
-                  <Box>
-                    {(
-                      [
-                        ['unique', 'Remove exact duplicates'],
-                        ['trim', 'Trim outer spaces']
-                      ] as const
-                    ).map(([k, label]) => (
-                      <FormControlLabel
-                        key={k}
-                        control={
-                          <Checkbox
-                            size="small"
-                            checked={rules[k]}
-                            onChange={(e) => {
-                              clear();
-                              setRules({ ...rules, [k]: e.target.checked });
-                            }}
-                          />
-                        }
-                        label={<Typography variant="body2">{label}</Typography>}
-                      />
-                    ))}
-                  </Box>
-                  <Select
-                    optional
-                    label="Clean INR prices"
-                    value={rules.price}
-                    items={header.filter((h) => h !== rules.stock)}
-                    set={(price) => {
-                      clear();
-                      setRules({ ...rules, price });
-                    }}
-                  />
-                  {rules.price && (
-                    <Typography variant="caption">
-                      Remove ₹, INR and grouping commas. Treat “—” as empty.
-                    </Typography>
-                  )}
-                  <Select
-                    optional
-                    label="Replace values in"
-                    value={rules.stock}
-                    items={header.filter((h) => h !== rules.price)}
-                    set={(stock) => {
-                      clear();
-                      setRules({ ...rules, stock });
-                    }}
-                  />
-                  {rules.stock && (
-                    <>
-                      <TextField
-                        size="small"
-                        label="Find whole cell"
-                        value={rules.find}
-                        onChange={(e) =>
-                          setRules({ ...rules, find: e.target.value })
-                        }
-                      />
-                      <TextField
-                        size="small"
-                        label="Replace with"
-                        value={rules.replacement}
-                        onChange={(e) =>
-                          setRules({ ...rules, replacement: e.target.value })
-                        }
-                      />
-                      <Typography variant="caption">
-                        Ignores letter case. Leave the replacement blank to
-                        clear matching cells.
-                      </Typography>
-                    </>
+                    >
+                      Review conflicting records ↑
+                    </Button>
                   )}
                   {dirty ? (
                     <>
                       <Button
-                        disabled={editing}
+                        disabled={editing || blocked}
                         variant="contained"
                         onClick={() => {
                           apply(rules);
@@ -1166,6 +1319,7 @@ function Workspace() {
                       <Button
                         onClick={() => {
                           setRules(applied);
+                          remember([]);
                           clear();
                         }}
                       >
@@ -1180,6 +1334,8 @@ function Workspace() {
                       }
                       onClick={() => {
                         setRules(empty);
+                        remember([]);
+                        decide({});
                         apply(empty);
                         clear();
                       }}
@@ -1205,7 +1361,7 @@ function Workspace() {
                     optional
                   />
                   <Button
-                    disabled={dirty || editing}
+                    disabled={dirty || editing || blocked}
                     variant="outlined"
                     onClick={() => show('save')}
                   >
@@ -1224,7 +1380,7 @@ function Workspace() {
                       to compare a new version.
                     </Typography>
                     <Button
-                      disabled={dirty || editing}
+                      disabled={dirty || editing || blocked}
                       onClick={() => {
                         try {
                           snapshot(second || data, {
@@ -1246,7 +1402,7 @@ function Workspace() {
                   {!second && (
                     <Button
                       variant="outlined"
-                      disabled={dirty || editing}
+                      disabled={dirty || editing || blocked}
                       onClick={() => {
                         clear();
                         show('append');
@@ -1269,7 +1425,7 @@ function Workspace() {
                   )}
                   {!second && (
                     <Button
-                      disabled={dirty || editing}
+                      disabled={dirty || editing || blocked}
                       variant="contained"
                       onClick={() => {
                         clear();
@@ -1283,7 +1439,7 @@ function Workspace() {
                 </Stack>
               </Card>
             </Box>
-            <Card sx={panel}>
+            <Card id="export" sx={{ ...panel, scrollMarginTop: 125 }}>
               <Stack spacing={1.5}>
                 <Box sx={{ ...line, justifyContent: 'space-between' }}>
                   <Typography fontWeight={700}>
@@ -1301,15 +1457,16 @@ function Workspace() {
                     <Button
                       disabled={
                         dirty ||
+                        blocked ||
                         editing ||
                         typeof diff === 'string' ||
-                        (!second && !order.length)
+                        (!second && !exportOrder.length)
                       }
                       startIcon={<DownloadOutlined />}
                       variant="contained"
                       onClick={() =>
                         downloadData(
-                          next?.out || project(preview.out, order),
+                          next?.out || project(preview.out, exportOrder),
                           format,
                           typeof diff === 'object' ? diff.report : undefined
                         )
@@ -1319,8 +1476,56 @@ function Workspace() {
                     </Button>
                   </Box>
                 </Box>
+                {!dirty &&
+                  !editing &&
+                  !blocked &&
+                  !second &&
+                  exportOrder.length > 0 && (
+                    <Box sx={line}>
+                      {['/csv/transpose-csv', '/json/prettify'].map((path) => (
+                        <Button
+                          key={path}
+                          onClick={() => {
+                            if (
+                              !confirm(
+                                'Open the result in another tool? Download a snapshot first if you need to reopen this workspace.'
+                              )
+                            )
+                              return;
+                            const grid = project(preview.out, exportOrder);
+                            sendTable(
+                              path,
+                              path.startsWith('/csv')
+                                ? Papa.unparse(grid)
+                                : JSON.stringify(
+                                    grid
+                                      .slice(1)
+                                      .map((row) =>
+                                        Object.fromEntries(
+                                          grid[0].map((h, i) => [h, row[i]])
+                                        )
+                                      )
+                                  )
+                            );
+                            navigate(path);
+                          }}
+                        >
+                          {path.startsWith('/csv')
+                            ? 'Open in Transpose CSV'
+                            : 'Open in JSON formatter'}
+                        </Button>
+                      ))}
+                    </Box>
+                  )}
                 {!second && (
-                  <Columns columns={header} order={order} set={setOrder} />
+                  <Columns
+                    columns={outHeaders}
+                    order={exportOrder}
+                    set={(v) => {
+                      setOrder(v);
+                      exclude(outHeaders.filter((h) => !v.includes(h)));
+                    }}
+                  />
                 )}
                 <Typography variant="caption" color="text.secondary">
                   {dirty

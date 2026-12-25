@@ -1,3 +1,4 @@
+import { takeTable } from 'pages/tables/transfer';
 import { Box } from '@mui/material';
 import React, { useState } from 'react';
 import ToolContent from '@components/ToolContent';
@@ -91,7 +92,9 @@ export default function TransposeCsv({
   title,
   longDescription
 }: ToolComponentProps) {
-  const [input, setInput] = useState<string>('');
+  const [input, setInput] = useState<string>(() =>
+    takeTable('/csv/transpose-csv')
+  );
   const [result, setResult] = useState<string>('');
 
   const compute = (values: InitialValuesType, input: string) => {

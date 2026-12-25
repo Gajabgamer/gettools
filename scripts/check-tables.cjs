@@ -83,6 +83,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     });
     await button('Import');
     await button('Suggest fixes');
+    await p.getByLabel('Add transformation').selectOption('replace');
+    await p.getByLabel('Column', { exact: true }).selectOption('Status');
     await p.getByLabel('Find whole cell').fill('Pending');
     await p.getByLabel('Replace with').fill('Review');
     await button('Apply cleanup');

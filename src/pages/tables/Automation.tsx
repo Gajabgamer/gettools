@@ -1,3 +1,4 @@
+import { labels, stepsOf } from './pipeline';
 import { useState } from 'react';
 import {
   Alert,
@@ -43,6 +44,7 @@ export function Planner({
     'Trim; remove duplicates',
     'Sort by ' + columns[0] + ' asc',
     'Flag missing ' + columns[1],
+    'Lowercase ' + columns[1],
     'Clean INR ' + (columns.find((c) => /price/i.test(c)) || columns[1]),
     'Replace Pending with Review in ' + columns[1]
   ];
@@ -118,29 +120,21 @@ export function Planner({
         {proposal && (
           <Box sx={{ overflowWrap: 'anywhere' }}>
             <Typography fontWeight={600}>Proposed recipe</Typography>
-            {[
-              proposal.trim && 'Trim spaces',
-              proposal.unique && 'Remove exact duplicates',
-              proposal.price && 'Clean INR in ' + proposal.price,
-              proposal.stock &&
-                'Replace “' +
-                  proposal.find +
-                  '” with “' +
-                  proposal.replacement +
-                  '” in ' +
-                  proposal.stock,
-              proposal.sort &&
-                'Sort ' +
-                  proposal.sort +
-                  (proposal.descending ? ' descending' : ' ascending'),
-              proposal.required && 'Flag missing ' + proposal.required
-            ]
-              .filter(Boolean)
-              .map((s) => (
-                <Typography variant="body2" key={String(s)}>
-                  {s}
-                </Typography>
-              ))}
+            {stepsOf(proposal).map((step, i) => (
+              <Typography key={i} variant="body2">
+                {i + 1}. {labels[step.op]} ·{' '}
+                {[
+                  step.column,
+                  step.columns?.join(', '),
+                  step.mode,
+                  step.name,
+                  step.find,
+                  step.value
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Typography>
+            ))}
             <Button
               onClick={() => {
                 preview(proposal);
@@ -163,6 +157,7 @@ export function Recipes({
   items: Recipe[];
   importOne: (r: Recipe) => void;
 }) {
+  const [shared, paste] = useState('');
   const [name, setName] = useState(''),
     [reports, set] = useState<Result[]>([]),
     [busy, wait] = useState(false),
@@ -253,6 +248,47 @@ export function Recipes({
             }}
           />
         </Button>
+        <Box component="details">
+          <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 600 }}>
+            Paste a shared recipe
+          </Box>
+          <TextField
+            label="Recipe JSON"
+            value={shared}
+            onChange={(e) => paste(e.target.value)}
+            multiline
+            fullWidth
+            minRows={2}
+            maxRows={5}
+            sx={{ mt: 2 }}
+          />
+          <Button
+            disabled={!shared || busy}
+            onClick={() => {
+              try {
+                const item = readRecipe(shared);
+                if (
+                  confirm(
+                    'Save “' +
+                      item.name +
+                      '” for columns ' +
+                      item.headers.join(', ') +
+                      '?'
+                  )
+                ) {
+                  importOne(item);
+                  paste('');
+                  set([]);
+                  fail('');
+                }
+              } catch {
+                fail('Invalid recipe. Check the JSON file or shared text.');
+              }
+            }}
+          >
+            Save shared recipe
+          </Button>
+        </Box>
         {recipe && (
           <>
             <TextField
@@ -270,6 +306,29 @@ export function Recipes({
                 <option key={r.name}>{r.name}</option>
               ))}
             </TextField>
+            <Button
+              onClick={async () => {
+                try {
+                  const text = JSON.stringify(recipe);
+                  if (navigator.share && navigator.canShare?.({ text }))
+                    await navigator.share({
+                      title: 'Toolso.me Tables recipe',
+                      text
+                    });
+                  else {
+                    await navigator.clipboard.writeText(text);
+                    window.alert(
+                      'Recipe JSON copied. It contains settings, not rows.'
+                    );
+                  }
+                } catch (e) {
+                  if (!(e instanceof Error && e.name === 'AbortError'))
+                    fail('Use Export recipe to share a JSON file.');
+                }
+              }}
+            >
+              Share recipe
+            </Button>
             <Button
               onClick={() => {
                 const a = document.createElement('a');

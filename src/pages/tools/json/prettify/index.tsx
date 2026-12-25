@@ -1,3 +1,4 @@
+import { takeTable } from 'pages/tables/transfer';
 import { Box } from '@mui/material';
 import React, { useState } from 'react';
 import ToolCodeInput from '@components/input/ToolCodeInput';
@@ -108,7 +109,7 @@ const exampleCards: CardExampleType<InitialValuesType>[] = [
 
 export default function PrettifyJson({ title }: ToolComponentProps) {
   const { t } = useTranslation('json');
-  const [input, setInput] = useState<string>('');
+  const [input, setInput] = useState<string>(() => takeTable('/json/prettify'));
   const [result, setResult] = useState<string>('');
 
   const compute = (optionsValues: InitialValuesType, input: any) => {

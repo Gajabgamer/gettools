@@ -213,3 +213,13 @@ Use Automate with instructions in the cleanup panel. For example, enter `trim; r
 - Keep a snapshot downloads a private .tables.json file containing source values and rules. Reopen it in the file picker and review the steps before comparing the next file. It includes excluded rows and columns.
 - Append another file requires one-to-one column mapping. Comparison accepts a single or two-part unique identifier. Excel exports contain text values to preserve leading zeros. The Changes sheet is present when comparing.
 - Rebuild extension ZIPs with npm run build:extensions. Run the production build and serve dist on localhost port 4178, then run node scripts/check-tables.cjs and node scripts/check-table-inputs.cjs. Set TEST_CHROME=1 for installed Chrome. Run node scripts/check-table-capture.cjs with Playwright Chromium installed to verify the packaged extension against synthetic rows and local production assets.
+
+### Ordered cleanup
+
+In Tables, open **Add transformation**. Steps read the previous step’s result. Use Trim before Remove duplicates to combine rows that differ only in whitespace. Click a step to edit its settings, pause it with the checkbox, or use the arrows to reorder it. Inspect the changed cells and excluded source rows before applying.
+
+- Leave duplicate keys empty to match entire rows. Selected columns identify groups. Missing keys remain separate. Review keeps conflicting records until you decide. Merge blanks combines complementary fields only. Per-group decisions apply to the current run. A batch with unresolved conflicts requires individual review.
+- The quality percentage counts rows with no detected issue. Date order, email and phone checks are heuristics. Currency formatting uses the selected input locale and never performs an exchange conversion.
+- Regular expressions use RE2 syntax, optional g, i and m flags and numbered capture replacements. Split retains the original and creates two columns at the first separator. Choose sort columns in priority order.
+- Recipe files include literal values, conditions and column headings. Verify the contents before sharing or running an imported recipe. Available local AI models can propose ordered steps for review. Manual and command controls also work without a model.
+- Use node scripts/check-table-builder.cjs against the local production preview to check conflict review, the eight-record cleanup example, export and tool handoffs.
