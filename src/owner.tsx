@@ -4,10 +4,6 @@ const studio = location.pathname === '/admin/studio';
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import {
-  startAuthentication,
-  startRegistration
-} from '@simplewebauthn/browser';
-import {
   Box,
   Button,
   Card,
@@ -32,7 +28,6 @@ import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import Refresh from '@mui/icons-material/Refresh';
 import Logout from '@mui/icons-material/Logout';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
-import Fingerprint from '@mui/icons-material/Fingerprint';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import { BrandWordmark } from './components/layout/BrandMark';
 import { lightTheme, darkTheme } from './config/muiConfig';
@@ -516,16 +511,13 @@ function Owner() {
         matchMedia('(prefers-color-scheme: dark)').matches)
   );
   const [report, show] = useState<Report | null>(null);
-  const [setup, enroll] = useState(false);
   const [busy, loading] = useState(true);
   const [error, fail] = useState('');
-  const [code, write] = useState('');
   const refresh = async () => {
     loading(true);
     fail('');
     try {
       const status = await api('status');
-      enroll(!status.registered);
       show(
         status.current
           ? studio
@@ -563,42 +555,7 @@ function Owner() {
       document.removeEventListener('visibilitychange', check);
     };
   }, [report]);
-  const unlock = async () => {
-    loading(true);
-    fail('');
-    try {
-      const { options, register } = await api('begin', { code: code.trim() });
-      const response = register
-        ? await startRegistration({ optionsJSON: options })
-        : await startAuthentication({ optionsJSON: options });
-      await api('finish', {
-        challenge: options.challenge,
-        response,
-        code: code.trim()
-      });
-      write('');
-      await refresh();
-    } catch {
-      fail(
-        setup
-          ? 'Setup failed. Check your one-time code and approve the passkey prompt.'
-          : 'Sign-in failed. Use your registered passkey and try again.'
-      );
-    } finally {
-      loading(false);
-    }
-  };
-  const logout = async () => {
-    show(null);
-    loading(true);
-    try {
-      await api('logout');
-    } catch {
-      fail('Sign-out failed. Close this browser and clear site data.');
-    } finally {
-      loading(false);
-    }
-  };
+  const logout = () => window.location.assign('/cdn-cgi/access/logout');
   return (
     <ThemeProvider theme={dark ? darkTheme : lightTheme}>
       <CssBaseline />
@@ -681,54 +638,20 @@ function Owner() {
               maxWidth: 420,
               mx: 'auto',
               mt: '10vh',
-              textAlign: 'center'
+              textAlign: 'center',
+              p: 3
             }}
           >
-            <Stack alignItems="center" spacing={2}>
-              <Box
-                sx={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  bgcolor: 'action.selected',
-                  borderRadius: '50%',
-                  width: 64,
-                  height: 64
-                }}
-              >
-                <Fingerprint color="primary" sx={{ fontSize: 38 }} />
-              </Box>
-              <Typography variant="h5" component="h1" fontWeight={700}>
-                {studio ? 'Publishing studio' : 'Extension analytics'}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {busy
-                  ? 'Checking access…'
-                  : setup
-                    ? 'Enter your private setup code to register the owner passkey.'
-                    : studio
-                      ? 'Use your owner passkey to manage posts and indexing.'
-                      : 'Use your owner passkey to view download trends and traffic sources.'}
-              </Typography>
-              {setup && (
-                <TextField
-                  fullWidth
-                  type="password"
-                  label="One-time setup code"
-                  autoComplete="off"
-                  value={code}
-                  onChange={(e) => write(e.target.value)}
-                />
-              )}
-              <Button
-                variant="contained"
-                size="large"
-                fullWidth
-                disabled={busy || (setup && !code.trim())}
-                onClick={unlock}
-              >
-                {setup ? 'Create owner passkey' : 'Sign in with passkey'}
-              </Button>
-            </Stack>
+            {busy ? (
+              <LinearProgress />
+            ) : (
+              <Stack spacing={2}>
+                <Typography variant="h6">Sign in to continue</Typography>
+                <Button variant="contained" onClick={() => location.reload()}>
+                  Continue with Cloudflare Access
+                </Button>
+              </Stack>
+            )}
           </Card>
         )}
       </Container>

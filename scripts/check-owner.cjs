@@ -6,10 +6,26 @@ const assert = require('node:assert/strict'),
   fs = require('node:fs'),
   crypto = require('node:crypto');
 (async () => {
-  const code = crypto.randomUUID(),
-    base = 'http://localhost:8766',
+  const base = 'http://localhost:8766',
     api = base + '/admin/analytics/api';
-  // The local copy uses the localhost relying party. Production always requires the exact HTTPS origin.
+  const { generateKeyPair, exportJWK, SignJWT } = await import('jose');
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const jwks = { keys: [await exportJWK(publicKey)] };
+  const email = 'owner@example.test';
+  const digest = crypto.createHash('sha256').update(email).digest('hex');
+  const sign = (claims = {}) =>
+    new SignJWT({
+      email,
+      iss: 'https://square-bar-0fa1.cloudflareaccess.com',
+      aud: 'b1d6a7d63b5917334e089a9ec540e3ca676c2f746a001a20e355107351003530',
+      exp: Math.floor(Date.now() / 1000) + 600,
+      ...claims
+    })
+      .setProtectedHeader({ alg: 'RS256' })
+      .sign(privateKey);
+  const token = await sign();
+  const auth = { 'Cf-Access-Jwt-Assertion': token };
+  // Only the temporary local Worker trusts this ephemeral test key.
   fs.mkdirSync('./.wrangler', { recursive: true });
   const dir = fs.mkdtempSync('./.wrangler/test-owner-');
   for (const file of fs.readdirSync('worker')) {
@@ -39,10 +55,18 @@ const assert = require('node:assert/strict'),
       dir + '/' + file,
       file === 'owner.js'
         ? content
-            .replace("const rpID = 'toolso.me';", "const rpID = 'localhost';")
             .replace(
-              "const origin = 'https://' + rpID;",
+              "const origin = 'https://toolso.me';",
               "const origin = '" + base + "';"
+            )
+            .replace(
+              /const ownerDigest =[^;]+;/,
+              "const ownerDigest = '" + digest + "';"
+            )
+            .replace('createRemoteJWKSet', 'createLocalJWKSet')
+            .replace(
+              /const keys =[^;]+;/,
+              'const keys = createLocalJWKSet(' + JSON.stringify(jwks) + ');'
             )
             .replace('if (url.origin !== origin)', "if (url.port !== '8766')")
         : content
@@ -56,9 +80,6 @@ const assert = require('node:assert/strict'),
     config: dir + '/wrangler.json',
     local: true,
     persist: false,
-    vars: {
-      OWNER_SETUP_HASH: crypto.createHash('sha256').update(code).digest('hex')
-    },
     experimental: { disableExperimentalWarning: true },
     port: 8766
   });
@@ -66,14 +87,29 @@ const assert = require('node:assert/strict'),
     process.env.TEST_CHROME ? { channel: 'chrome' } : {}
   );
   try {
-    const call = async (action, origin = base) =>
+    const call = async (action, origin = base, headers = auth) =>
       fetch(api, {
         method: 'POST',
-        headers: { origin, 'content-type': 'application/json' },
+        headers: { ...headers, origin, 'content-type': 'application/json' },
         body: JSON.stringify({ action })
       });
-    assert.equal((await call('report')).status, 401);
-    assert.equal((await call('begin')).status, 403);
+    assert.equal((await fetch(base + '/admin/studio')).status, 403);
+    assert.equal((await call('report', base, {})).status, 403);
+    for (const claims of [
+      { exp: 1 },
+      { email: 'other@example.test' },
+      { aud: 'other' },
+      { iss: 'https://example.com' }
+    ]) {
+      assert.equal(
+        (
+          await call('report', base, {
+            'Cf-Access-Jwt-Assertion': await sign(claims)
+          })
+        ).status,
+        403
+      );
+    }
     assert.equal((await call('status', 'https://example.com')).status, 403);
     const p = await b.newPage({ viewport: { width: 1366, height: 880 } });
     p.setDefaultTimeout(7000);
@@ -81,24 +117,17 @@ const assert = require('node:assert/strict'),
     p.on('console', (e) => {
       if (e.type() === 'error') console.log(e.text().slice(0, 160));
     });
-    const c = await p.context().newCDPSession(p);
-    await c.send('WebAuthn.enable');
-    await c.send('WebAuthn.addVirtualAuthenticator', {
-      options: {
-        protocol: 'ctap2',
-        transport: 'internal',
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-        automaticPresenceSimulation: true
-      }
+    await p.route('**/*', (route) => {
+      const req = route.request();
+      if (new URL(req.url()).origin !== base) return route.abort();
+      if (req.url() === base + '/cdn-cgi/access/logout')
+        return route.fulfill({ body: 'Signed out', contentType: 'text/plain' });
+      return route.continue({ headers: { ...req.headers(), ...auth } });
     });
     const res = await p.goto(base + '/admin/analytics');
     assert.equal(res.status(), 200);
-    await p.getByLabel('One-time setup code').fill(code);
-    await p.getByText('Create owner passkey').click();
     await p.getByText('No filtered downloads in this period').waitFor();
-    console.log('PASS empty report, private registration');
+    console.log('PASS empty report, verified owner');
     for (const slug of ['devlens', 'smarttab', 'online-clipboard']) {
       const result = await worker.fetch(
         '/downloads/toolsome-' +
@@ -130,23 +159,11 @@ const assert = require('node:assert/strict'),
     );
 
     await p.getByLabel('Sign out').click();
-    await p.getByText('Sign in with passkey').waitFor();
-    assert.equal(
-      (
-        await p.request.post(api, {
-          headers: { origin: base },
-          data: { action: 'report' }
-        })
-      ).status(),
-      401
-    );
-    await p.getByText('Sign in with passkey').click();
-    await p.getByText('Group 1', { exact: true }).waitFor();
-    assert.equal((await call('report')).status, 401);
+    await p.waitForURL(base + '/cdn-cgi/access/logout');
     const studio = base + '/admin/studio/api';
     const request = async (action, input = {}) =>
       p.request.post(studio, {
-        headers: { origin: base },
+        headers: { ...auth, origin: base },
         data: { action, ...input }
       });
     assert.equal(
@@ -162,7 +179,7 @@ const assert = require('node:assert/strict'),
     assert.equal(
       (
         await p.request.post(api, {
-          headers: { origin: base },
+          headers: { ...auth, origin: base },
           data: { action: 'studio.list' }
         })
       ).status(),

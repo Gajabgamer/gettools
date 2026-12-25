@@ -1,15 +1,13 @@
 import { edit } from './studio.js';
-import {
-  generateRegistrationOptions,
-  generateAuthenticationOptions,
-  verifyRegistrationResponse,
-  verifyAuthenticationResponse
-} from '@simplewebauthn/server';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-const rpID = 'toolso.me';
-const origin = 'https://' + rpID;
-const cookie = '__Host-toolsomeOwner';
-const hours = 8;
+const origin = 'https://toolso.me';
+const issuer = 'https://square-bar-0fa1.cloudflareaccess.com';
+const audience =
+  'b1d6a7d63b5917334e089a9ec540e3ca676c2f746a001a20e355107351003530';
+const ownerDigest =
+  '59a50a584bee15d1997e0362de6386493a69434408e2386ca240195da534e06f';
+const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer));
 const privateHeaders = {
   'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -35,6 +33,25 @@ async function hash(value) {
 export async function ownerRoute(request, env, stub) {
   const url = new URL(request.url);
   if (url.origin !== origin) return deny();
+  const token = request.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token) return deny();
+  let expires;
+  try {
+    const { payload } = await jwtVerify(token, keys, {
+      issuer,
+      audience,
+      algorithms: ['RS256'],
+      requiredClaims: ['exp', 'email']
+    });
+    if (
+      typeof payload.email !== 'string' ||
+      (await hash(payload.email.toLowerCase())) !== ownerDigest
+    )
+      return deny();
+    expires = payload.exp * 1000;
+  } catch {
+    return deny();
+  }
   const studio = url.pathname === '/admin/studio/api';
   if (
     ['/admin/analytics', '/admin/studio'].includes(url.pathname) &&
@@ -55,17 +72,12 @@ export async function ownerRoute(request, env, stub) {
       (studio ? 900000 : 32768)
   )
     return deny();
-  const session = (request.headers.get('cookie') || '')
-    .split(';')
-    .map((x) => x.trim())
-    .find((x) => x.startsWith(cookie + '='))
-    ?.slice(cookie.length + 1);
   return stub.fetch('https://clip.internal/internal/owner', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Owner-Area': studio ? 'studio' : 'analytics',
-      'X-Owner-Session': session ? await hash(session) : ''
+      'X-Owner-Expires': String(expires)
     },
     body: await request.text()
   });
@@ -76,37 +88,11 @@ export async function ownerAction(request, store, env) {
   const body = await request.json().catch(() => null);
   if (!body?.action) return deny();
   const { sql } = store;
-  const kv = store.kv;
-  const owner = kv.get('owner');
-  const session = kv.get('ownerSession');
-  const current = !!(
-    owner &&
-    session &&
-    session.expires > Date.now() &&
-    session.digest === request.headers.get('X-Owner-Session')
-  );
-  const makeCookie = (value, age) => ({
-    'Set-Cookie':
-      cookie +
-      '=' +
-      value +
-      '; Max-Age=' +
-      age +
-      '; Path=/; Secure; HttpOnly; SameSite=Strict'
-  });
-  if (body.action === 'status')
-    return reply({
-      registered: !!owner,
-      current,
-      expires: current ? session.expires : undefined
-    });
-  if (body.action === 'logout') {
-    if (current) kv.delete('ownerSession');
-    return reply({}, 200, makeCookie('', 0));
-  }
+  const expires = Number(request.headers.get('X-Owner-Expires'));
+  if (!Number.isFinite(expires) || expires <= Date.now()) return deny();
+  if (body.action === 'status') return reply({ current: true, expires });
   if (typeof body.action === 'string' && body.action.startsWith('studio.')) {
-    if (!current || request.headers.get('X-Owner-Area') !== 'studio')
-      return deny();
+    if (request.headers.get('X-Owner-Area') !== 'studio') return deny();
     try {
       return await edit(body, store, env, reply);
     } catch {
@@ -117,7 +103,6 @@ export async function ownerAction(request, store, env) {
     }
   }
   if (body.action === 'report') {
-    if (!current) return reply({}, 401);
     const exists = sql
       .exec(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='ext_sources'"
@@ -135,92 +120,8 @@ export async function ownerAction(request, store, env) {
       rows,
       totals,
       asOf: new Date().toISOString(),
-      expires: session.expires
+      expires
     });
   }
-  if (!['begin', 'finish'].includes(body.action)) return deny();
-  if (
-    !owner &&
-    (!env.OWNER_SETUP_HASH ||
-      typeof body.code !== 'string' ||
-      (await hash(body.code)) !== env.OWNER_SETUP_HASH)
-  )
-    return deny();
-  try {
-    if (body.action === 'begin') {
-      const options = owner
-        ? await generateAuthenticationOptions({
-            rpID,
-            userVerification: 'required'
-          })
-        : await generateRegistrationOptions({
-            rpID,
-            rpName: 'Toolso.me',
-            userName: 'Toolso.me owner',
-            authenticatorSelection: {
-              residentKey: 'required',
-              userVerification: 'required'
-            }
-          });
-      const pending = (kv.get('pending') || [])
-        .filter((p) => p.until > Date.now())
-        .slice(-31);
-      kv.put('pending', [
-        ...pending,
-        {
-          challenge: options.challenge,
-          register: !owner,
-          until: Date.now() + 180000
-        }
-      ]);
-      return reply({ options, register: !owner });
-    }
-    const pending = kv.get('pending') || [];
-    const p = pending.find(
-      (x) =>
-        x.challenge === body.challenge &&
-        x.register === !owner &&
-        x.until > Date.now()
-    );
-    if (!p) return deny();
-    kv.put(
-      'pending',
-      pending.filter((x) => x !== p)
-    );
-    const expected = {
-      response: body.response,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
-      expectedChallenge: p.challenge,
-      requireUserVerification: true
-    };
-    let credential;
-    if (owner) {
-      if (body.response.id !== owner.id) return deny();
-      const check = await verifyAuthenticationResponse({
-        ...expected,
-        credential: owner
-      });
-      if (!check.verified) return deny();
-      credential = { ...owner, counter: check.authenticationInfo.newCounter };
-    } else {
-      const check = await verifyRegistrationResponse(expected);
-      if (!check.verified) return deny();
-      credential = check.registrationInfo.credential;
-    }
-    const token = crypto.randomUUID() + crypto.randomUUID();
-    const digest = await hash(token);
-    // Recheck after async verification. There is no public re-enrollment path.
-    const nowOwner = kv.get('owner');
-    if (nowOwner?.id !== owner?.id || nowOwner?.counter !== owner?.counter)
-      return deny();
-    store.transactionSync(() => {
-      kv.put('owner', credential);
-      kv.put('ownerSession', { digest, expires: Date.now() + hours * 3600000 });
-      kv.delete('pending');
-    });
-    return reply({}, 200, makeCookie(token, hours * 3600));
-  } catch {
-    return deny();
-  }
+  return deny();
 }
