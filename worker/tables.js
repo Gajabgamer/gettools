@@ -100,11 +100,31 @@ export async function tables(request, env, quota) {
           '? Use YYYY-MM-DD dates.'
       );
     }
+    let resolved = instruction;
+    if (
+      mentioned.length === 1 &&
+      instruction.trim().toLowerCase() === mentioned[0].toLowerCase()
+    ) {
+      let prior;
+      try {
+        prior = JSON.parse(context).clarification;
+      } catch {
+        prior = '';
+      }
+      const marker = 'Which column determines the latest record?';
+      if (typeof prior === 'string' && prior.includes(marker)) {
+        resolved =
+          prior.split(marker)[0].trim() +
+          ' Use ' +
+          mentioned[0] +
+          ' as the YYYY-MM-DD date column for latest records. The date choice is confirmed.';
+      }
+    }
     const content = JSON.stringify({
-      instruction,
+      instruction: resolved,
       headers,
       selection,
-      context
+      context: resolved === instruction ? context : ''
     });
     if (content.length > 6000) return reply({}, 413);
     stage = 'quota';
