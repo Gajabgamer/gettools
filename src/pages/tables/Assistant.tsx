@@ -1,3 +1,5 @@
+import { ContextMenu } from './ContextMenu';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { sheetRequest } from './worksheets';
 import { answer, askLocal } from './answers';
 import { useEffect, useRef, useState } from 'react';
@@ -9,6 +11,7 @@ import { labels, Step, stepsOf } from './pipeline';
 import { localPlan, validatePlan } from './workflows';
 import { Grid, Rules } from './engine';
 type Props = {
+  range?: import('./context').Range;
   split: (prompt: string) => void;
   unavailable: boolean;
   data: Grid;
@@ -30,6 +33,7 @@ type Props = {
   suggest: () => void;
 };
 export function Assistant(p: Props) {
+  const [menu, showMenu] = useState(false);
   const [draft, type] = useState(''),
     [chat, say] = useState<string[]>([]),
     [cloud, allow] = useState(false),
@@ -53,6 +57,7 @@ export function Assistant(p: Props) {
   }, []);
   useEffect(() => {
     cancel();
+    showMenu(false);
     remember('');
   }, [p.data, p.rules]);
   useEffect(() => {
@@ -74,6 +79,49 @@ export function Assistant(p: Props) {
       replaceLast: replace
     })
   };
+  async function analyze(body: string, label: string) {
+    if (busy) return;
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    showMenu(false);
+    wait(true);
+    remember('');
+    type('');
+    say((v) => [...v.slice(-28), 'You · ' + label + ' · ' + draft]);
+    try {
+      const res = await fetch('/api/tables/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: ctrl.signal
+      });
+      const result = await res.json();
+      ctrl.signal.throwIfAborted();
+      if (
+        !res.ok ||
+        result.kind !== 'analysis' ||
+        typeof result.message !== 'string'
+      )
+        throw Error(
+          res.status === 429
+            ? 'Groq request limit reached.'
+            : res.status === 413
+              ? 'Choose a smaller selection.'
+              : 'Analysis failed. Review the context to retry.'
+        );
+      say((v) => [...v, 'Groq · ' + result.message]);
+    } catch (e) {
+      if (!ctrl.signal.aborted) {
+        say((v) => [
+          ...v,
+          e instanceof Error ? e.message : 'Analysis unavailable.'
+        ]);
+        type(draft);
+      }
+    } finally {
+      if (!ctrl.signal.aborted) wait(false);
+    }
+  }
   async function send() {
     if (!payload.instruction || busy) return;
     const ctrl = new AbortController();
@@ -134,7 +182,7 @@ export function Assistant(p: Props) {
           type(draft);
           msg(
             ready
-              ? 'Enable Groq below for natural language, or try “trim; remove duplicates”.'
+              ? 'Enable Groq under Private for natural language, or try “trim; remove duplicates”.'
               : 'Local commands available. Try “trim; remove duplicates” or “sort by ' +
                   p.headers[0] +
                   ' desc”.'
@@ -264,7 +312,7 @@ export function Assistant(p: Props) {
             {v}
           </p>
         ))}
-        {busy && <p>Planning changes…</p>}
+        {busy && <p>Working…</p>}
         {p.dirty && (
           <div className="ts-plan">
             <strong>Proposed recipe</strong>
@@ -308,12 +356,25 @@ export function Assistant(p: Props) {
       </div>
       <div className="ts-compose">
         <div className="ts-inline">
-          <small>{p.selection.join(', ') || 'Entire sheet'} · All rows</small>
+          {ready ? (
+            <button
+              aria-label="Assistant context"
+              title="Assistant context"
+              disabled={busy}
+              onClick={() => showMenu(true)}
+            >
+              <TuneOutlined fontSize="small" />
+              Private{cloud ? ' · Groq' : ' · Local'} ⌄
+            </button>
+          ) : (
+            <small>Local commands · Cloud AI offline</small>
+          )}
           <button
             aria-label="New conversation"
             title="New conversation"
             onClick={() => {
               cancel();
+              allow(false);
               say([]);
               remember('');
               type('');
@@ -335,32 +396,18 @@ export function Assistant(p: Props) {
             label="Replace last step"
           />
         )}
-        {ready ? (
-          <>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={cloud}
-                  onChange={(e) => {
-                    cancel();
-                    allow(e.target.checked);
-                  }}
-                />
-              }
-              label="Use Groq for natural language"
-            />
-            <p>
-              Groq receives your instructions, column names, types and step
-              context. No rows.
-            </p>
-            <details>
-              <summary>Inspect request before sending</summary>
-              <pre>{JSON.stringify(payload, null, 2)}</pre>
-            </details>
-          </>
-        ) : (
-          <small>Local commands · Cloud AI offline</small>
+        {menu && (
+          <ContextMenu
+            cloud={cloud}
+            allow={allow}
+            close={() => showMenu(false)}
+            draft={draft}
+            type={type}
+            grid={p.output}
+            range={p.range}
+            submit={analyze}
+            metadata={payload}
+          />
         )}
         <div className="ts-input">
           <textarea

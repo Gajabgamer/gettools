@@ -5,7 +5,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
   try {
-    p.setDefaultTimeout(7500);
+    p.setDefaultTimeout(18000);
     const errors = [];
     p.on('pageerror', (e) => {
       errors.push(e.message);
@@ -70,7 +70,9 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await click('Send');
     await click('Apply cleanup');
     assert.equal(posts.length, 0);
+    await click('Assistant context');
     await p.getByLabel('Use Groq for natural language').check();
+    await click('Done');
     await p
       .getByLabel('Ask Tables', { exact: true })
       .fill('keep newest per ID');

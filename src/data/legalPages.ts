@@ -52,7 +52,7 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: 'How Local Processing Works',
         paragraphs: [
           'Unlike traditional web converters that upload your documents and photos to a remote server, Toolso.me runs processing directly inside your browser using modern web standards and WebAssembly libraries. Once a tool loads, your files are read, transformed, and exported from your device memory.',
-          'Because file contents never leave your computer or phone during processing, you can work more comfortably with resumes, receipts, screenshots, contracts, and private photos.'
+          'Local tools keep file processing on your device. Online Clipboard and optional Groq features in Tables send the information you choose to share.'
         ],
         bullets: [
           'Image resizing, compression, cropping, OCR, and background removal run locally via Canvas, WebAssembly, and browser-based inference.',
@@ -127,6 +127,13 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: '1. Local File Processing',
         paragraphs: [
           'All standard conversion, editing, compression, formatting, and analysis tools on Toolso.me execute locally inside your web browser. Files you select or drag into those tools are processed in your browser memory and downloaded directly back to your device. We do not upload, store, inspect, or back up those file contents on our servers.'
+        ]
+      },
+      {
+        heading: '1a. Optional Groq assistance in Tables',
+        paragraphs: [
+          'Tables starts with local commands. Enabling Groq planning sends instructions, column headings, detected types and recent step context through our Cloudflare Worker to Groq. These fields can include sensitive information.',
+          'For a single analysis reply, you can separately send a question with column statistics, selected cells or the current sheet. Review the request before sending. Full sheet includes rows hidden by Find and columns excluded from export. We do not use these requests to save a copy of the workbook.'
         ]
       },
       {
