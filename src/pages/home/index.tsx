@@ -180,13 +180,7 @@ export default function Home() {
           </Stack>
           <Grid container spacing={2}>
             {FEATURED_TOOLS.map((tool) => (
-              <Grid
-                item
-                xs={12}
-                sm={tool.path === 'blog' ? 12 : 6}
-                lg={4}
-                key={`featured-${tool.path}`}
-              >
+              <Grid item xs={12} sm={6} lg={3} key={`featured-${tool.path}`}>
                 <ToolCard
                   title={tool.name as any}
                   description={tool.shortDescription as any}

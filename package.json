@@ -83,6 +83,7 @@
     "notistack": "^3.0.1",
     "omggif": "^1.0.10",
     "onnxruntime-web": "1.21.0",
+    "papaparse": "^5.7.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.149",
     "playwright": "^1.64.1",
@@ -103,6 +104,7 @@
     "to-words": "^5.6.1",
     "type-fest": "^4.35.0",
     "use-deep-compare-effect": "^1.8.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yup": "^1.4.0"
   },
   "devDependencies": {
@@ -115,6 +117,7 @@
     "@types/color": "^3.0.6",
     "@types/color-rgba": "^2.1.2",
     "@types/node": "^20.12.12",
+    "@types/papaparse": "^5.5.3",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

@@ -323,7 +323,7 @@ const homeJsonLd = {
 
 const homeBody = [
   `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and 11 lightweight browser extensions.</p></header>
-  <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
+  <nav aria-label="More utilities"><a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
     .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
@@ -418,6 +418,14 @@ writeRouteFile(
     clipBody
   )
 );
+count += 1;
+
+const tablesDescription = 'Clean messy CSV and TSV files, save repeatable recipes, compare rows by key and export changes to Excel. Process tables in your browser without an account.';
+const tablesPage = injectHeadAndBody('/tables', 'Tables – Clean and compare CSV files | Toolso.me', tablesDescription, {
+  '@context': 'https://schema.org',
+  '@graph': [{ '@type': 'WebApplication', name: 'Toolso.me Tables', url: SITE_URL + '/tables', publisher: PUBLISHER, description: tablesDescription, operatingSystem:'Any', applicationCategory:'BusinessApplication' }]
+}, '<main><h1>Tables</h1><p>'+tablesDescription+'</p><h2>Clean and compare two tables</h2><p>Import a UTF-8 CSV or TSV with column headings. Remove exact duplicates, review price formatting and save cleanup settings in your browser. Match two files by a unique ID to find new, removed and changed records, even if the rows moved.</p><h2>Export the result</h2><p>Download an Excel workbook with a changes sheet or export CSV, TSV or JSON. Try the two-week supplier example without uploading a file.</p><a href="/string/table-text-converter">Convert table formats</a></main>');
+writeRouteFile('/tables', tablesPage.replace(/<script[^>]*src="https:\/\/pagead2\.googlesyndication\.com[^>]*><\/script>/g,''));
 count += 1;
 
 // 2a. /extensions hub page

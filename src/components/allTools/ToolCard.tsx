@@ -138,7 +138,11 @@ export default function ToolCard({
           mb: 0.625
         }}
       >
-        <Link to={link} className="gt-card-link">
+        <Link
+          to={link}
+          reloadDocument={link === '/tables'}
+          className="gt-card-link"
+        >
           {title}
         </Link>
       </Typography>

@@ -117,6 +117,8 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
   }, [query]);
 
   const selectTool = (path: string) => {
+    if (path === 'tables' || path === '/tables')
+      return window.location.assign('/tables');
     navigate(path.startsWith('/') ? path : `/${path}`);
     onClose();
   };
