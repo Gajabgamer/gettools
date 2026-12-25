@@ -1,3 +1,4 @@
+import { ownerAction } from './owner.js';
 import { DurableObject } from 'cloudflare:workers';
 
 const CHUNK_SIZE = 512 * 1024; // 512 KB chunks for SQLite BLOB storage
@@ -343,6 +344,10 @@ export class ClipStore extends DurableObject {
     if (request.method === 'DELETE' && url.pathname === '/internal/delete') {
       await this.wipe();
       return jsonRes(200, { ok: true, deleted: true });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/owner') {
+      return ownerAction(request, this.ctx.storage, this.env);
     }
 
     // 6. Extension download stats (singleton stats:extensions DO; never expires)
