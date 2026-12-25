@@ -1,3 +1,11 @@
+import { Portal, ThemeProvider, useTheme, createTheme } from '@mui/material';
+import { Assistant } from './Assistant';
+import { Spreadsheet } from './Grid';
+import Undo from '@mui/icons-material/Undo';
+import Redo from '@mui/icons-material/Redo';
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import Close from '@mui/icons-material/Close';
+import './workspace.css';
 import { Builder, Quality, Resolve } from './Builder';
 import { Step, Decision, stepsOf } from './pipeline';
 import { inspect, template } from './quality';
@@ -251,6 +259,44 @@ function Excluded({ source, kept }: { source: Grid; kept: number[] }) {
   );
 }
 export default function Tables() {
+  const base = useTheme();
+  const theme = useMemo(
+    () =>
+      createTheme(base, {
+        components: {
+          MuiButton: {
+            styleOverrides: {
+              root: {
+                '&.MuiButton-containedPrimary:not(.Mui-disabled)': {
+                  backgroundColor:
+                    base.palette.mode === 'dark' ? '#74D99F' : '#107C41',
+                  color: base.palette.mode === 'dark' ? '#111b16' : 'white',
+                  '&:hover': {
+                    backgroundColor:
+                      base.palette.mode === 'dark' ? '#96e6b7' : '#095c32'
+                  }
+                },
+                '&.MuiButton-outlinedPrimary:not(.Mui-disabled)': {
+                  borderColor:
+                    base.palette.mode === 'dark' ? '#427458' : '#a4ceaf',
+                  color: base.palette.mode === 'dark' ? '#74D99F' : '#095c32'
+                }
+              }
+            }
+          }
+        },
+        palette: {
+          primary: {
+            main: base.palette.mode === 'dark' ? '#74D99F' : '#107C41',
+            light: '#51a779',
+            dark: '#095C32',
+            contrastText: base.palette.mode === 'dark' ? '#111b16' : '#fff'
+          }
+        }
+      }),
+    [base]
+  );
+
   if (
     import.meta.env.PROD &&
     document.querySelector('script[src*="pagead2.googlesyndication.com"]')
@@ -262,9 +308,15 @@ export default function Tables() {
       </Alert>
     );
   }
-  return <Workspace />;
+
+  return (
+    <ThemeProvider theme={theme}>
+      <Workspace />
+    </ThemeProvider>
+  );
 }
 function Workspace() {
+  const themeMode = useTheme().palette.mode;
   const [secondary, setSecondary] = useState('');
   const [excluded, exclude] = useState<string[]>([]);
   const [order, setOrder] = useState<string[]>([]);
@@ -300,6 +352,131 @@ function Workspace() {
   const book = useRef<File>();
   const [prior, undoAppend] = useState<Grid>();
   const [query, search] = useState('');
+
+  const [dock, open] = useState(''),
+    [width, resize] = useState(360),
+    [selected, select] = useState<string[]>([]),
+    [jump, focusChanges] = useState(0);
+  const [help, toggleHelp] = useState(false),
+    [title, setTitle] = useState('Spreadsheet'),
+    filename = useRef('');
+  const [hover, peek] = useState(false);
+  useEffect(() => {
+    if (data && innerWidth >= 1280) {
+      try {
+        localStorage.setItem(
+          'tables.dock',
+          JSON.stringify({ width, collapsed: !dock })
+        );
+      } catch {
+        /* Preferences are optional in private browsing. */
+      }
+    }
+  }, [data, dock, width]);
+  const [find, showFind] = useState(false);
+  type Entry = { data: Grid; rules: Rules; choices: Record<string, Decision> };
+  const [past, back] = useState<Entry[]>([]),
+    [future, forward] = useState<Entry[]>([]);
+  function capture(): Entry {
+    return { data: data!, rules: applied, choices };
+  }
+  function checkpoint() {
+    back([...past.slice(-14), capture()]);
+    forward([]);
+  }
+  function restoreEntry(v: Entry) {
+    load(v.data);
+    setRules(v.rules);
+    apply(v.rules);
+    decide(v.choices);
+    remember([]);
+    clear();
+  }
+  function undo() {
+    if (!past.length || dirty) return;
+    forward([...future, capture()]);
+    restoreEntry(past[past.length - 1]);
+    back(past.slice(0, -1));
+  }
+  function redo() {
+    if (!future.length || dirty) return;
+    back([...past, capture()]);
+    restoreEntry(future[future.length - 1]);
+    forward(future.slice(0, -1));
+  }
+  function commit() {
+    if (blocked || !dirty) return;
+    edit(false);
+    checkpoint();
+    apply(rules);
+    clear();
+    remember([]);
+  }
+  function discard() {
+    setRules(applied);
+    remember([]);
+    clear();
+  }
+  function change(r: number, c: number, values: Grid) {
+    if (
+      !data ||
+      !values.length ||
+      r + values.length > data.length ||
+      values.some((v) => v.length + c > data[0].length)
+    )
+      return fail('Paste inside the existing table boundaries.');
+    const copy = data.slice();
+    values.forEach((v, i) => {
+      copy[r + i] = copy[r + i].slice();
+      copy[r + i].splice(c, v.length, ...v);
+    });
+    checkpoint();
+    load(copy);
+    clear();
+  }
+  function showChanges() {
+    edit(false);
+    filterIssue('');
+    search('');
+    focusChanges((v) => v + 1);
+    if (innerWidth < 1024) open('');
+  }
+  useEffect(() => {
+    if (!data) return;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const keyDown = (e: KeyboardEvent) => {
+      if (
+        modal ||
+        (e.target as HTMLElement)?.matches(
+          'input,textarea,select,[contenteditable]'
+        )
+      )
+        return;
+      if (e.key === 'Escape') {
+        if (help || hover) {
+          toggleHelp(false);
+          peek(false);
+        } else open('');
+      }
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'f') {
+          e.preventDefault();
+          showFind(true);
+        }
+        if (e.key.toLowerCase() === 'z' && !dirty) {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        }
+      }
+    };
+    window.addEventListener('keydown', keyDown);
+    return () => {
+      document.body.style.overflow = old;
+      window.removeEventListener('keydown', keyDown);
+    };
+  });
   useEffect(() => {
     if (location.hash !== '#capture') return;
     function receive(e: MessageEvent) {
@@ -426,6 +603,7 @@ function Workspace() {
     picture('');
     warn('');
     check(false);
+    filename.current = '';
     show('');
     stage(undefined);
     write('');
@@ -433,6 +611,25 @@ function Workspace() {
     clear();
   }
   function start(grid: Grid, sample = false, recipe?: Recipe) {
+    setTitle(
+      sample ? 'Weekly suppliers.csv' : filename.current || 'Pasted table'
+    );
+    filename.current = '';
+    back([]);
+    forward([]);
+    select([]);
+    showFind(false);
+    toggleHelp(false);
+    let showAssistant = innerWidth >= 1280;
+    try {
+      const config = JSON.parse(localStorage.getItem('tables.dock') || '{}');
+      if (Number.isFinite(config.width))
+        resize(Math.min(520, Math.max(320, config.width)));
+      if (config.collapsed) showAssistant = false;
+    } catch {
+      /* Preferences are optional in private browsing. */
+    }
+    open(recipe ? 'Recipes' : showAssistant ? 'Ask Tables' : '');
     close();
     search('');
     undoAppend(undefined);
@@ -472,6 +669,8 @@ function Workspace() {
         const result = align(incoming, expected, mapping);
         if (modal === 'append') {
           const combined = append(data!, result);
+          back([]);
+          forward([]);
           undoAppend(data);
           load(combined);
           backup(combined);
@@ -500,6 +699,8 @@ function Workspace() {
   async function read(f?: File, index = 0) {
     if (!f) return;
     clear();
+
+    if (!data) filename.current = f.name;
     current.current?.abort();
     const controller = new AbortController();
     current.current = controller;
@@ -618,6 +819,16 @@ function Workspace() {
         );
         signal.throwIfAborted();
         if (s.includes('\0')) throw Error('Use UTF-8 text, XLSX or an image.');
+
+        if (!data && /\.(csv|tsv)$/i.test(f.name)) {
+          try {
+            const parsed = parse(s, /\.tsv$/i.test(f.name) ? '\t' : '');
+            start(parsed);
+            return;
+          } catch {
+            /* allow manual delimiter recovery */
+          }
+        }
         write(s);
         delimiter(f.name.toLowerCase().endsWith('.tsv') ? '\t' : '');
       }
@@ -682,39 +893,44 @@ function Workspace() {
         />
       </Helmet>
       <Stack spacing={2.5}>
-        <Stack alignItems="center" spacing={1.25} textAlign="center">
-          {!data && (
-            <Box
-              sx={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 60,
-                height: 60,
-                borderRadius: 4,
-                bgcolor: (t) => alpha(t.palette.primary.main, 0.11),
-                color: 'primary.main'
-              }}
-            >
-              <TableChartOutlined sx={{ fontSize: 34 }} />
-            </Box>
-          )}
-          <Typography
-            component="h1"
-            variant="h3"
-            fontWeight={800}
-            sx={{
-              fontSize: { xs: 32, md: data ? 36 : 44 },
-              letterSpacing: '-.04em'
-            }}
-          >
-            Tables
-          </Typography>
-          <Typography color="text.secondary">
-            {data
-              ? 'Review each change before you apply it.'
-              : 'Clean your spreadsheet, compare versions and save the steps for next time.'}
-          </Typography>
-        </Stack>
+        {!data && (
+          <>
+            {' '}
+            <Stack alignItems="center" spacing={1.25} textAlign="center">
+              {!data && (
+                <Box
+                  sx={{
+                    display: 'grid',
+                    placeItems: 'center',
+                    width: 60,
+                    height: 60,
+                    borderRadius: 4,
+                    bgcolor: (t) => alpha(t.palette.primary.main, 0.11),
+                    color: 'primary.main'
+                  }}
+                >
+                  <TableChartOutlined sx={{ fontSize: 34 }} />
+                </Box>
+              )}
+              <Typography
+                component="h1"
+                variant="h3"
+                fontWeight={800}
+                sx={{
+                  fontSize: { xs: 32, md: data ? 36 : 44 },
+                  letterSpacing: '-.04em'
+                }}
+              >
+                Tables
+              </Typography>
+              <Typography color="text.secondary">
+                {data
+                  ? 'Review each change before you apply it.'
+                  : 'Clean your spreadsheet, compare versions and save the steps for next time.'}
+              </Typography>
+            </Stack>
+          </>
+        )}{' '}
         {!modal && info}
         {!data ? (
           <>
@@ -932,280 +1148,360 @@ function Workspace() {
             </Card>
           </>
         ) : null}
-
         {data && preview && (
-          <>
-            {demo && (
-              <Alert severity="info">
-                {second
-                  ? 'Look for the price drop on 0012 and the restocked hub on 0014.'
-                  : dirty
-                    ? 'Review the highlighted changes, then apply the cleanup.'
-                    : stepsOf(applied).some((s) => s.op === 'dedupe')
-                      ? 'Try next week’s file. Match SKU to Item ID to compare the lists.'
-                      : 'Select Suggest fixes to remove the repeated stand, clean prices and standardize availability.'}
-              </Alert>
-            )}
-            <Box sx={{ ...line, justifyContent: 'space-between' }}>
-              <Box sx={line}>
-                <Chip
-                  label={demo ? 'Supplier demo' : 'Current table'}
-                  color="primary"
-                  variant="outlined"
-                />
-                <Typography variant="body2">
-                  {data.length - 1} rows · {header.length} columns
-                </Typography>
-              </Box>
-              <Button onClick={reset}>
-                {demo ? 'Exit demo' : 'Close tables'}
-              </Button>
-            </Box>
+          <Portal>
             <Box
-              sx={{
-                ...line,
-                position: 'sticky',
-                top: { xs: 55, md: 60 },
-                bgcolor: 'background.paper',
-                zIndex: 4,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-                p: 0.65,
-                justifyContent: 'space-around'
-              }}
+              className={
+                'ts-app ' +
+                (dock ? 'ts-open ' : '') +
+                (themeMode === 'dark' ? 'ts-dark' : '')
+              }
+              style={{ '--dock': width + 'px' } as React.CSSProperties}
             >
-              {['Review', 'Table', 'Recipe', 'Export'].map((name, i) => (
-                <Button
-                  size="small"
-                  sx={{ minWidth: 0, px: 1 }}
-                  key={name}
-                  onClick={() =>
-                    document
-                      .getElementById(
-                        ['quality', 'sheet', 'recipe', 'export'][i]
-                      )
-                      ?.scrollIntoView({ block: 'start' })
-                  }
+              <header className="ts-head">
+                <TableChartOutlined color="primary" />
+                <strong>Tables</strong>
+                <span className="ts-title" title={title}>
+                  {title}
+                </span>
+                <button
+                  title="Undo"
+                  aria-label="Undo"
+                  disabled={dirty || !past.length}
+                  onClick={undo}
                 >
-                  {name}
-                </Button>
-              ))}
-            </Box>
-            <Box id="quality" sx={{ scrollMarginTop: 125 }}>
-              {before && after && (
-                <Quality
-                  before={before}
-                  after={after}
-                  filter={issue}
-                  select={(v) => {
-                    filterIssue(v);
-                    search('');
-                  }}
-                />
-              )}
-            </Box>
-            {conflicts.length > 0 && (
-              <Resolve
-                items={conflicts}
-                decide={(id, d) => decide((v) => ({ ...v, [id]: d }))}
-              />
-            )}
-            {(preview.filtered > 0 ||
-              preview.removed > 0 ||
-              preview.changed > 0 ||
-              dirty) && (
-              <Card sx={{ ...panel, py: 1.75 }}>
-                <Box sx={{ ...line, justifyContent: 'space-between' }}>
-                  <Typography variant="body2" fontWeight={600}>
-                    {data.length - 1} → {preview.out.length - 1} rows ·{' '}
-                    {header.length} → {preview.out[0].length} columns ·{' '}
-                    {preview.changed} changed cells
-                  </Typography>
-                  <Chip
-                    size="small"
-                    color={dirty ? 'primary' : 'success'}
-                    label={dirty ? 'Preview' : 'Applied'}
-                  />
-                </Box>
-                <Box component="details" sx={{ mt: 1 }}>
-                  <Box
-                    component="summary"
-                    sx={{ fontSize: 13, cursor: 'pointer' }}
+                  <Undo fontSize="small" />
+                </button>
+                <button
+                  title="Redo"
+                  aria-label="Redo"
+                  disabled={dirty || !future.length}
+                  onClick={redo}
+                >
+                  <Redo fontSize="small" />
+                </button>
+                {['Recipes', 'Review', 'Ask Tables', 'Export'].map((v) => (
+                  <button
+                    key={v}
+                    className={
+                      v === 'Export'
+                        ? 'ts-primary'
+                        : dock === v
+                          ? 'ts-active'
+                          : ''
+                    }
+                    onClick={() => open(dock === v ? '' : v)}
                   >
-                    Review excluded source rows
-                  </Box>
-                  <Excluded source={data} kept={preview.indexes} />
-                  {second && next && (
-                    <>
-                      <Typography variant="body2">Second file</Typography>
-                      <Excluded source={second} kept={next.indexes} />
-                    </>
-                  )}
-                </Box>
-              </Card>
-            )}
-            {blocked && (
-              <Alert severity="warning">
-                {preview.problem ||
-                  next?.problem ||
-                  'Resolve the highlighted duplicate groups before applying or downloading.'}
-              </Alert>
-            )}
-            {typeof diff === 'string' ? (
-              <Alert severity="warning">{diff}</Alert>
-            ) : (
-              diff && (
-                <Card sx={panel}>
-                  <Stack spacing={2}>
-                    <Typography variant="h6" fontWeight={700}>
-                      {dirty ? 'Change preview' : 'What changed'}
-                    </Typography>
-                    <Box sx={line}>
-                      {Object.entries(diff.totals).map(([k, v]) => (
-                        <Chip
-                          key={k}
-                          color={
-                            k === 'added'
-                              ? 'success'
-                              : k === 'removed'
-                                ? 'error'
-                                : k === 'changed'
-                                  ? 'primary'
-                                  : 'default'
-                          }
-                          variant="outlined"
-                          label={v + ' ' + k}
-                        />
-                      ))}
-                    </Box>
-                    {diff.report.length > 1 ? (
-                      <Sheet data={diff.report} />
-                    ) : (
-                      <Typography>No differences found.</Typography>
+                    {v === 'Ask Tables' && (
+                      <AutoAwesomeOutlined fontSize="small" />
                     )}
-                    <Button
-                      disabled={dirty || blocked}
-                      onClick={() => downloadData(diff.report, 'csv')}
+                    {v}
+                    {v === 'Review' && blocked ? ' •' : ''}
+                  </button>
+                ))}
+                <button
+                  title={demo ? 'Exit demo' : 'Close tables'}
+                  aria-label={demo ? 'Exit demo' : 'Close tables'}
+                  onClick={reset}
+                >
+                  <Close fontSize="small" />
+                </button>
+              </header>
+              {!modal && info}
+              <section className="ts-body">
+                <main className="ts-main">
+                  <div className="ts-tools">
+                    <button
+                      className={editing ? 'ts-active' : ''}
+                      disabled={dirty}
+                      onClick={() => edit(!editing)}
                     >
-                      Download changes CSV
-                    </Button>
-                  </Stack>
-                </Card>
-              )
-            )}
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: 'minmax(0,1fr)',
-                  md: 'minmax(0,1fr) 356px'
-                },
-                alignItems: 'start',
-                gap: 2
-              }}
-            >
-              <Stack
-                spacing={2}
-                minWidth={0}
-                id="sheet"
-                sx={{
-                  position: { md: second ? 'static' : 'sticky' },
-                  top: 124,
-                  scrollMarginTop: 125
-                }}
-              >
-                <Card sx={panel}>
-                  <Stack spacing={2} minWidth={0}>
-                    <Box sx={{ ...line, justifyContent: 'space-between' }}>
-                      <Typography variant="h6" fontWeight={700}>
-                        {editing
-                          ? 'Edit source'
-                          : dirty
-                            ? 'Cleanup preview'
-                            : 'First table'}
-                      </Typography>
-                      {!second && (
-                        <Button onClick={() => edit(!editing)}>
-                          {editing ? 'Done editing' : 'Edit source'}
-                        </Button>
+                      {editing ? 'Done editing' : 'Edit source'}
+                    </button>
+                    {editing ? (
+                      <button
+                        onClick={() => {
+                          checkpoint();
+                          load(original);
+                        }}
+                      >
+                        Restore original cells
+                      </button>
+                    ) : (
+                      <>
+                        <button onClick={() => showFind(!find)}>Find</button>
+                        <button onClick={() => open('Recipes')}>
+                          Transform
+                        </button>
+                        <button
+                          onClick={() => {
+                            replaceSteps(
+                              template('Suggested', data, before!.types)
+                            );
+                            open('Recipes');
+                          }}
+                        >
+                          Clean up
+                        </button>
+                        {!second && (
+                          <button onClick={() => show('append')}>Append</button>
+                        )}
+                        <button
+                          className="ts-desktop"
+                          onClick={() => show('save')}
+                        >
+                          Save recipe
+                        </button>
+                      </>
+                    )}
+                    {dirty && (
+                      <>
+                        <b>Preview</b>
+                        <button onClick={discard}>Cancel preview</button>
+                        <button
+                          className="ts-primary"
+                          onClick={commit}
+                          disabled={editing || blocked}
+                        >
+                          Apply
+                        </button>
+                      </>
+                    )}
+                    {blocked && (
+                      <button onClick={() => open('Review')}>
+                        Review issues
+                      </button>
+                    )}
+                  </div>
+                  {find && (
+                    <div className="ts-inline">
+                      <input
+                        autoFocus
+                        placeholder="Find rows · exports include all rows"
+                        aria-label="Search first table"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                      <button
+                        onClick={() => {
+                          showFind(false);
+                          search('');
+                        }}
+                      >
+                        Close
+                      </button>
+                    </div>
+                  )}
+                  {issue && (
+                    <Chip label={issue} onDelete={() => filterIssue('')} />
+                  )}
+                  {preview.problem && (
+                    <Alert severity="warning">{preview.problem}</Alert>
+                  )}
+                  <Spreadsheet
+                    key={editing ? 'source' : 'output'}
+                    rows={editing ? data : visible!.out}
+                    ids={
+                      editing
+                        ? data.slice(1).map((_, i) => i + 1)
+                        : visible!.indexes
+                    }
+                    raw={data}
+                    change={editing ? change : undefined}
+                    jump={jump}
+                    select={select}
+                    ask={() => open('Ask Tables')}
+                    add={(s) => {
+                      if (editing) edit(false);
+                      replaceSteps([...stepsOf(rules), s]);
+                      open('Recipes');
+                    }}
+                  />
+                </main>
+                <aside
+                  hidden={!dock}
+                  className="ts-side"
+                  aria-label="Tools panel"
+                >
+                  <div
+                    role="separator"
+                    tabIndex={0}
+                    aria-label="Resize panel"
+                    aria-orientation="vertical"
+                    className="ts-grip"
+                    onKeyDown={(e) => {
+                      if (e.key.startsWith('Arrow'))
+                        resize(
+                          Math.max(
+                            320,
+                            Math.min(
+                              520,
+                              width + (e.key === 'ArrowLeft' ? 20 : -20)
+                            )
+                          )
+                        );
+                    }}
+                    onDoubleClick={() => resize(360)}
+                    onPointerDown={(e) =>
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                    }
+                    onPointerMove={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId))
+                        resize(
+                          Math.min(520, Math.max(320, innerWidth - e.clientX))
+                        );
+                    }}
+                  />
+                  <div className="ts-tabs">
+                    <strong>{dock}</strong>
+                    {dock !== 'Ask Tables' && (
+                      <button onClick={() => open('Ask Tables')}>
+                        Ask Tables
+                      </button>
+                    )}
+                    <button aria-label="Show sheet" onClick={() => open('')}>
+                      <Close fontSize="small" />
+                    </button>
+                  </div>
+                  <div hidden={dock !== 'Ask Tables'} className="ts-chat">
+                    <Assistant
+                      output={preview.out}
+                      data={data}
+                      headers={outHeaders}
+                      selection={selected}
+                      types={before!.types}
+                      rules={rules}
+                      dirty={dirty}
+                      blocked={blocked}
+                      counts={preview.counts}
+                      summary={
+                        preview.problem ||
+                        preview.changed +
+                          ' cells changed · ' +
+                          (preview.removed + preview.filtered) +
+                          ' rows excluded'
+                      }
+                      preview={(s) => {
+                        edit(false);
+                        replaceSteps(s);
+                      }}
+                      apply={commit}
+                      discard={discard}
+                      review={() => open('Review')}
+                      recipe={() => open('Recipes')}
+                      show={showChanges}
+                      suggest={() => {
+                        edit(false);
+                        replaceSteps(
+                          template('Suggested', data, before!.types)
+                        );
+                      }}
+                    />
+                  </div>
+                  <div className="ts-scroll" hidden={dock !== 'Review'}>
+                    <Box id="quality" sx={{ scrollMarginTop: 125 }}>
+                      {before && after && (
+                        <Quality
+                          before={before}
+                          after={after}
+                          filter={issue}
+                          select={(v) => {
+                            filterIssue(v);
+                            search('');
+                          }}
+                        />
                       )}
                     </Box>
-                    {editing ? (
-                      <>
-                        <Typography variant="caption">
-                          Changes affect this run only. Restore the imported
-                          cells at any time.
-                        </Typography>
-                        <Sheet
-                          data={data}
-                          edit={(r, c, s) =>
-                            load(
-                              data.map((row, i) =>
-                                i === r
-                                  ? row.map((v, j) => (c === j ? s : v))
-                                  : row
-                              )
-                            )
-                          }
-                        />
-                        <Button onClick={() => load(original)}>
-                          Restore original cells
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <TextField
-                          label="Search first table"
-                          size="small"
-                          value={query}
-                          onChange={(e) => search(e.target.value)}
-                        />
-                        {(query || after?.issues.has(issue)) && (
-                          <Typography variant="caption">
-                            {visible!.indexes.length} matching rows. Exports
-                            include all rows.
+                    {conflicts.length > 0 && (
+                      <Resolve
+                        items={conflicts}
+                        decide={(id, d) => decide((v) => ({ ...v, [id]: d }))}
+                      />
+                    )}
+                    {(preview.filtered > 0 ||
+                      preview.removed > 0 ||
+                      preview.changed > 0 ||
+                      dirty) && (
+                      <Card sx={{ ...panel, py: 1.75 }}>
+                        <Box sx={{ ...line, justifyContent: 'space-between' }}>
+                          <Typography variant="body2" fontWeight={600}>
+                            {data.length - 1} → {preview.out.length - 1} rows ·{' '}
+                            {header.length} → {preview.out[0].length} columns ·{' '}
+                            {preview.changed} changed cells
                           </Typography>
-                        )}
-                        {issue && after?.issues.has(issue) && (
-                          <Chip
-                            color="primary"
-                            variant="outlined"
-                            label={issue}
-                            onDelete={() => filterIssue('')}
-                          />
-                        )}
-                        <Sheet
-                          key={query + issue}
-                          data={visible!.out}
-                          indices={visible!.indexes}
-                          raw={data}
-                        />
-                        <Box sx={line}>
-                          {preview.filtered > 0 && (
-                            <Chip
-                              size="small"
-                              label={preview.filtered + ' rows filtered out'}
-                            />
-                          )}
                           <Chip
                             size="small"
-                            label={preview.out.length - 1 + ' rows remaining'}
-                          />
-                          <Chip
-                            size="small"
-                            label={preview.removed + ' duplicates removed'}
-                          />
-                          <Chip
-                            size="small"
-                            label={preview.changed + ' cells changed'}
-                          />
-                          <Chip
-                            size="small"
-                            label={preview.missing + ' empty cells'}
+                            color={dirty ? 'primary' : 'success'}
+                            label={dirty ? 'Preview' : 'Applied'}
                           />
                         </Box>
-                      </>
+                        <Box component="details" sx={{ mt: 1 }}>
+                          <Box
+                            component="summary"
+                            sx={{ fontSize: 13, cursor: 'pointer' }}
+                          >
+                            Review excluded source rows
+                          </Box>
+                          <Excluded source={data} kept={preview.indexes} />
+                          {second && next && (
+                            <>
+                              <Typography variant="body2">
+                                Second file
+                              </Typography>
+                              <Excluded source={second} kept={next.indexes} />
+                            </>
+                          )}
+                        </Box>
+                      </Card>
+                    )}
+                    {blocked && (
+                      <Alert severity="warning">
+                        {preview.problem ||
+                          next?.problem ||
+                          'Resolve the highlighted duplicate groups before applying or downloading.'}
+                      </Alert>
+                    )}
+                    {typeof diff === 'string' ? (
+                      <Alert severity="warning">{diff}</Alert>
+                    ) : (
+                      diff && (
+                        <Card sx={panel}>
+                          <Stack spacing={2}>
+                            <Typography variant="h6" fontWeight={700}>
+                              {dirty ? 'Change preview' : 'What changed'}
+                            </Typography>
+                            <Box sx={line}>
+                              {Object.entries(diff.totals).map(([k, v]) => (
+                                <Chip
+                                  key={k}
+                                  color={
+                                    k === 'added'
+                                      ? 'success'
+                                      : k === 'removed'
+                                        ? 'error'
+                                        : k === 'changed'
+                                          ? 'primary'
+                                          : 'default'
+                                  }
+                                  variant="outlined"
+                                  label={v + ' ' + k}
+                                />
+                              ))}
+                            </Box>
+                            {diff.report.length > 1 ? (
+                              <Sheet data={diff.report} />
+                            ) : (
+                              <Typography>No differences found.</Typography>
+                            )}
+                            <Button
+                              disabled={dirty || blocked}
+                              onClick={() => downloadData(diff.report, 'csv')}
+                            >
+                              Download changes CSV
+                            </Button>
+                          </Stack>
+                        </Card>
+                      )
                     )}
                     {(preview.flagged > 0 || !!next?.flagged) && (
                       <Alert severity={preview.flagged ? 'warning' : 'success'}>
@@ -1219,328 +1515,391 @@ function Workspace() {
                         {preview.warnings.join(', ')}
                       </Alert>
                     )}
-                  </Stack>
-                </Card>
-                {second && next && (
-                  <Card sx={panel}>
-                    <Stack spacing={2}>
-                      <Box sx={{ ...line, justifyContent: 'space-between' }}>
-                        <Typography variant="h6">Second table</Typography>
-                        <Button onClick={() => pair(undefined)}>
-                          Remove second file
-                        </Button>
-                      </Box>
-                      <Sheet
-                        data={next.out}
-                        indices={next.indexes}
-                        raw={second}
-                      />
-                      <Typography variant="body2">
-                        {next.removed} duplicates removed · {next.changed} cells
-                        changed · {next.missing} empty cells
-                      </Typography>
-                      {next.invalid > 0 && (
-                        <Alert severity="warning">
-                          {next.invalid} unrecognized values left unchanged.{' '}
-                          {next.warnings.join(', ')}
-                        </Alert>
-                      )}
-                    </Stack>
-                  </Card>
-                )}
-              </Stack>
-              <Card id="recipe" sx={{ ...panel, scrollMarginTop: 125 }}>
-                <Stack spacing={1.75}>
-                  <Typography variant="h6" fontWeight={700}>
-                    Cleanup recipe
-                  </Typography>
-                  <Button
-                    startIcon={<AutoFixHighOutlined />}
-                    variant="outlined"
-                    disabled={editing}
-                    onClick={() => {
-                      replaceSteps(template('Suggested', data, before!.types));
-                      clear();
-                    }}
-                  >
-                    Suggest fixes
-                  </Button>
-                  {!editing && (
-                    <Planner
-                      columns={header}
-                      preview={(r) => replaceSteps(stepsOf(r))}
-                    />
-                  )}
-                  {!editing && (
-                    <Builder
-                      steps={stepsOf(rules)}
-                      set={replaceSteps}
-                      grid={data}
-                      report={preview}
-                      types={before!.types}
-                    />
-                  )}
-                  {historySteps.length > 0 && !editing && (
-                    <Button
-                      onClick={() => {
-                        setRules(historySteps[historySteps.length - 1]);
-                        remember(historySteps.slice(0, -1));
-                        clear();
-                      }}
-                    >
-                      Undo last step edit
-                    </Button>
-                  )}
-                  {conflicts.some((c) => !c.decision) && (
-                    <Button
-                      color="warning"
-                      variant="outlined"
-                      onClick={() =>
-                        document
-                          .getElementById('conflicts')
-                          ?.scrollIntoView({ block: 'start' })
-                      }
-                    >
-                      Review conflicting records ↑
-                    </Button>
-                  )}
-                  {dirty ? (
-                    <>
-                      <Button
-                        disabled={editing || blocked}
-                        variant="contained"
-                        onClick={() => {
-                          apply(rules);
-                          clear();
-                        }}
-                      >
-                        Apply cleanup
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setRules(applied);
-                          remember([]);
-                          clear();
-                        }}
-                      >
-                        Cancel preview
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      disabled={
-                        editing ||
-                        JSON.stringify(rules) === JSON.stringify(empty)
-                      }
-                      onClick={() => {
-                        setRules(empty);
-                        remember([]);
-                        decide({});
-                        apply(empty);
-                        clear();
-                      }}
-                    >
-                      Undo cleanup
-                    </Button>
-                  )}
-                  <Divider />
-                  <Select
-                    label="Unique comparison key"
-                    items={header}
-                    value={key}
-                    set={(value) => {
-                      setKey(value);
-                      if (secondary === value) setSecondary('');
-                    }}
-                  />
-                  <Select
-                    label="Second key (optional)"
-                    value={secondary}
-                    set={setSecondary}
-                    items={header.filter((h) => h !== key)}
-                    optional
-                  />
-                  <Button
-                    disabled={dirty || editing || blocked}
-                    variant="outlined"
-                    onClick={() => show('save')}
-                  >
-                    Save recipe
-                  </Button>
-                  <Box component="details">
-                    <Box
-                      component="summary"
-                      sx={{ cursor: 'pointer', fontWeight: 600 }}
-                    >
-                      Keep a snapshot
-                    </Box>
-                    <Typography variant="caption">
-                      Downloads all source columns and your recipe, including
-                      excluded rows. Keep this file private. Open it next time
-                      to compare a new version.
-                    </Typography>
-                    <Button
-                      disabled={dirty || editing || blocked}
-                      onClick={() => {
-                        try {
-                          snapshot(second || data, {
-                            name: name.trim() || 'Saved table',
-                            headers: header,
-                            version: 1,
-                            key,
-                            secondary,
-                            rules
-                          });
-                        } catch (e) {
-                          fail(message(e));
-                        }
-                      }}
-                    >
-                      Save {second ? 'second' : 'current'} snapshot
-                    </Button>
-                  </Box>
-                  {!second && (
-                    <Button
-                      variant="outlined"
-                      disabled={dirty || editing || blocked}
-                      onClick={() => {
-                        clear();
-                        show('append');
-                      }}
-                    >
-                      Append another file
-                    </Button>
-                  )}
-                  {prior && !second && !editing && (
-                    <Button
-                      onClick={() => {
-                        load(prior);
-                        backup(prior);
-                        undoAppend(undefined);
-                        clear();
-                      }}
-                    >
-                      Undo last append
-                    </Button>
-                  )}
-                  {!second && (
-                    <Button
-                      disabled={dirty || editing || blocked}
-                      variant="contained"
-                      onClick={() => {
-                        clear();
-                        show('compare');
-                        if (demo) prepare(parse(weekTwo), header);
-                      }}
-                    >
-                      {demo ? 'Try next week’s file' : 'Compare another file'}
-                    </Button>
-                  )}
-                </Stack>
-              </Card>
-            </Box>
-            <Card id="export" sx={{ ...panel, scrollMarginTop: 125 }}>
-              <Stack spacing={1.5}>
-                <Box sx={{ ...line, justifyContent: 'space-between' }}>
-                  <Typography fontWeight={700}>
-                    {next ? 'Export second table' : 'Export table'}
-                  </Typography>
-                  <Box sx={line}>
-                    <Box width={120}>
-                      <Select
-                        label="Format"
-                        items={['xlsx', 'csv', 'tsv', 'json', 'md']}
-                        value={format}
-                        set={output}
-                      />
-                    </Box>
-                    <Button
-                      disabled={
-                        dirty ||
-                        blocked ||
-                        editing ||
-                        typeof diff === 'string' ||
-                        (!second && !exportOrder.length)
-                      }
-                      startIcon={<DownloadOutlined />}
-                      variant="contained"
-                      onClick={() =>
-                        downloadData(
-                          next?.out || project(preview.out, exportOrder),
-                          format,
-                          typeof diff === 'object' ? diff.report : undefined
-                        )
-                      }
-                    >
-                      Download
-                    </Button>
-                  </Box>
-                </Box>
-                {!dirty &&
-                  !editing &&
-                  !blocked &&
-                  !second &&
-                  exportOrder.length > 0 && (
-                    <Box sx={line}>
-                      {['/csv/transpose-csv', '/json/prettify'].map((path) => (
+                    {second && next && (
+                      <Card sx={panel}>
+                        <Stack spacing={2}>
+                          <Box
+                            sx={{ ...line, justifyContent: 'space-between' }}
+                          >
+                            <Typography variant="h6">Second table</Typography>
+                            <Button onClick={() => pair(undefined)}>
+                              Remove second file
+                            </Button>
+                          </Box>
+                          <Sheet
+                            data={next.out}
+                            indices={next.indexes}
+                            raw={second}
+                          />
+                          <Typography variant="body2">
+                            {next.removed} duplicates removed · {next.changed}{' '}
+                            cells changed · {next.missing} empty cells
+                          </Typography>
+                          {next.invalid > 0 && (
+                            <Alert severity="warning">
+                              {next.invalid} unrecognized values left unchanged.{' '}
+                              {next.warnings.join(', ')}
+                            </Alert>
+                          )}
+                        </Stack>
+                      </Card>
+                    )}
+                  </div>
+                  <div className="ts-scroll" hidden={dock !== 'Recipes'}>
+                    <Card id="recipe" sx={{ ...panel, scrollMarginTop: 125 }}>
+                      <Stack spacing={1.75}>
+                        <Typography variant="h6" fontWeight={700}>
+                          Cleanup recipe
+                        </Typography>
                         <Button
-                          key={path}
+                          startIcon={<AutoFixHighOutlined />}
+                          variant="outlined"
+                          disabled={editing}
                           onClick={() => {
-                            if (
-                              !confirm(
-                                'Open the result in another tool? Download a snapshot first if you need to reopen this workspace.'
-                              )
-                            )
-                              return;
-                            const grid = project(preview.out, exportOrder);
-                            sendTable(
-                              path,
-                              path.startsWith('/csv')
-                                ? Papa.unparse(grid)
-                                : JSON.stringify(
-                                    grid
-                                      .slice(1)
-                                      .map((row) =>
-                                        Object.fromEntries(
-                                          grid[0].map((h, i) => [h, row[i]])
-                                        )
-                                      )
-                                  )
+                            replaceSteps(
+                              template('Suggested', data, before!.types)
                             );
-                            navigate(path);
+                            clear();
                           }}
                         >
-                          {path.startsWith('/csv')
-                            ? 'Open in Transpose CSV'
-                            : 'Open in JSON formatter'}
+                          Suggest fixes
                         </Button>
-                      ))}
-                    </Box>
-                  )}
-                {!second && (
-                  <Columns
-                    columns={outHeaders}
-                    order={exportOrder}
-                    set={(v) => {
-                      setOrder(v);
-                      exclude(outHeaders.filter((h) => !v.includes(h)));
+                        {!editing && (
+                          <Planner
+                            columns={header}
+                            preview={(r) => replaceSteps(stepsOf(r))}
+                          />
+                        )}
+                        {!editing && (
+                          <Builder
+                            steps={stepsOf(rules)}
+                            set={replaceSteps}
+                            grid={data}
+                            report={preview}
+                            types={before!.types}
+                          />
+                        )}
+                        {historySteps.length > 0 && !editing && (
+                          <Button
+                            onClick={() => {
+                              setRules(historySteps[historySteps.length - 1]);
+                              remember(historySteps.slice(0, -1));
+                              clear();
+                            }}
+                          >
+                            Undo last step edit
+                          </Button>
+                        )}
+                        {conflicts.some((c) => !c.decision) && (
+                          <Button
+                            color="warning"
+                            variant="outlined"
+                            onClick={() => open('Review')}
+                          >
+                            Review conflicting records ↑
+                          </Button>
+                        )}
+                        {dirty ? (
+                          <>
+                            <Button
+                              variant="contained"
+                              disabled={blocked || editing}
+                              onClick={commit}
+                            >
+                              Apply cleanup
+                            </Button>
+                            <Button onClick={discard}>Cancel preview</Button>
+                          </>
+                        ) : (
+                          <Button
+                            disabled={
+                              editing ||
+                              JSON.stringify(rules) === JSON.stringify(empty)
+                            }
+                            onClick={() => {
+                              setRules(empty);
+                              remember([]);
+                              decide({});
+                              apply(empty);
+                              clear();
+                            }}
+                          >
+                            Undo cleanup
+                          </Button>
+                        )}
+                        <Divider />
+                        <Select
+                          label="Unique comparison key"
+                          items={header}
+                          value={key}
+                          set={(value) => {
+                            setKey(value);
+                            if (secondary === value) setSecondary('');
+                          }}
+                        />
+                        <Select
+                          label="Second key (optional)"
+                          value={secondary}
+                          set={setSecondary}
+                          items={header.filter((h) => h !== key)}
+                          optional
+                        />
+                        <Button
+                          disabled={dirty || editing || blocked}
+                          variant="outlined"
+                          onClick={() => show('save')}
+                        >
+                          Save recipe
+                        </Button>
+                        <Box component="details">
+                          <Box
+                            component="summary"
+                            sx={{ cursor: 'pointer', fontWeight: 600 }}
+                          >
+                            Keep a snapshot
+                          </Box>
+                          <Typography variant="caption">
+                            Downloads all source columns and your recipe,
+                            including excluded rows. Keep this file private.
+                            Open it next time to compare a new version.
+                          </Typography>
+                          <Button
+                            disabled={dirty || editing || blocked}
+                            onClick={() => {
+                              try {
+                                snapshot(second || data, {
+                                  name: name.trim() || 'Saved table',
+                                  headers: header,
+                                  version: 1,
+                                  key,
+                                  secondary,
+                                  rules
+                                });
+                              } catch (e) {
+                                fail(message(e));
+                              }
+                            }}
+                          >
+                            Save {second ? 'second' : 'current'} snapshot
+                          </Button>
+                        </Box>
+                        {!second && (
+                          <Button
+                            variant="outlined"
+                            disabled={dirty || editing || blocked}
+                            onClick={() => {
+                              clear();
+                              show('append');
+                            }}
+                          >
+                            Append another file
+                          </Button>
+                        )}
+                        {prior && !second && !editing && (
+                          <Button
+                            onClick={() => {
+                              back([]);
+                              forward([]);
+                              load(prior);
+                              backup(prior);
+                              undoAppend(undefined);
+                              clear();
+                            }}
+                          >
+                            Undo last append
+                          </Button>
+                        )}
+                        {!second && (
+                          <Button
+                            disabled={dirty || editing || blocked}
+                            variant="contained"
+                            onClick={() => {
+                              clear();
+                              show('compare');
+                              if (demo) prepare(parse(weekTwo), header);
+                            }}
+                          >
+                            {demo
+                              ? 'Try next week’s file'
+                              : 'Compare another file'}
+                          </Button>
+                        )}
+                      </Stack>
+                    </Card>
+                  </div>
+                  <div className="ts-scroll" hidden={dock !== 'Export'}>
+                    <Card id="export" sx={{ ...panel, scrollMarginTop: 125 }}>
+                      <Stack spacing={1.5}>
+                        <Box sx={{ ...line, justifyContent: 'space-between' }}>
+                          <Typography fontWeight={700}>
+                            {next ? 'Export second table' : 'Export table'}
+                          </Typography>
+                          <Box sx={line}>
+                            <Box width={120}>
+                              <Select
+                                label="Format"
+                                items={['xlsx', 'csv', 'tsv', 'json', 'md']}
+                                value={format}
+                                set={output}
+                              />
+                            </Box>
+                            <Button
+                              disabled={
+                                dirty ||
+                                blocked ||
+                                editing ||
+                                typeof diff === 'string' ||
+                                (!second && !exportOrder.length)
+                              }
+                              startIcon={<DownloadOutlined />}
+                              variant="contained"
+                              onClick={() =>
+                                downloadData(
+                                  next?.out ||
+                                    project(preview.out, exportOrder),
+                                  format,
+                                  typeof diff === 'object'
+                                    ? diff.report
+                                    : undefined
+                                )
+                              }
+                            >
+                              Download
+                            </Button>
+                          </Box>
+                        </Box>
+                        {!dirty &&
+                          !editing &&
+                          !blocked &&
+                          !second &&
+                          exportOrder.length > 0 && (
+                            <Box sx={line}>
+                              {['/csv/transpose-csv', '/json/prettify'].map(
+                                (path) => (
+                                  <Button
+                                    key={path}
+                                    onClick={() => {
+                                      if (
+                                        !confirm(
+                                          'Open the result in another tool? Download a snapshot first if you need to reopen this workspace.'
+                                        )
+                                      )
+                                        return;
+                                      const grid = project(
+                                        preview.out,
+                                        exportOrder
+                                      );
+                                      sendTable(
+                                        path,
+                                        path.startsWith('/csv')
+                                          ? Papa.unparse(grid)
+                                          : JSON.stringify(
+                                              grid
+                                                .slice(1)
+                                                .map((row) =>
+                                                  Object.fromEntries(
+                                                    grid[0].map((h, i) => [
+                                                      h,
+                                                      row[i]
+                                                    ])
+                                                  )
+                                                )
+                                            )
+                                      );
+                                      navigate(path);
+                                    }}
+                                  >
+                                    {path.startsWith('/csv')
+                                      ? 'Open in Transpose CSV'
+                                      : 'Open in JSON formatter'}
+                                  </Button>
+                                )
+                              )}
+                            </Box>
+                          )}
+                        {!second && (
+                          <Columns
+                            columns={outHeaders}
+                            order={exportOrder}
+                            set={(v) => {
+                              setOrder(v);
+                              exclude(outHeaders.filter((h) => !v.includes(h)));
+                            }}
+                          />
+                        )}
+                        <Typography variant="caption" color="text.secondary">
+                          {dirty
+                            ? 'Apply or cancel the preview to export.'
+                            : format === 'xlsx'
+                              ? 'Excel stores values as text to preserve IDs. Comparisons include a Changes sheet.'
+                              : format === 'json'
+                                ? 'All values export as strings.'
+                                : format === 'md'
+                                  ? 'Markdown table for documents and notes.'
+                                  : 'Spreadsheet formulas are escaped. Use Excel format to preserve leading zeros.'}
+                        </Typography>
+                      </Stack>
+                    </Card>
+                  </div>
+                </aside>
+              </section>
+              <footer className="ts-foot">
+                <strong>
+                  {editing ? 'Source' : dirty ? 'Preview' : 'Sheet 1'}
+                </strong>
+                <span>
+                  {visible!.out.length - 1} rows · {outHeaders.length} columns
+                </span>
+                <button onClick={() => open('Review')}>
+                  {after!.score}% clean · {preview.changed} changes
+                </button>
+                <div
+                  className="ts-faq"
+                  onMouseEnter={() => {
+                    if (matchMedia('(hover:hover)').matches) peek(true);
+                  }}
+                  onMouseLeave={() => peek(false)}
+                >
+                  <button
+                    onClick={() => {
+                      toggleHelp(!help);
+                      peek(false);
                     }}
-                  />
-                )}
-                <Typography variant="caption" color="text.secondary">
-                  {dirty
-                    ? 'Apply or cancel the preview to export.'
-                    : format === 'xlsx'
-                      ? 'Excel stores values as text to preserve IDs. Comparisons include a Changes sheet.'
-                      : format === 'json'
-                        ? 'All values export as strings.'
-                        : format === 'md'
-                          ? 'Markdown table for documents and notes.'
-                          : 'Spreadsheet formulas are escaped. Use Excel format to preserve leading zeros.'}
-                </Typography>
-              </Stack>
-            </Card>
-          </>
+                    aria-expanded={help || hover}
+                  >
+                    Help & FAQ {help ? '⌄' : '⌃'}
+                  </button>
+                  {(help || hover) && (
+                    <div className="ts-help">
+                      <strong>Working with Tables</strong>
+                      <p>
+                        Choose Edit source, then double-click a cell or press
+                        Enter. Drag to select. Use the column menu to sort,
+                        filter or ask about a column.
+                      </p>
+                      <p>
+                        Ctrl/⌘ + F finds rows. Ctrl/⌘ + Z undoes an applied
+                        change. Resize columns by dragging their edges.
+                      </p>
+                      <p>
+                        Recipes save steps. Snapshots contain source data. Groq
+                        receives your instructions and headings only when
+                        enabled.
+                      </p>
+                      <button
+                        onClick={() => {
+                          toggleHelp(false);
+                          peek(false);
+                        }}
+                      >
+                        Close help
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </footer>
+            </Box>
+          </Portal>
         )}
       </Stack>
       <input

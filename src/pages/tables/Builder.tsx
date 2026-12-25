@@ -179,11 +179,20 @@ function Options({
         <>
           {mode('Different rows with the same key', [
             'review',
+            'latest',
             'first',
             'last',
             'both',
             'merge'
           ])}
+          {s.mode === 'latest' && (
+            <Choice
+              title="Latest date (YYYY-MM-DD)"
+              items={heads}
+              value={s.column || ''}
+              set={(column) => update({ column })}
+            />
+          )}
           <Typography variant="caption">
             Exact matches collapse. Merge fills blanks only. Conflicting values
             require review.

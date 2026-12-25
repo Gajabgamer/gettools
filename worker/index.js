@@ -1,3 +1,4 @@
+import { tables } from './tables.js';
 import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
 import { downloadEvent } from './download-event.mjs';
@@ -138,6 +139,18 @@ export default {
     }
     const pathname = url.pathname;
 
+    if (pathname === '/api/tables/plan') {
+      if (
+        !allowRate(request.headers.get('CF-Connecting-IP'), 'tables', 15, 60000)
+      )
+        return new Response(null, { status: 429 });
+      return tables(request, env, () =>
+        getStatsStub(env).fetch(
+          'https://clip.internal/internal/tables-budget',
+          { method: 'POST' }
+        )
+      );
+    }
     if (pathname.startsWith('/admin/')) {
       if (
         !allowRate(request.headers.get('CF-Connecting-IP'), 'owner', 60, 60000)

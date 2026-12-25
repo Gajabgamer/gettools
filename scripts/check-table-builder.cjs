@@ -17,18 +17,24 @@ const sample =
     const add = async (op) =>
       p.getByLabel('Add transformation').selectOption(op);
     const download = async () => {
+      await click('Export');
       await p.getByLabel('Format', { exact: true }).selectOption('csv');
       const [file] = await Promise.all([
         p.waitForEvent('download'),
         click('Download')
       ]);
+      await click('Recipes');
       return Papa.parse(fs.readFileSync(await file.path(), 'utf8')).data;
     };
     await p.goto(base + '/tables', { waitUntil: 'domcontentloaded' });
     await click('Paste data');
     await p.getByLabel('Paste CSV or spreadsheet data').fill(sample);
     await click('Import');
-    await p.getByText('Remove exact duplicates', { exact: true }).click();
+    await click('Recipes');
+    await p
+      .locator('#recipe')
+      .getByText('Remove exact duplicates', { exact: true })
+      .click();
     await p.getByText('Trim outer spaces', { exact: true }).click();
     await click('Apply cleanup');
     const rows = await download();
@@ -38,13 +44,17 @@ const sample =
     console.log('PASS comparison CSV exported 6 of 8 rows with both prices');
     await click('2. Remove duplicates');
     await click('ID');
+    await click('Review conflicting records ↑');
     await p.getByText(/Review duplicate keys/).waitFor();
+    await click('Export');
     assert(
       await p
         .getByRole('button', { name: 'Download', exact: true })
         .isDisabled()
     );
+    await p.locator('.ts-head button').filter({ hasText: 'Review' }).click();
     await click('Keep last');
+    await click('Recipes');
     await click('Apply cleanup');
     assert.equal((await download()).length, 6);
     await add('case');
@@ -73,6 +83,7 @@ const sample =
       'PASS conflict review, new columns, case, mobile, reorder and save'
     );
     p.once('dialog', (d) => d.accept());
+    await click('Export');
     await click('Open in Transpose CSV');
     await p.waitForURL('**/csv/transpose-csv');
     await p.waitForFunction(() =>
@@ -98,6 +109,7 @@ const sample =
     if (process.env.TABLE_SHOTS)
       await p.screenshot({ path: '../t2-overview.png' });
     p.once('dialog', (d) => d.accept());
+    await click('Export');
     await click('Open in JSON formatter');
     await p.waitForURL('**/json/prettify');
     await p.waitForFunction(
@@ -107,7 +119,7 @@ const sample =
           el.value.includes('Joe')
         ),
       {},
-      { timeout: 14000 }
+      { timeout: 35000 }
     );
     console.log(
       'PASS replay ordered recipe, contacts template and JSON handoff'

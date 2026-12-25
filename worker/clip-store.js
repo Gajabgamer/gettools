@@ -103,6 +103,21 @@ export class ClipStore extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (
+      url.pathname === '/internal/tables-budget' &&
+      request.method === 'POST'
+    ) {
+      const day = new Date().toISOString().slice(0, 10);
+      const limit = Number(this.env.TABLES_DAILY_LIMIT || 250);
+      const allowed = await this.ctx.storage.transaction(async (store) => {
+        const prior = await store.get('tablesQuota');
+        const count = prior?.day === day ? prior.count : 0;
+        if (!Number.isSafeInteger(limit) || count >= limit) return false;
+        await store.put('tablesQuota', { day, count: count + 1 });
+        return true;
+      });
+      return new Response(null, { status: allowed ? 204 : 429 });
+    }
     const meta = this.getMeta();
 
     // Auto-purge if expired

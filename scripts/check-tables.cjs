@@ -32,6 +32,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await button('Apply cleanup');
     await button('Save recipe');
     await button('Save on device');
+    await button('Recipes');
     await button('Try next week’s file');
     await p
       .getByRole('dialog')
@@ -39,8 +40,10 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
       .first()
       .selectOption('Item ID');
     await button('Confirm mapping');
+    await button('Review');
     await p.getByText('2 changed', { exact: true }).waitFor();
     await fits();
+    await button('Export');
     const [file] = await Promise.all([
       p.waitForEvent('download'),
       button('Download')
@@ -62,13 +65,18 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await button('Import');
     await button('Confirm mapping');
     await button('Apply cleanup');
+    await button('Show sheet');
     await p.locator('td').filter({ hasText: /1234$/ }).waitFor();
     await fits();
     await button('Edit source');
-    await p.getByLabel('Product row 1').fill('Changed');
+    await p.locator('.ts-sheet tbody td').nth(2).dblclick();
+    await p.getByLabel('Cell value').fill('Changed');
+    await p.keyboard.press('Enter');
     await button('Done editing');
     await p.getByText('Changed', { exact: true }).waitFor();
+    await button('Recipes');
     await button('Undo cleanup');
+    await button('Show sheet');
     await p.getByText('Available', { exact: true }).waitFor();
     p.once('dialog', (dialog) => dialog.accept());
     await button('Close tables');
@@ -81,13 +89,14 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
       mimeType: 'text/tab-separated-values',
       buffer: Buffer.from('ID\tStatus\n1001\tPending\n1002\tDone')
     });
-    await button('Import');
+    await button('Recipes');
     await button('Suggest fixes');
     await p.getByLabel('Add transformation').selectOption('replace');
     await p.getByLabel('Column', { exact: true }).selectOption('Status');
     await p.getByLabel('Find whole cell').fill('Pending');
     await p.getByLabel('Replace with').fill('Review');
     await button('Apply cleanup');
+    await button('Show sheet');
     await p
       .locator('td')
       .filter({ hasText: /Review$/ })

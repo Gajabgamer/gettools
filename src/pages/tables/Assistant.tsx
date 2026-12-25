@@ -1,0 +1,343 @@
+import { answer, askLocal } from './answers';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Checkbox, FormControlLabel } from '@mui/material';
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import AddCommentOutlined from '@mui/icons-material/AddCommentOutlined';
+import { labels, Step, stepsOf } from './pipeline';
+import { localPlan, validatePlan } from './workflows';
+import { Grid, Rules } from './engine';
+type Props = {
+  data: Grid;
+  output: Grid;
+  headers: string[];
+  types: string[];
+  selection: string[];
+  rules: Rules;
+  dirty: boolean;
+  blocked: boolean;
+  counts: number[];
+  summary: string;
+  preview: (s: Step[]) => void;
+  apply: () => void;
+  discard: () => void;
+  review: () => void;
+  recipe: () => void;
+  show: () => void;
+  suggest: () => void;
+};
+export function Assistant(p: Props) {
+  const [draft, type] = useState(''),
+    [chat, say] = useState<string[]>([]),
+    [cloud, allow] = useState(false),
+    [ready, status] = useState(false),
+    [busy, wait] = useState(false),
+    [context, remember] = useState(''),
+    [replace, revise] = useState(false);
+  const controller = useRef<AbortController>(),
+    log = useRef<HTMLDivElement>(null);
+  const steps = stepsOf(p.rules);
+  const cancel = () => {
+    controller.current?.abort();
+    wait(false);
+  };
+  useEffect(() => {
+    fetch('/api/tables/plan')
+      .then((r) => r.json())
+      .then((v) => status(v.available === true))
+      .catch(() => {});
+    return () => controller.current?.abort();
+  }, []);
+  useEffect(() => {
+    cancel();
+    remember('');
+  }, [p.data, p.rules]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [chat, busy, p.dirty]);
+  const payload = {
+    instruction: draft.trim(),
+    headers: p.headers,
+    selection: p.selection.filter((h) => p.headers.includes(h)),
+    context: JSON.stringify({
+      clarification: context.slice(-1250),
+      priorSteps: steps.slice(-4).map((s) => ({
+        op: s.op,
+        mode: s.mode,
+        column: s.column,
+        columns: s.columns?.slice(0, 3)
+      })),
+      types: p.types.slice(0, 40),
+      replaceLast: replace
+    })
+  };
+  async function send() {
+    if (!payload.instruction || busy) return;
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    let replacing = replace;
+    const msg = (s: string) => say((v) => [...v.slice(-29), s]);
+    msg('You · ' + draft);
+    type('');
+    try {
+      const local = askLocal(p.output, draft);
+      if (local && !context) {
+        msg(local);
+        return;
+      }
+      let plan: Step[];
+      try {
+        if (context) throw Error();
+        const previous = steps.at(-1);
+        if (
+          previous?.op === 'sort' &&
+          /^(actually )?(ascending|descending)( instead)?$/i.test(draft.trim())
+        ) {
+          replacing = true;
+          plan = [
+            { ...previous, mode: /descending/i.test(draft) ? 'desc' : 'asc' }
+          ];
+        } else plan = stepsOf(localPlan(draft, p.headers));
+      } catch {
+        if (!ready || !cloud) {
+          type(draft);
+          msg(
+            ready
+              ? 'Enable Groq below for natural language, or try “trim; remove duplicates”.'
+              : 'Local commands available. Try “trim; remove duplicates” or “sort by ' +
+                  p.headers[0] +
+                  ' desc”.'
+          );
+          return;
+        }
+        wait(true);
+        const r = await fetch('/api/tables/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        });
+        if (!r.ok)
+          throw Error(
+            r.status === 429
+              ? 'AI request limit reached. Try local commands.'
+              : 'Could not reach Groq. Try again or edit the recipe manually.'
+          );
+        const result = await r.json();
+        ctrl.signal.throwIfAborted();
+        if (result.kind === 'metric') {
+          if (result.steps?.length !== 1 || result.steps[0].op !== 'metric')
+            throw Error('Choose one metric at a time.');
+          msg(answer(p.output, result.steps[0].mode, result.steps[0].column));
+          remember('');
+          return;
+        }
+        if (result.kind === 'clarify' || result.kind === 'unsupported') {
+          msg(String(result.message));
+          remember(
+            result.kind === 'clarify'
+              ? (context + ' ' + draft + ' ' + result.message).slice(-2200)
+              : ''
+          );
+          return;
+        }
+        if (
+          result.kind !== 'plan' ||
+          !Array.isArray(result.steps) ||
+          !result.steps.length ||
+          result.steps.length > 10
+        )
+          throw Error('No valid steps returned.');
+        if (result.replaceLast === true) replacing = true;
+        plan = result.steps.map((s: Step) =>
+          Object.fromEntries(
+            Object.entries(s).filter(
+              ([, v]) => v !== '' && (!Array.isArray(v) || v.length)
+            )
+          )
+        );
+        if (
+          plan.some(
+            (s) =>
+              s.op === 'dedupe' &&
+              s.mode &&
+              !['latest', 'review'].includes(s.mode)
+          )
+        )
+          throw Error('Review duplicate choices manually.');
+      }
+      const candidate = [...(replacing ? steps.slice(0, -1) : steps), ...plan];
+      validatePlan({ steps: candidate }, p.data[0]);
+      p.preview(candidate);
+      remember('');
+      revise(false);
+      msg('Preview ready · ' + plan.map((s) => labels[s.op]).join(' → '));
+    } catch (e) {
+      if (!ctrl.signal.aborted) {
+        msg(e instanceof Error ? e.message : 'Unable to plan.');
+        type(draft);
+      }
+    } finally {
+      if (!ctrl.signal.aborted) wait(false);
+    }
+  }
+  return (
+    <div className="ts-assistant">
+      <div ref={log} className="ts-log" aria-live="polite">
+        {!chat.length && !p.dirty && (
+          <>
+            <AutoAwesomeOutlined color="primary" sx={{ fontSize: 30 }} />
+            <h2>What needs cleaning?</h2>
+            <p>
+              Ask for a calculation or describe a change. Review the result
+              before applying it.
+            </p>
+            <Button variant="outlined" onClick={p.suggest}>
+              Suggest fixes
+            </Button>
+            {[
+              'Remove exact duplicates',
+              'Trim spaces',
+              'Sort by ' + (p.selection[0] || p.headers[0]) + ' asc',
+              'Count missing ' + (p.selection[0] || p.headers[0])
+            ].map((v) => (
+              <button className="ts-prompt" key={v} onClick={() => type(v)}>
+                {v}
+              </button>
+            ))}
+          </>
+        )}
+        {chat.map((v, i) => (
+          <p key={i} className={v.startsWith('You ·') ? 'ts-user' : ''}>
+            {v}
+          </p>
+        ))}
+        {busy && <p>Planning changes…</p>}
+        {p.dirty && (
+          <div className="ts-plan">
+            <strong>Proposed recipe</strong>
+            {steps.map((s, i) => (
+              <button key={i} onClick={p.recipe}>
+                {i + 1}. {labels[s.op]}{' '}
+                {[
+                  s.columns?.join(', '),
+                  s.column,
+                  s.mode,
+                  s.find,
+                  s.value,
+                  s.name
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}{' '}
+                ({p.counts[i] ?? 0})
+              </button>
+            ))}
+            <p>{p.summary}</p>
+            <Button onClick={p.show}>Show changes</Button>
+            {p.blocked ? (
+              <Button onClick={p.review}>Resolve issues</Button>
+            ) : (
+              <Button
+                variant="contained"
+                onClick={() => {
+                  p.apply();
+                  say((v) => [
+                    ...v,
+                    'Applied to this sheet. Use Undo to revert.'
+                  ]);
+                }}
+              >
+                Apply cleanup
+              </Button>
+            )}
+            <Button onClick={p.discard}>Discard</Button>
+          </div>
+        )}
+      </div>
+      <div className="ts-compose">
+        <div className="ts-inline">
+          <small>{p.selection.join(', ') || 'Entire sheet'} · All rows</small>
+          <button
+            aria-label="New conversation"
+            title="New conversation"
+            onClick={() => {
+              cancel();
+              say([]);
+              remember('');
+              type('');
+              revise(false);
+            }}
+          >
+            <AddCommentOutlined fontSize="small" />
+          </button>
+        </div>
+        {!!steps.length && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={replace}
+                onChange={(e) => revise(e.target.checked)}
+              />
+            }
+            label="Replace last step"
+          />
+        )}
+        {ready ? (
+          <>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={cloud}
+                  onChange={(e) => {
+                    cancel();
+                    allow(e.target.checked);
+                  }}
+                />
+              }
+              label="Use Groq for natural language"
+            />
+            <p>
+              Groq receives your instructions, column names, types and step
+              context. No rows.
+            </p>
+            <details>
+              <summary>Inspect request before sending</summary>
+              <pre>{JSON.stringify(payload, null, 2)}</pre>
+            </details>
+          </>
+        ) : (
+          <small>Local commands · Cloud AI offline</small>
+        )}
+        <div className="ts-input">
+          <textarea
+            aria-label="Ask Tables"
+            placeholder="Ask about this sheet…"
+            rows={2}
+            maxLength={1200}
+            value={draft}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <button
+            aria-label={busy ? 'Stop' : 'Send'}
+            disabled={!busy && !draft.trim()}
+            onClick={busy ? cancel : send}
+          >
+            {busy ? 'Stop' : <ArrowUpward fontSize="small" />}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
