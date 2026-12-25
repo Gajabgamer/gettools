@@ -420,6 +420,11 @@ writeRouteFile(
 );
 count += 1;
 
+const deskDescription = 'Capture notes and tasks, focus on a next step and resume your work in this browser.';
+const deskPage = injectHeadAndBody('/desk', 'Desk | Toolso.me', deskDescription, {
+  '@context':'https://schema.org','@type':'WebApplication',name:'Toolso.me Desk',url:SITE_URL+'/desk'
+}, '<main><h1>Toolso.me Desk</h1><p>'+deskDescription+'</p></main>');
+writeRouteFile('/desk', deskPage.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />').replace(/<script[^>]*src="[^"]*googlesyndication[^"]*"><\/script>/g,''));
 const tablesDescription = 'Clean messy CSV and TSV files, save repeatable recipes, compare rows by key and export changes to Excel. Process tables in your browser without an account.';
 const tablesPage = injectHeadAndBody('/tables', 'Tables – Clean and compare CSV files | Toolso.me', tablesDescription, {
   '@context': 'https://schema.org',
