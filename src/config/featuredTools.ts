@@ -53,10 +53,10 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
     path: 'extensions',
     name: 'Browser Extensions',
     shortDescription:
-      '11 free lightweight MV3 extensions for Chrome, Edge, Brave & Arc (Clipboard, SmartTab, SecretScrub, DevLens & more).',
+      '12 free lightweight MV3 extensions for Chrome, Edge, Brave & Arc (Clipboard, SmartTab, SecretScrub, DevLens & more).',
     icon: 'lucide:puzzle',
     category: 'extensions',
-    categoryLabel: '11 ZIPs',
+    categoryLabel: '12 ZIPs',
     badge: 'FREE BETA',
     keywords: [
       'extensions',

@@ -6,6 +6,9 @@ export type Rules = {
   unique: boolean;
   price: string;
   stock: string;
+  required?: string;
+  sort?: string;
+  descending?: boolean;
   find: string;
   replacement: string;
 };
@@ -13,6 +16,7 @@ export type Recipe = {
   name: string;
   headers: string[];
   key: string;
+  secondary?: string;
   rules: Rules;
   version: 1;
 };
@@ -120,7 +124,40 @@ export function clean([headers, ...rows]: Grid, rules: Rules) {
     indexes.push(i + 1);
     out.push(next);
   });
-  return { out, indexes, removed, changed, missing, invalid };
+  const required = headers.indexOf(rules.required || '');
+  const sort = headers.indexOf(rules.sort || '');
+  const flagged =
+    required < 0
+      ? 0
+      : out.slice(1).filter((row) => !row[required].trim()).length;
+  if (sort >= 0) {
+    const collator = new Intl.Collator('en', {
+      numeric: true,
+      sensitivity: 'base'
+    });
+    const numeric = out
+      .slice(1)
+      .every((row) => !row[sort] || /^-?\d+(?:\.\d+)?$/.test(row[sort]));
+    const order = indexes
+      .map((_, i) => i)
+      .sort(
+        (a, b) =>
+          (numeric && out[a + 1][sort] && out[b + 1][sort]
+            ? Number(out[a + 1][sort]) - Number(out[b + 1][sort])
+            : collator.compare(out[a + 1][sort], out[b + 1][sort])) *
+          (rules.descending ? -1 : 1)
+      );
+    return {
+      out: [headers, ...order.map((i) => out[i + 1])],
+      indexes: order.map((i) => indexes[i]),
+      removed,
+      changed,
+      missing,
+      invalid,
+      flagged
+    };
+  }
+  return { out, indexes, removed, changed, missing, invalid, flagged };
 }
 export function align(data: Grid, headers: string[], mapping: string[]): Grid {
   if (
@@ -135,21 +172,30 @@ export function align(data: Grid, headers: string[], mapping: string[]): Grid {
   const idx = mapping.map((x) => data[0].indexOf(x));
   return [headers, ...data.slice(1).map((row) => idx.map((i) => row[i]))];
 }
-export function compare(a: Grid, b: Grid, key: string) {
+export function compare(a: Grid, b: Grid, key: string, secondary = '') {
+  const k2 = a[0].indexOf(secondary);
+  if (secondary && (secondary === key || k2 < 0))
+    throw Error('Select two distinct comparison columns.');
   const k = a[0].indexOf(key);
   if (k < 0 || JSON.stringify(a[0]) !== JSON.stringify(b[0]))
     throw Error('Match the columns and choose a key first.');
   const map = (data: Grid, label: string) => {
     const found = new Map<string, string[]>();
     for (const row of data.slice(1)) {
-      if (!row[k].trim() || found.has(row[k]))
+      const identity = secondary ? JSON.stringify([row[k], row[k2]]) : row[k];
+      if (
+        !row[k].trim() ||
+        (secondary && !row[k2].trim()) ||
+        found.has(identity)
+      )
         throw Error(
           label +
             ' has a blank or repeated ' +
             key +
+            (secondary ? ' and ' + secondary : '') +
             '. Choose a unique key or resolve duplicates.'
         );
-      found.set(row[k], row);
+      found.set(identity, row);
     }
     return found;
   };
@@ -184,7 +230,12 @@ export const csv = (grid: Grid, delimiter = ',') =>
     delimiter,
     escapeFormulae: /^[\s\uFEFF]*[=+@-]|^[\t\r]/
   });
-export async function download(grid: Grid, format: string, report?: Grid) {
+export async function download(
+  grid: Grid,
+  format: string,
+  report?: Grid,
+  filename?: string
+) {
   let content: Blob;
   if (format === 'xlsx') {
     const x = await import('xlsx');
@@ -197,6 +248,24 @@ export async function download(grid: Grid, format: string, report?: Grid) {
     sheet(grid, 'Data');
     if (report) sheet(report, 'Changes');
     content = new Blob([x.write(wb, { type: 'array', bookType: 'xlsx' })]);
+  } else if (format === 'md') {
+    const lines = grid.map(
+      (row) =>
+        '| ' +
+        row
+          .map((v) =>
+            v
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/\|/g, '&#124;')
+              .replace(/\r?\n/g, '<br>')
+          )
+          .join(' | ') +
+        ' |'
+    );
+    lines.splice(1, 0, '| ' + grid[0].map(() => '---').join(' | ') + ' |');
+    content = new Blob([lines.join('\n')], { type: 'text/markdown' });
   } else if (format === 'json') {
     content = new Blob(
       [
@@ -223,6 +292,7 @@ export async function download(grid: Grid, format: string, report?: Grid) {
     (grid[0][0] === 'Status' ? 'report' : 'table') +
     '.' +
     format;
+  if (filename) a.download = filename + '.' + format;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }

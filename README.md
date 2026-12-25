@@ -202,3 +202,14 @@ Built on the open-source utility engine from [OmniTools](https://github.com/iib0
 - Website: [https://toolso.me](https://toolso.me)
 - Email: [hello@gettools.tech](mailto:hello@gettools.tech)
 - Issues & feedback: [GitHub Issues](https://github.com/Gajabgamer/gettools/issues)
+
+## Tables workspace
+
+Open /tables and choose Try demo to compare two weekly supplier lists. For your own data, select a UTF-8 CSV or TSV, an XLSX worksheet or a clear English table screenshot. Check the first row, numbers and row count before importing. Excel formulas use their cached values. Image recognition runs locally and can miss cells. The optional Tables extension in /extensions?ext=tables captures rendered HTML tables only. It cannot include offscreen virtual rows, other pages or arbitrary document layouts.
+
+Use Automate with instructions in the cleanup panel. For example, enter `trim; remove duplicates; sort by Code asc; flag missing Price` for a table with Code and Price columns. Commands create a preview. If an English on-device browser model is already available, Ask on-device AI can propose the same operations from the column headings and a prompt. Unknown operations and invalid columns are rejected. There is no cloud inference fallback.
+
+- Save recipe stores headings, key choices and rules, including replacement text, in the current browser. The landing screen can export or import a recipe and run it on up to ten CSV or TSV files.
+- Keep a snapshot downloads a private .tables.json file containing source values and rules. Reopen it in the file picker and review the steps before comparing the next file. It includes excluded rows and columns.
+- Append another file requires one-to-one column mapping. Comparison accepts a single or two-part unique identifier. Excel exports contain text values to preserve leading zeros. The Changes sheet is present when comparing.
+- Rebuild extension ZIPs with npm run build:extensions. Run the production build and serve dist on localhost port 4178, then run node scripts/check-tables.cjs and node scripts/check-table-inputs.cjs. Set TEST_CHROME=1 for installed Chrome. Run node scripts/check-table-capture.cjs with Playwright Chromium installed to verify the packaged extension against synthetic rows and local production assets.

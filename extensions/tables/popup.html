@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Toolso.me Tables</title>
+    <style>
+      body {
+        font: 14px/1.55 system-ui;
+        margin: 18px;
+        width: 325px;
+        color: #20263c;
+        background: #f6f7ff;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      b {
+        color: #4e5ee4;
+      }
+      button {
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        width: 100%;
+        border: 1px solid #d4dbff;
+        color: inherit;
+        border-radius: 12px;
+        background: white;
+        padding: 12px;
+        margin-bottom: 8px;
+        overflow-wrap: anywhere;
+      }
+      button:hover {
+        border-color: #5262dc;
+      }
+      strong,
+      span {
+        display: block;
+      }
+      span {
+        font-size: 12px;
+        opacity: 0.78;
+      }
+      a {
+        color: #515eda;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: white;
+          background: #14172a;
+        }
+        button {
+          background: #212643;
+        }
+        a,
+        b {
+          color: #aab5ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Tool<b>so.me</b> Tables</h1>
+    <p id="status">Checking this page…</p>
+    <div id="list"></div>
+    <span
+      >Only rendered HTML rows are included. Check for hidden pages and missing
+      records. Your selection opens in a new tab.</span
+    >
+    <p>
+      <a href="https://toolso.me/tables" target="_blank" rel="noreferrer"
+        >Open blank workspace ↗</a
+      >
+    </p>
+    <script src="popup.js"></script>
+  </body>
+</html>

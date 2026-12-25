@@ -63,7 +63,7 @@ type DownloadCounts = Record<string, number>;
 const EXT_FAQS = [
   {
     q: 'Are Toolso.me extensions safe to install manually?',
-    a: 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'
+    a: 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the twelve extensions have zero network permissions and cannot access the internet.'
   },
   {
     q: 'Why manual .zip install instead of the Chrome Web Store?',
@@ -327,7 +327,7 @@ export default function ExtensionsPage() {
         name: 'Toolso.me Browser Extensions',
         url: canonicalUrl,
         description:
-          'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab, QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.'
+          'Download 12 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, Tables, SmartTab, QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.'
       },
       {
         '@type': 'ItemList',
@@ -388,18 +388,18 @@ export default function ExtensionsPage() {
       }}
     >
       <Helmet>
-        <title>11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me</title>
+        <title>12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me</title>
         <meta
           name="description"
-          content="Download 11 lightweight, fast-execution Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc. No ads, no tracking, free during beta."
+          content="Download 12 lightweight, fast-execution Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc. No ads, no tracking, free during beta."
         />
         <meta
           property="og:title"
-          content="11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me"
+          content="12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me"
         />
         <meta
           property="og:description"
-          content="Download 11 lightweight Manifest V3 extensions for Chrome, Edge, Brave, and Arc. Six run 100% offline with zero network permissions."
+          content="Download 12 lightweight Manifest V3 extensions for Chrome, Edge, Brave, and Arc. Six run 100% offline with zero network permissions."
         />
         <meta property="og:url" content={canonicalUrl} />
         <link rel="canonical" href={canonicalUrl} />
@@ -559,7 +559,7 @@ export default function ExtensionsPage() {
               path="/extensions"
               title="Toolso.me Extensions"
               size="medium"
-              message="11 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on Toolso.me"
+              message="12 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, Tables, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on Toolso.me"
               label="Share hub"
             />
           </Box>

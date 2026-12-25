@@ -322,7 +322,7 @@ const homeJsonLd = {
 };
 
 const homeBody = [
-  `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and 11 lightweight browser extensions.</p></header>
+  `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and 12 lightweight browser extensions.</p></header>
   <nav aria-label="More utilities"><a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
@@ -431,9 +431,10 @@ count += 1;
 // 2a. /extensions hub page
 const extUrl = `${SITE_URL}/extensions`;
 const extDesc =
-  'Download 11 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, SmartTab (TabShelf), QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.';
+  'Download 12 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, Tables, SmartTab (TabShelf), QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.';
 const extList = [
   ['Toolso.me Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
+  ['Toolso.me Tables', '1.0.0', '/downloads/toolsome-tables-extension.zip', 'Open rendered HTML tables in the local cleanup and comparison workspace.'],
   ['Toolso.me SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
   ['Toolso.me QuickSnap', '1.0.0', '/downloads/toolsome-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
   ['Toolso.me QuickResize', '1.0.0', '/downloads/toolsome-quickresize-extension.zip', 'Compress photos under 50 KB / 100 KB, resize passport dimensions, and convert WebP to JPG/PNG.'],
@@ -446,7 +447,7 @@ const extList = [
   ['Toolso.me MockGen', '1.0.0', '/downloads/toolsome-mockgen-extension.zip', 'Offline passwords, passphrases, bulk UUIDv4, dummy Users JSON/CSV, and Lorem Ipsum.']
 ];
 const extFaqs = [
-  ['Are Toolso.me extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the eleven extensions have zero network permissions and cannot access the internet.'],
+  ['Are Toolso.me extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the twelve extensions have zero network permissions and cannot access the internet.'],
   ['Why manual .zip install instead of the Chrome Web Store?', 'We are keeping everything free and iterating rapidly during beta before paying for store publishing. Unpacked installation takes under a minute in Chrome, Edge, Brave, Opera, Vivaldi, or Arc.'],
   ['Will these extensions stay free after beta?', 'Core local extensions and standard Online Clipboard limits remain free. Optional cloud upgrades such as larger file caps, longer expiry, or saved history may be added later based on real user feedback.']
 ];
@@ -510,7 +511,7 @@ writeRouteFile(
   '/extensions',
   injectHeadAndBody(
     '/extensions',
-    '11 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me',
+    '12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me',
     extDesc,
     extJsonLd,
     extBody

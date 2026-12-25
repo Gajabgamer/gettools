@@ -126,5 +126,14 @@
     "zipFile": "toolsome-mockgen-extension.zip",
     "downloadUrl": "/downloads/toolsome-mockgen-extension.zip",
     "permissions": ["clipboardWrite"]
+  },
+  "tables": {
+    "slug": "tables",
+    "version": "1.0.0",
+    "sizeBytes": 13678,
+    "sizeLabel": "13.4 KB",
+    "zipFile": "toolsome-tables-extension.zip",
+    "downloadUrl": "/downloads/toolsome-tables-extension.zip",
+    "permissions": ["activeTab", "scripting"]
   }
 }

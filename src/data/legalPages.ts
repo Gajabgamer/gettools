@@ -44,7 +44,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'What We Build',
         paragraphs: [
-          'Toolso.me brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 11 lightweight browser extensions, and original technical articles.',
+          'Toolso.me brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 12 lightweight browser extensions, and original technical articles.',
           'Every utility is free to use without creating an account, installing desktop software, or waiting in a server upload queue.'
         ]
       },
