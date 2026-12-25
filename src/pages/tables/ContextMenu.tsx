@@ -27,7 +27,7 @@ const options = [
   [
     'selection',
     'Selected cells',
-    'Send only the highlighted values and their headings.'
+    'Direct edits like “Set it to TBD” preview locally. For questions, send only the highlighted values and headings.'
   ],
   [
     'sheet',
