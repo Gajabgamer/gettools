@@ -74,7 +74,7 @@ try {
       choices: [{ message: { content: JSON.stringify(payload) } }]
     });
   payload.steps = [{ op: 'unsupported' }];
-  assert.equal((await tables(request(), enabled, ok)).status, 502);
+  assert.equal((await tables(request(), enabled, ok)).status, 422);
   console.log(
     'PASS planner configuration, quota, request minimization, simulated Groq and unknown operation handling'
   );

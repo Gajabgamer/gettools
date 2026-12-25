@@ -167,7 +167,8 @@ export async function download(
   grid: Grid,
   format: string,
   report?: Grid,
-  filename?: string
+  filename?: string,
+  parts?: import('./worksheets').Part[]
 ) {
   let content: Blob;
   if (format === 'xlsx') {
@@ -178,7 +179,8 @@ export async function download(
         throw Error('A cell exceeds the Excel limit. Choose JSON or CSV.');
       x.utils.book_append_sheet(wb, x.utils.aoa_to_sheet(rows), name);
     };
-    sheet(grid, 'Data');
+    if (parts) parts.forEach((p) => sheet(p.rows, p.name));
+    else sheet(grid, 'Data');
     if (report) sheet(report, 'Changes');
     content = new Blob([x.write(wb, { type: 'array', bookType: 'xlsx' })]);
   } else if (format === 'md') {

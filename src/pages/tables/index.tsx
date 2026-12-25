@@ -1,4 +1,5 @@
 import { Portal, ThemeProvider, useTheme, createTheme } from '@mui/material';
+import { Workbook } from './Workbook';
 import { Assistant } from './Assistant';
 import { Spreadsheet } from './Grid';
 import Undo from '@mui/icons-material/Undo';
@@ -338,6 +339,7 @@ function Workspace() {
     [sep, delimiter] = useState(''),
     [incoming, stage] = useState<Grid>(),
     [mapping, map] = useState<string[]>([]);
+  const [workbook, splitWorkbook] = useState('');
   const [format, output] = useState('xlsx'),
     [editing, edit] = useState(false),
     [original, backup] = useState<Grid>();
@@ -448,6 +450,7 @@ function Workspace() {
     const keyDown = (e: KeyboardEvent) => {
       if (
         modal ||
+        workbook ||
         (e.target as HTMLElement)?.matches(
           'input,textarea,select,[contenteditable]'
         )
@@ -1364,7 +1367,17 @@ function Workspace() {
                     </button>
                   </div>
                   <div hidden={dock !== 'Ask Tables'} className="ts-chat">
+                    {workbook && (
+                      <Workbook
+                        grid={preview.out}
+                        order={exportOrder}
+                        prompt={workbook}
+                        close={() => splitWorkbook('')}
+                      />
+                    )}
                     <Assistant
+                      split={splitWorkbook}
+                      unavailable={editing || !!second}
                       output={preview.out}
                       data={data}
                       headers={outHeaders}
@@ -1728,6 +1741,13 @@ function Workspace() {
                     </Card>
                   </div>
                   <div className="ts-scroll" hidden={dock !== 'Export'}>
+                    <Button
+                      fullWidth
+                      disabled={dirty || blocked || editing || !!second}
+                      onClick={() => splitWorkbook('Split into sheets')}
+                    >
+                      Split into worksheets
+                    </Button>
                     <Card id="export" sx={{ ...panel, scrollMarginTop: 125 }}>
                       <Stack spacing={1.5}>
                         <Box sx={{ ...line, justifyContent: 'space-between' }}>

@@ -81,6 +81,23 @@ export async function tables(request, env, quota) {
       selection.some((v) => !headers.includes(v))
     )
       return reply({}, 400);
+    if (/^(hi|hello|hey|help)[\s!,.?]*$/i.test(instruction.trim()))
+      return reply({
+        kind: 'unsupported',
+        message:
+          'Hi! What would you like to do with this sheet? I can clean data, sort rows and calculate totals.',
+        steps: []
+      });
+    if (
+      /\b(?:work\s*)?sheets?\b|\btabs?\b/i.test(instruction) &&
+      /\b(split|separate|group|two|2|incomplete|different)\b/i.test(instruction)
+    )
+      return reply({
+        kind: 'unsupported',
+        message:
+          'Open Export and choose Split into worksheets to preview groups and download an Excel workbook.',
+        steps: []
+      });
     const dates = headers.filter((h) =>
       /date|created|updated|timestamp|modified|time/i.test(h)
     );
@@ -215,7 +232,11 @@ export async function tables(request, env, quota) {
           )
       )
     )
-      return reply({ error: 'invalid_plan' }, 502);
+      return reply({ error: 'invalid_plan' }, 422);
+    if (plan.kind === 'plan' && !plan.steps.length)
+      return clarify(
+        'What change should I make? Include a column name and an action.'
+      );
     if (plan.kind === 'plan') {
       for (const step of plan.steps) {
         if (step.op === 'dedupe') {

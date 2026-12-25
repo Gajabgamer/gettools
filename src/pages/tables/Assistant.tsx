@@ -1,3 +1,4 @@
+import { sheetRequest } from './worksheets';
 import { answer, askLocal } from './answers';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, FormControlLabel } from '@mui/material';
@@ -8,6 +9,8 @@ import { labels, Step, stepsOf } from './pipeline';
 import { localPlan, validatePlan } from './workflows';
 import { Grid, Rules } from './engine';
 type Props = {
+  split: (prompt: string) => void;
+  unavailable: boolean;
   data: Grid;
   output: Grid;
   headers: string[];
@@ -80,6 +83,34 @@ export function Assistant(p: Props) {
     msg('You · ' + draft);
     type('');
     try {
+      if (
+        /^(hi|hello|hey|help|good (morning|evening|afternoon))[\s!,.?]*$/i.test(
+          payload.instruction
+        )
+      ) {
+        remember('');
+        msg(
+          'Hi! I can clean this table, calculate totals or create Excel worksheets. Try “Split into sheets by ' +
+            p.headers[0] +
+            '” or “Count rows”.'
+        );
+        return;
+      }
+      if (sheetRequest(payload.instruction)) {
+        remember('');
+        if (p.unavailable || p.dirty || p.blocked) {
+          msg(
+            'Finish source edits, resolve conflicts and apply or discard any pending preview first. Splitting works with a single table.'
+          );
+          type(draft);
+          return;
+        }
+        msg(
+          'Review the worksheet tabs and row counts, then download one Excel workbook. You can reopen this from Export.'
+        );
+        p.split(payload.instruction);
+        return;
+      }
       const local = askLocal(p.output, draft);
       if (local && !context) {
         msg(local);
@@ -117,12 +148,28 @@ export function Assistant(p: Props) {
           body: JSON.stringify(payload),
           signal: ctrl.signal
         });
-        if (!r.ok)
+        if (!r.ok) {
+          const detail = await r.json().catch(() => ({}));
+          if (detail.error === 'invalid_plan' || detail.error === 'decode')
+            throw Error(
+              'I could not translate that request into supported steps. Try one change at a time.'
+            );
+          if (r.status === 413)
+            throw Error(
+              'The request is too long. Shorten the instructions or column names.'
+            );
+          if (r.status === 400)
+            throw Error(
+              'Check the instruction and headings. Cloud commands support up to 100 columns.'
+            );
+          if (r.status === 429)
+            throw Error(
+              'AI request limit reached. Local commands are still available.'
+            );
           throw Error(
-            r.status === 429
-              ? 'AI request limit reached. Try local commands.'
-              : 'Could not reach Groq. Try again or edit the recipe manually.'
+            'Cloud planning is unavailable. Try again or use a local command.'
           );
+        }
         const result = await r.json();
         ctrl.signal.throwIfAborted();
         if (result.kind === 'metric') {
@@ -147,7 +194,11 @@ export function Assistant(p: Props) {
           !result.steps.length ||
           result.steps.length > 10
         )
-          throw Error('No valid steps returned.');
+          throw Error(
+            'What would you like to change? Include a column name and the action, such as “Sort by ' +
+              p.headers[0] +
+              ' asc”.'
+          );
         if (result.replaceLast === true) replacing = true;
         plan = result.steps.map((s: Step) =>
           Object.fromEntries(
@@ -196,6 +247,7 @@ export function Assistant(p: Props) {
               Suggest fixes
             </Button>
             {[
+              'Split into worksheets',
               'Remove exact duplicates',
               'Trim spaces',
               'Sort by ' + (p.selection[0] || p.headers[0]) + ' asc',
