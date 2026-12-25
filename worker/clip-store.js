@@ -354,17 +354,47 @@ export class ClipStore extends DurableObject {
       if (!/^[a-z0-9-]{2,40}$/.test(slug)) {
         return jsonRes(400, { error: 'Invalid slug' });
       }
-      this.sql.exec(
-        `INSERT INTO ext_stats (slug, downloads, updated_at)
-         VALUES (?, 1, ?)
-         ON CONFLICT(slug) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at`,
-        slug,
-        Date.now()
-      );
-      const row = this.sql
-        .exec('SELECT downloads FROM ext_stats WHERE slug = ?', slug)
-        .toArray()[0];
-      return jsonRes(200, { slug, downloads: Number(row?.downloads || 0) });
+      const now = Date.now();
+      const day = new Date(now).toISOString().slice(0, 10);
+      // Only create analytics tables on the stats singleton.
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS ext_recent (
+          slug TEXT, click TEXT, expires INTEGER, PRIMARY KEY(slug, click)
+        );
+        CREATE INDEX IF NOT EXISTS ext_expiry ON ext_recent(expires);
+        CREATE TABLE IF NOT EXISTS ext_sources (
+          day TEXT, slug TEXT, source TEXT, via TEXT, country TEXT, downloads INTEGER,
+          PRIMARY KEY(day, slug, source, via, country)
+        );
+      `);
+      const counted = this.ctx.storage.transactionSync(() => {
+        this.sql.exec('DELETE FROM ext_recent WHERE expires <= ?', now);
+        const inserted = this.sql.exec(
+          'INSERT OR IGNORE INTO ext_recent VALUES (?, ?, ?)',
+          slug,
+          body.click,
+          now + 30 * 60_000
+        );
+        if (!inserted.rowsWritten) return false;
+        this.sql.exec(
+          `INSERT INTO ext_stats (slug, downloads, updated_at)
+           VALUES (?, 1, ?)
+           ON CONFLICT(slug) DO UPDATE SET downloads = downloads + 1, updated_at = excluded.updated_at`,
+          slug,
+          now
+        );
+        this.sql.exec(
+          `INSERT INTO ext_sources VALUES (?, ?, ?, ?, ?, 1)
+           ON CONFLICT DO UPDATE SET downloads = downloads + 1`,
+          day,
+          slug,
+          body.source,
+          body.via,
+          body.country
+        );
+        return true;
+      });
+      return jsonRes(200, { counted });
     }
 
     if (request.method === 'GET' && url.pathname === '/internal/stats/get') {
