@@ -48,9 +48,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
       buffer: x.write(book, { type: 'buffer', bookType: 'xlsx' })
     });
     await p.getByLabel('Worksheet').selectOption('1');
-    await p.waitForFunction(() =>
-      document.querySelector('textarea')?.value.includes('0002')
-    );
+    await require('@playwright/test').expect(review).toHaveValue(/0002/);
     await click('Import');
     await p.getByText('Automate with instructions').click();
     await p.getByLabel('Describe your cleanup').fill('trim; sort by Code asc');

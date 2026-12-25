@@ -1,7 +1,9 @@
+import { execute, stepsOf, Step, Decision } from './pipeline';
 import Papa from 'papaparse';
 
 export type Grid = string[][];
 export type Rules = {
+  steps?: Step[];
   trim: boolean;
   unique: boolean;
   price: string;
@@ -82,82 +84,13 @@ export function recommend(headers: string[]): Rules {
     stock: headers.find((x) => /^(availability|stock|status)$/i.test(x)) || ''
   };
 }
-export function clean([headers, ...rows]: Grid, rules: Rules) {
-  let removed = 0,
-    changed = 0,
-    missing = 0,
-    invalid = 0;
-  const seen = new Set<string>();
-  const out: Grid = [headers],
-    indexes: number[] = [];
-  const price = headers.indexOf(rules.price),
-    stock = headers.indexOf(rules.stock);
-  rows.forEach((row, i) => {
-    const fingerprint = JSON.stringify(row);
-    if (rules.unique && seen.has(fingerprint)) {
-      removed++;
-      return;
-    }
-    seen.add(fingerprint);
-    const next = row.map((cell, col) => {
-      let value = rules.trim ? cell.trim() : cell;
-      if (col === price && value) {
-        if (value === '—') value = '';
-        else if (
-          /^(?:₹\s*|INR\s*)?-?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?$/i.test(
-            value
-          )
-        )
-          value = value.replace(/^(?:₹\s*|INR\s*)/i, '').replace(/,/g, '');
-        else invalid++;
-      }
-      if (
-        col === stock &&
-        rules.find &&
-        value.toLowerCase() === rules.find.toLowerCase()
-      )
-        value = rules.replacement;
-      if (!value) missing++;
-      if (value !== cell) changed++;
-      return value;
-    });
-    indexes.push(i + 1);
-    out.push(next);
-  });
-  const required = headers.indexOf(rules.required || '');
-  const sort = headers.indexOf(rules.sort || '');
-  const flagged =
-    required < 0
-      ? 0
-      : out.slice(1).filter((row) => !row[required].trim()).length;
-  if (sort >= 0) {
-    const collator = new Intl.Collator('en', {
-      numeric: true,
-      sensitivity: 'base'
-    });
-    const numeric = out
-      .slice(1)
-      .every((row) => !row[sort] || /^-?\d+(?:\.\d+)?$/.test(row[sort]));
-    const order = indexes
-      .map((_, i) => i)
-      .sort(
-        (a, b) =>
-          (numeric && out[a + 1][sort] && out[b + 1][sort]
-            ? Number(out[a + 1][sort]) - Number(out[b + 1][sort])
-            : collator.compare(out[a + 1][sort], out[b + 1][sort])) *
-          (rules.descending ? -1 : 1)
-      );
-    return {
-      out: [headers, ...order.map((i) => out[i + 1])],
-      indexes: order.map((i) => indexes[i]),
-      removed,
-      changed,
-      missing,
-      invalid,
-      flagged
-    };
-  }
-  return { out, indexes, removed, changed, missing, invalid, flagged };
+export function clean(
+  data: Grid,
+  rules: Rules,
+  choices: Record<string, Decision> = {},
+  side = 'A'
+) {
+  return execute(data, stepsOf(rules), choices, side);
 }
 export function align(data: Grid, headers: string[], mapping: string[]): Grid {
   if (
