@@ -315,6 +315,38 @@ export default function BlogPostPage() {
             mb: 2.5
           }}
         />
+        {post.coverCredit && (
+          <Typography
+            component="p"
+            variant="caption"
+            color="text.secondary"
+            sx={{ mt: -1.5, mb: 2.5 }}
+          >
+            {post.coverCredit.kind === 'ai' ? (
+              'Illustration generated with FLUX.1 Schnell'
+            ) : (
+              <>
+                Photo by{' '}
+                <a
+                  href={post.coverCredit.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {post.coverCredit.creator}
+                </a>{' '}
+                ·{' '}
+                <a
+                  href="https://creativecommons.org/publicdomain/zero/1.0/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  CC0
+                </a>{' '}
+                · cropped
+              </>
+            )}
+          </Typography>
+        )}
         <Stack
           direction="row"
           justifyContent="center"
@@ -380,6 +412,7 @@ export default function BlogPostPage() {
         <Box
           component="article"
           ref={contentRef}
+          // eslint-disable-next-line tailwindcss/no-custom-classname -- Blog typography is defined in the site stylesheet.
           className="gt-prose"
           dangerouslySetInnerHTML={{ __html: renderedHtml }}
           sx={{

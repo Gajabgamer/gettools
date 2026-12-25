@@ -38,8 +38,14 @@ const assert = require('node:assert/strict'),
         "await (async(_,opts)=>{const payload=JSON.parse(opts.body);return new Response('',{status:payload.urlList.length===2?202:400})})('local',"
       )
       .replace(
+        "import { discover, photos } from './discovery.js';",
+        "const discover=async()=>({stories:[{title:'Sample story',url:'https://example.org/story',via:'DEV',date:'2026-01-01',points:12}]}), photos=async()=>({photos:[{url:'https://pd.w.org/photo.jpg',creator:'Test author',source:'https://wordpress.org/photos/photo/sample/',title:'Sample'}]});"
+      )
+      .replaceAll(
         'await env.AI.run(',
-        "await (async()=>({response:'Test suggestion'}))("
+        "await (async(model,opts)=>model.includes('flux')?({image:'" +
+          fs.readFileSync('public/images/journal/photos.jpg', 'base64') +
+          "'}):({response:opts.messages[0].content.includes('three plain lines')?'A practical headline\\nA sample description.\\nlaptop\\nAn example.\\n## First step\\nTry this.':'Test suggestion'}))("
       );
     if (file === 'studio.js') {
       assert(
@@ -119,6 +125,12 @@ const assert = require('node:assert/strict'),
     });
     await p.route('**/*', (route) => {
       const req = route.request();
+      if (new URL(req.url()).origin === 'https://pd.w.org')
+        return route.fulfill({
+          path: 'public/images/journal/photos.jpg',
+          contentType: 'image/jpeg',
+          headers: { 'Access-Control-Allow-Origin': '*' }
+        });
       if (new URL(req.url()).origin !== base) return route.abort();
       if (req.url() === base + '/cdn-cgi/access/logout')
         return route.fulfill({ body: 'Signed out', contentType: 'text/plain' });
@@ -187,6 +199,21 @@ const assert = require('node:assert/strict'),
     );
     await p.goto(base + '/admin/studio');
     await p.getByText('Private drafts · 0').waitFor();
+    await p.getByText('Load trending').click();
+    await p.getByText('Draft from story').click();
+    await p.locator('input[value="A practical headline"]').waitFor();
+    assert.equal(
+      await p.getByLabel('Source URL (optional)').inputValue(),
+      'https://example.org/story'
+    );
+    await p.getByText('Writing assistant', { exact: true }).click();
+    await p.getByText('Rewrite for clarity').click();
+    await p.getByText('Use suggestion').waitFor();
+    await p.getByText('Generate an illustration').click();
+    await p.getByText('Generate cover', { exact: true }).click();
+    await p.getByText('Use illustration').click();
+    await p.getByText(/AI illustration/).waitFor();
+    p.once('dialog', (d) => d.accept());
     await p.getByText('Build an outline').click();
     await p
       .getByLabel('Search and article summary')
@@ -202,6 +229,10 @@ const assert = require('node:assert/strict'),
     await p.waitForFunction(
       () => !!document.querySelector('img[src^="data:image/webp"]')
     );
+    await p.getByText('Search CC0 photos').click();
+    await p.getByText('Find photos').click();
+    await p.getByText('Use photo').click();
+    await p.getByText('Test author').waitFor();
     await p.getByLabel('Describe your cover').fill('Sample upload');
     assert(
       await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
@@ -229,6 +260,11 @@ const assert = require('node:assert/strict'),
     const page = await fetch(base + '/blog/' + slug);
     const html = await page.text();
     assert.equal(page.status, 200);
+    assert(html.includes('Test author'));
+    await p.getByText('Share your article').waitFor();
+    console.log(
+      'PASS news, generated metadata, rewrite, illustration, CC0 cover credit and share panel'
+    );
     assert(
       html.includes('<article><p>A private paragraph.</p>') &&
         html.includes(
@@ -253,6 +289,7 @@ const assert = require('node:assert/strict'),
     );
     await p.goto(base + '/blog/' + slug);
     await p.locator('article.gt-prose').waitFor();
+    await p.getByText('Test author', { exact: true }).waitFor();
     assert(
       await p.getByText('Testing the reader', { exact: true }).first().count()
     );
