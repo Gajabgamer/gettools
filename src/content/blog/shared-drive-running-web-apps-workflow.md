@@ -1,10 +1,12 @@
 ---
-title: "Running Web Apps Directly Inside a Shared Drive"
+title: "How Web Apps Can Run Inside a Shared Drive"
 slug: "shared-drive-running-web-apps-workflow"
 date: "2026-12-21"
 updated: "2026-12-21"
 description: "Learn how to build a shared drive environment that executes web apps and manages agent outputs natively in the browser without setup friction."
 category: "Workflows"
+cover: "/images/journal/drive.jpg"
+coverAlt: "An open folder holding a web application"
 status: "published"
 readMinutes: 4
 relatedTools: ["/csv/find-incomplete-csv-records","/csv/insert-csv-columns","/json/prettify"]

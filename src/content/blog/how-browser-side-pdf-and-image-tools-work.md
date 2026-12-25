@@ -1,10 +1,12 @@
 ---
-title: "How Browser Side PDF and Image Tools Process Files Without Uploads"
+title: "How Your Browser Edits PDFs and Images Without Uploading Them"
 slug: "how-browser-side-pdf-and-image-tools-work"
 date: "2026-12-24"
 updated: "2026-12-24"
 description: "A plain English look inside Canvas, WebAssembly, pdf.js, and FFmpeg workers, and why local browser processing keeps documents private while running fast."
 category: "Architecture"
+cover: "/images/journal/browser.jpg"
+coverAlt: "A PDF and image stacked in a browser window"
 status: "published"
 readMinutes: 6
 relatedTools: ["/pdf/merge-pdf", "/pdf/compress-pdf", "/image-generic/compress", "/video/trim"]

@@ -9,6 +9,9 @@ export interface BlogPostFrontmatter {
   readMinutes: number;
   relatedTools: string[];
   sourceUrl?: string;
+  cover?: string;
+  coverAlt?: string;
+  revision?: string;
 }
 
 export interface BlogPost extends BlogPostFrontmatter {
@@ -91,6 +94,8 @@ function parseFrontmatter(raw: string, fallbackSlug: string): BlogPost {
     status,
     readMinutes: Number(meta.readMinutes) || 4,
     relatedTools,
+    cover: unquote(meta.cover || '') || '/images/journal/browser.jpg',
+    coverAlt: unquote(meta.coverAlt || ''),
     sourceUrl: unquote(meta.sourceUrl || '') || undefined,
     body: body.replace(/<!--[\s\S]*?-->/g, '').trim()
   };

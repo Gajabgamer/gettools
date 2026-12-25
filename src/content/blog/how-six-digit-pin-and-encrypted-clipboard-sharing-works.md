@@ -1,10 +1,12 @@
 ---
-title: "How Six Digit PIN and Encrypted Clipboard Sharing Works Under the Hood"
+title: "How a Six-Digit PIN Connects Two Clipboards"
 slug: "how-six-digit-pin-and-encrypted-clipboard-sharing-works"
 date: "2026-12-24"
 updated: "2026-12-24"
 description: "Inside the design of Toolso.me Online Clipboard: temporary Cloudflare Durable Objects storage, short expiration timers, burn after reading, and optional AES GCM encryption."
 category: "Engineering"
+cover: "/images/journal/transfer.jpg"
+coverAlt: "A six-digit code connecting two phones"
 status: "published"
 readMinutes: 6
 relatedTools: ["/online-clipboard", "/string/password-generator", "/image-generic/qr-code"]

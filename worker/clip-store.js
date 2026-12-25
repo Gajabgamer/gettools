@@ -1,3 +1,4 @@
+import { publicContent } from './studio.js';
 import { ownerAction } from './owner.js';
 import { DurableObject } from 'cloudflare:workers';
 
@@ -346,6 +347,8 @@ export class ClipStore extends DurableObject {
       return jsonRes(200, { ok: true, deleted: true });
     }
 
+    if (request.method === 'GET' && url.pathname === '/internal/journal')
+      return publicContent(request, this.ctx.storage);
     if (request.method === 'POST' && url.pathname === '/internal/owner') {
       return ownerAction(request, this.ctx.storage, this.env);
     }

@@ -23,7 +23,7 @@ import {
 import { BrandWordmark } from './BrandMark';
 import { getCategoryAccent } from 'config/uiConfig';
 import { USE_CASES } from '../../data/useCases';
-import { BLOG_POSTS } from '../../data/blog';
+import { useJournal } from '../../data/useJournal';
 import { FEATURED_TOOLS } from 'config/featuredTools';
 import { LIVE_EXTENSIONS } from '../../data/extensions';
 
@@ -43,6 +43,7 @@ export default function Sidebar({
   const { t } = useTranslation(validNamespaces);
   const theme = useTheme();
   const location = useLocation();
+  const { posts: BLOG_POSTS } = useJournal();
   const currentPath = location.pathname.replace(/^\/+/, '');
 
   const [bookmarks, setBookmarks] = useState<string[]>(() =>

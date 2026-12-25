@@ -5,6 +5,8 @@ date: "2026-12-22"
 updated: "2026-12-24"
 description: "Lessons from the Pawtonomy field notes on memory, emergent norms, and why multi agent systems behave differently once they share persistent state."
 category: "AI"
+cover: "/images/journal/agents.jpg"
+coverAlt: "A network of agents connected to a shared hub"
 status: "published"
 readMinutes: 5
 relatedTools: ["/json/prettify", "/string/text-compare"]

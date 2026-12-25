@@ -5,6 +5,8 @@ date: "2026-12-24"
 updated: "2026-12-24"
 description: "Fix blurry passport photos and rejected exam portal uploads with a simple resize first workflow that keeps faces and signatures crisp under strict KB limits."
 category: "Workflows"
+cover: "/images/journal/photos.jpg"
+coverAlt: "A framed landscape with crop marks and a 50 KB label"
 status: "published"
 readMinutes: 5
 relatedTools: ["/image-generic/compress", "/image-generic/resize", "/png/compress-png", "/converters/convert-to-jpg"]
