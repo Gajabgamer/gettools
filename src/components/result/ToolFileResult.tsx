@@ -1,3 +1,5 @@
+import { FileWorkflow } from '../ToolLayout';
+import { ContinueWith } from '../input/UploadPanel';
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
 import React, { useContext } from 'react';
 import InputHeader from '../InputHeader';
@@ -90,6 +92,8 @@ export default function ToolFileResult({
   };
 
   const fileType = getFileType();
+  const staged = useContext(FileWorkflow);
+  if (staged && !loading && !value) return null;
 
   return (
     <Box>
@@ -179,14 +183,28 @@ export default function ToolFileResult({
           </Typography>
         )}
       </Box>
+      {value && !loading && (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mt: 1, overflowWrap: 'anywhere' }}
+        >
+          {value.name} ·{' '}
+          {(value.size / 1024).toLocaleString(undefined, {
+            maximumFractionDigits: 1
+          })}{' '}
+          KB
+        </Typography>
+      )}
       <ResultFooter
-        disabled={!value}
+        disabled={!value || loading}
         handleCopy={handleCopy}
         handleDownload={handleDownload}
         hideCopy={
           fileType === 'video' || fileType === 'audio' || fileType === 'pdf'
         }
       />
+      {value && !loading && <ContinueWith file={value} />}
     </Box>
   );
 }

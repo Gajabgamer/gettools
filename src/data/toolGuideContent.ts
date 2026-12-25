@@ -680,7 +680,223 @@ export const CATEGORY_DOCS: Record<string, CategoryDocProfile> = {
 };
 
 export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
+  'image-generic/split-to-pages': {
+    steps: [
+      'Choose a large picture or poster.',
+      'Set paper dimensions, units and scale for the printed sheets.',
+      'Download the PDF and check the page boundaries before printing.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How can I keep the printed scale consistent?',
+        answer:
+          'Print every sheet at the same scale. Check one test sheet before printing the complete poster.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/rotate': {
+    steps: [
+      'Open the image and inspect its orientation.',
+      'Choose a rotation method and set the angle.',
+      'Check the corners and download the rotated image.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How far should I rotate an upside-down photo?',
+        answer:
+          'A half turn is 180 degrees. A sideways photo usually needs a quarter turn.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/create-transparent': {
+    steps: [
+      'Select an image with a solid background.',
+      'Choose the color to remove and adjust similarity gradually.',
+      'Inspect the cutout and download the transparent PNG.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Why did part of my subject disappear?',
+        answer:
+          'Reduce the similarity setting if the subject contains shades close to the background color.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/change-opacity': {
+    steps: [
+      'Choose an image and decide which area should fade.',
+      'Set the opacity and check the background options.',
+      'Review the visible details and download the copy.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How do I check a faint overlay?',
+        answer:
+          'Preview it on a background similar to the final design. A light overlay can disappear on white.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/change-colors': {
+    steps: [
+      'Open an image containing the color to replace.',
+      'Choose the source color and its replacement.',
+      'Check nearby shades in the result and save the image.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Why are some edges unchanged?',
+        answer:
+          'Smoothed edges contain a range of shades. A single replacement color may leave lighter boundary pixels.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/crop': {
+    steps: [
+      'Choose the image and locate the area to keep.',
+      'Move the crop region or enter its position and dimensions. Choose a shape.',
+      'Check the edges of the crop before downloading.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How do I frame a profile picture?',
+        answer:
+          'Center the face inside a square and leave a small margin for websites that apply a circular mask.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'image-generic/editor': {
+    steps: [
+      'Select an image or paste a screenshot.',
+      'Use the editing toolbar to crop, rotate, draw or add text.',
+      'Choose Save in the editor to download your edited copy.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How can I keep a watermark inside the picture?',
+        answer:
+          'Finish cropping and rotating first. Then position the text away from the edges and check it at the final size.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/rotate-pdf': {
+    steps: [
+      'Select the sideways document.',
+      'Choose the rotation angle and the pages to turn.',
+      'Review the page orientation before downloading the rotated copy.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How can I fix one upside-down sheet?',
+        answer:
+          'Choose that page alone and rotate it by 180 degrees. Check the neighboring pages before saving.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/pdf-to-epub': {
+    steps: [
+      'Choose a PDF with selectable text.',
+      'Let the converter prepare the EPUB file.',
+      'Download it and check the reading order in an ebook reader.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'What happens to two-column layouts?',
+        answer:
+          'Reflow can change the order of paragraphs. Compare a sample chapter with the PDF before sharing the ebook.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/extract-image-from-pdf': {
+    steps: [
+      'Choose a PDF containing pictures.',
+      'Inspect the extracted images to find the one you need.',
+      'Download the available pictures.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Why is a page missing from the images?',
+        answer:
+          'Text and vector drawings may have no embedded picture. Use PDF to PNG to capture the entire page.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/convert-to-pdf': {
+    steps: [
+      'Select the images in the order you want them to appear.',
+      'Choose full size or A4. For A4, adjust orientation and scale.',
+      'Review the page layout and download the PDF.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'When should I use A4?',
+        answer:
+          'Choose A4 for a document you intend to print on standard office paper. Use full size to keep the image proportions as the page shape.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/form-pdf': {
+    steps: [
+      'Choose the PDF that will serve as your form.',
+      'Drag a field onto the page, or choose a field on mobile and tap where it belongs.',
+      'Save a copy and open it in a PDF reader to test the fields.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Where should I place a checkbox?',
+        answer:
+          'Position it beside its label. Check the saved file at normal zoom to make sure the field does not obscure the wording.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
+  'pdf/editor': {
+    steps: [
+      'Select a PDF and wait for the page preview.',
+      'Use the toolbar to add text, highlight a passage or draw on a page.',
+      'Check the annotated pages and save a copy from the viewer toolbar.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Can I use a shape to hide confidential text?',
+        answer:
+          'An annotation can cover content visually while leaving the original text accessible. Use a dedicated redaction tool for confidential material.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ]
+  },
   'pdf/merge-pdf': {
+    steps: [
+      'Choose two or more PDFs, or start with one and use Add PDFs.',
+      'Drag the files or use the arrows to put them in reading order.',
+      'Choose Merge PDF, then download the document or return to Edit order.'
+    ],
+    tips: [
+      'Check for cover sheets and duplicate scans before merging. Each input contributes all its pages.'
+    ],
     overview:
       'Combine two or more PDF files into a single organized document directly in your browser. Whether you are bundling scanned receipts, assembling job application packets, or joining exported report chapters, pages remain sharp with selectable text preserved.',
     technicalDetails:
@@ -690,13 +906,12 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
       'Merging monthly invoices or receipts for accounting review',
       'Joining scanned assignment pages saved from a mobile scanner app'
     ],
-    steps: [
-      'Upload or drop two or more PDF files in the order you want them combined.',
-      'Reorder or remove any file in the list before merging.',
-      'Generate the merged PDF and check the final page count.',
-      'Download the combined document directly to your device.'
-    ],
     faqs: [
+      {
+        question: 'How can I fix the order?',
+        answer:
+          'Choose Edit order on the result screen. Move a document up or down, then merge the files again.'
+      },
       {
         question: 'Does merging PDFs reduce text sharpness or image quality?',
         answer:
@@ -717,17 +932,24 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Merge PDF Files Privately Guide'
   },
   'pdf/split-pdf': {
+    steps: [
+      'Open the PDF and check its page count.',
+      'Enter page numbers or ranges such as 1,3-5 and check the selection count.',
+      'Download the extracted pages as a new PDF.'
+    ],
+    tips: [
+      'Count pages from the first sheet, including any unnumbered cover. Printed page labels can differ from the file order.'
+    ],
     overview:
       'Break a large PDF into smaller files or pull out only the exact pages you need. This is ideal when a portal asks for one certificate from a scanned packet or when you want to share a single chapter from a long manual.',
     technicalDetails:
       'Split PDF reads page indices from the source document structure using pdf lib and writes selected page ranges into new standalone PDF files in memory, preserving original layout, links, and selectable text.',
-    steps: [
-      'Load the PDF document you want to split.',
-      'Enter the specific page numbers or ranges you want extracted.',
-      'Process the document locally inside your browser.',
-      'Download the extracted PDF file or packaged pages.'
-    ],
     faqs: [
+      {
+        question: 'Which numbers should I enter?',
+        answer:
+          'Count pages from the first sheet, including any unnumbered cover. Printed page labels can differ from the file order.'
+      },
       {
         question: 'Will splitting alter page formatting or margins?',
         answer:
@@ -748,11 +970,24 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Split PDF & Extract Pages Guide'
   },
   'pdf/compress-pdf': {
+    steps: [
+      'Choose a PDF and note its original size.',
+      'Select the compression level for the document.',
+      'Download the smaller copy and inspect fine print and diagrams.'
+    ],
+    tips: [
+      'Try medium compression first. Use a lighter setting if small details such as decimal points become hard to read.'
+    ],
     overview:
       'Shrink oversized PDF files so they pass strict email attachment limits and online portal caps. Scanned documents and slide decks with large embedded photos typically see the biggest size savings.',
     technicalDetails:
       'Compression runs inside a local WebAssembly worker powered by Ghostscript (gs.js), optimizing embedded raster image resolutions, color streams, and redundant PDF object data without uploading the document to an external cloud queue.',
     faqs: [
+      {
+        question: 'Which level is best for a scan?',
+        answer:
+          'Try medium compression first. Use a lighter setting if small details such as decimal points become hard to read.'
+      },
       {
         question: 'Why did my text only PDF shrink only slightly?',
         answer:
@@ -771,6 +1006,20 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     ]
   },
   'pdf/pdf-to-png': {
+    steps: [
+      'Open the document whose pages you need as pictures.',
+      'Review the rendered pages in the results.',
+      'Save the PNG files you need.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Can I select text in the PNG?',
+        answer:
+          'PNG stores pixels. Keep the original PDF if you need searchable or selectable text.'
+      },
+      ...CATEGORY_DOCS['pdf'].faqs.slice(0, 1)
+    ],
     overview:
       'Render PDF pages as crisp PNG images for embedding in slide decks, documentation, messaging apps, or design mockups. Each page converts cleanly inside your browser without uploading private slides or contracts.',
     technicalDetails:
@@ -779,11 +1028,24 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Convert PDF Pages to PNG Guide'
   },
   'pdf/protect-pdf': {
+    steps: [
+      'Choose the PDF you want to protect.',
+      'Enter the opening password and repeat it in the confirmation field.',
+      'Download the protected copy and test it in a separate viewer.'
+    ],
+    tips: [
+      'Retain the original in a secure location until you have verified that the new copy opens with your password.'
+    ],
     overview:
       'Lock sensitive PDF documents with a password before sending them via email or cloud storage. Protection applies encryption directly inside your browser so neither the file nor your chosen password ever leaves your device.',
     technicalDetails:
       'Encryption runs locally using WebAssembly PDF tooling to apply password based document security before saving the locked PDF output.',
     faqs: [
+      {
+        question: 'What should I keep after protecting the file?',
+        answer:
+          'Retain the original in a secure location until you have verified that the new copy opens with your password.'
+      },
       {
         question: 'Can you recover my password if I forget it?',
         answer:
@@ -804,6 +1066,20 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Password Protect a PDF Guide'
   },
   'image-generic/compress': {
+    steps: [
+      'Choose one or more images and check their starting size.',
+      'Set the target size in MB and the quality level.',
+      'Choose Compress images to compare file sizes and save the result.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'Why is the result larger than my upload limit?',
+        answer:
+          'The size setting is a target. Try smaller pixel dimensions before lowering quality again.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ],
     overview:
       'Reduce photo and screenshot file sizes dramatically while keeping details sharp for websites, emails, and strict form upload limits. Live previews help you dial in the exact balance between clarity and kilobytes.',
     technicalDetails:
@@ -817,6 +1093,22 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Compress Image to 50KB Guide'
   },
   'image-generic/resize': {
+    steps: [
+      'Select one image or a batch of images.',
+      'Choose pixels or percentage. Keep the aspect ratio locked to avoid stretching.',
+      'Choose Resize images to compare sizes, then download or adjust the settings.'
+    ],
+    tips: [
+      'For a square profile photo, crop to a square first. Setting both dimensions independently can stretch a face.'
+    ],
+    faqs: [
+      {
+        question: 'How do I halve both dimensions?',
+        answer:
+          'Choose percentage and enter 50. A 1600 × 900 image becomes 800 × 450, with one quarter of the original pixels.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ],
     overview:
       'Resize images to exact pixel widths, heights, or percentages while maintaining crisp proportions. Ideal for passport photos, profile pictures, app icons, and blog thumbnails.',
     technicalDetails:
@@ -825,11 +1117,24 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Resize Passport & ID Photo Guide'
   },
   'image-generic/remove-background': {
+    steps: [
+      'Choose a photo with a distinct subject.',
+      'Wait for the model to load and separate the foreground.',
+      'Inspect the outline and save the transparent PNG.'
+    ],
+    tips: [
+      'The browser may need to fetch model files before it can process the photo.'
+    ],
     overview:
       'Separate subjects from cluttered backgrounds directly inside your browser to create transparent PNG cutouts for profile photos, resumes, presentations, and product shots.',
     technicalDetails:
       'An open source segmentation model executes locally through ONNX Runtime Web (using WebAssembly or WebGPU where available). Once the model downloads into browser cache on first run, your image pixels stay entirely on your device.',
     faqs: [
+      {
+        question: 'Why is the first image slower?',
+        answer:
+          'The browser may need to fetch model files before it can process the photo.'
+      },
       {
         question: 'Why does the first image take longer to process?',
         answer:
@@ -850,11 +1155,24 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Remove Image Background Guide'
   },
   'image-generic/image-to-text': {
+    steps: [
+      'Choose a JPEG or PNG with legible text.',
+      'Select the language and choose whether to detect paragraphs.',
+      'Compare the recognized text against the original before copying it.'
+    ],
+    tips: [
+      'Similar characters such as O and 0 can be confused. Check dates, amounts and identifiers manually.'
+    ],
     overview:
       'Pull editable text directly from screenshots, scanned pages, error dialogs, receipts, and lecture slides using optical character recognition inside your browser.',
     technicalDetails:
       'OCR runs client side in WebAssembly workers without sending screenshots or scanned documents to a cloud transcription service. High contrast, horizontal text produces the highest recognition accuracy.',
     faqs: [
+      {
+        question: 'Why do some numbers look wrong?',
+        answer:
+          'Similar characters such as O and 0 can be confused. Check dates, amounts and identifiers manually.'
+      },
       {
         question: 'How can I get better OCR accuracy?',
         answer:
@@ -875,6 +1193,20 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Extract Text from Screenshot Guide'
   },
   'image-generic/qr-code': {
+    steps: [
+      'Choose what the code should contain.',
+      'Enter the details and adjust the QR settings.',
+      'Scan the preview with a phone before downloading it.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How can I improve scanning on paper?',
+        answer:
+          'Keep a clear light margin around the code and use dark modules. Test a print at its final size.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ],
     overview:
       'Generate crisp, scannable QR codes for URLs, Wi Fi networks, contact details, or short text notes directly inside your browser. Download sharp graphics ready for print posters, slides, or packaging.',
     technicalDetails:
@@ -883,6 +1215,20 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideTitle: 'Create QR Code for Wi Fi or URL Guide'
   },
   'image-generic/watermark': {
+    steps: [
+      'Select the pictures to mark.',
+      'Choose the filename or enter custom text. Adjust the style and position.',
+      'Inspect the mark against both light and dark areas and save the pictures.'
+    ],
+    tips: [],
+    faqs: [
+      {
+        question: 'How do I label a batch with different names?',
+        answer:
+          'Choose the filename option. Rename the originals first if the current filenames contain private information.'
+      },
+      ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
+    ],
     overview:
       'Stamp subtle text or logo watermarks onto images to protect drafts, portfolios, proof sheets, and sample documents before sharing them publicly.',
     technicalDetails:
@@ -890,19 +1236,211 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
     relatedGuideSlug: 'add-watermark-to-photos',
     relatedGuideTitle: 'Add Watermark to Photos Guide'
   },
+  'audio/change-speed': {
+    steps: [
+      'Open a recording and listen to a short section.',
+      'Set a playback speed and choose an output format.',
+      'Check speech clarity and save the adjusted track.'
+    ],
+    tips: [
+      'For a lecture, start with a small increase and check a section with numbers.'
+    ]
+  },
+  'audio/loop-audio': {
+    steps: [
+      'Choose the sound you want to repeat.',
+      'Set the loop count and listen across a repeat boundary.',
+      'Save the repeated recording.'
+    ],
+    tips: ['Trim silence from the beginning and end first for a tighter loop.']
+  },
+  'audio/merge-audio': {
+    steps: [
+      'Select at least two recordings in playback order.',
+      'Check the file list and choose the output format.',
+      'Listen across the joins and download the combined track.'
+    ],
+    tips: [
+      'Compare volume levels before joining recordings from different microphones.'
+    ]
+  },
+  'audio/trim': {
+    steps: [
+      'Choose an audio recording and locate the section to keep.',
+      'Set the start and end times and choose the output format.',
+      'Listen to both ends before saving the clip.'
+    ],
+    tips: ['Leave a short pause either side of a spoken sentence.']
+  },
+  'converters/audio-converter': {
+    steps: [
+      'Choose an audio file and check that it plays.',
+      'Select a format supported by your target device.',
+      'Download the converted track and test it on that device.'
+    ],
+    tips: [
+      'Converting a compressed recording to a larger format cannot restore missing detail.'
+    ]
+  },
+  'converters/convert-to-jpg': {
+    steps: [
+      'Open the images to convert to JPEG.',
+      'Choose a quality level and a background for transparent areas.',
+      'Check the resulting colors and save the JPEG files.'
+    ],
+    tips: ['JPEG fills transparent areas with a solid color.']
+  },
+  'converters/convert-to-webp': {
+    steps: [
+      'Select one or more pictures.',
+      'Adjust WebP quality and background settings.',
+      'Inspect thin edges in the converted images and save them.'
+    ],
+    tips: [
+      'Compare file sizes using the same dimensions to judge the conversion.'
+    ]
+  },
+  'converters/video-to-gif': {
+    steps: [
+      'Choose a video and find the action to animate.',
+      'Set the start, end and quality for the clip.',
+      'Watch the loop and save the GIF.'
+    ],
+    tips: ['GIF has no audio track. Keep a video copy if the sound matters.']
+  },
+  'gif/change-speed': {
+    steps: [
+      'Open an animated GIF.',
+      'Choose the new speed and watch the animation.',
+      'Save when the timing feels right.'
+    ],
+    tips: ['Very short frame delays can play differently across viewers.']
+  },
+  'gif/images-to-gif': {
+    steps: [
+      'Select the pictures in frame order.',
+      'Choose a timing mode and set the frame rate or delay.',
+      'Watch a complete loop and download the animation.'
+    ],
+    tips: [
+      'Images with matching dimensions keep the subject in the same position.'
+    ]
+  },
+  'video/add-audio': {
+    steps: [
+      'Choose a video, then select the audio track in settings.',
+      'Set volume, timing and the way the track combines with the original sound.',
+      'Check synchronization before saving the MP4.'
+    ],
+    tips: [
+      'Check both the first and last few seconds if the tracks have different lengths.'
+    ]
+  },
+  'video/change-speed': {
+    steps: [
+      'Open the video and note its duration.',
+      'Set the speed multiplier.',
+      'Preview the pacing and download the MP4.'
+    ],
+    tips: ['At double speed a one-minute recording lasts about 30 seconds.']
+  },
+  'video/compress': {
+    steps: [
+      'Choose the source video.',
+      'Adjust the compression setting and output width.',
+      'Inspect a scene with movement before downloading the MP4.'
+    ],
+    tips: ['A higher CRF usually reduces file size at the expense of detail.']
+  },
+  'video/crop-video': {
+    steps: [
+      'Select a video and locate the subject.',
+      'Set the crop origin and the width and height of the retained area.',
+      'Check that the subject stays in frame and save the MP4.'
+    ],
+    tips: ['Preview a frame near each end if the camera moves.']
+  },
+  'video/flip': {
+    steps: [
+      'Choose a clip that needs mirroring.',
+      'Select the horizontal or vertical orientation.',
+      'Check the flipped frame before downloading.'
+    ],
+    tips: ['Check any lettering in the scene for reversed text.']
+  },
+  'video/loop': {
+    steps: [
+      'Open the short video to repeat.',
+      'Set the number of loops.',
+      'Preview the transition and download the repeated MP4.'
+    ],
+    tips: ['Trim an unwanted pause before repeating the clip.']
+  },
+  'video/merge-video': {
+    steps: [
+      'Choose at least two videos in sequence.',
+      'Check their order and wait for the combined preview.',
+      'Play through the cuts and save the MP4.'
+    ],
+    tips: [
+      'Matching frame dimensions and orientations help the clips fit together.'
+    ]
+  },
+  'video/resize': {
+    steps: [
+      'Select the source clip.',
+      'Set the target dimensions and decide whether to preserve its proportions.',
+      'Inspect the frame and download the resized MP4.'
+    ],
+    tips: ['Keep the aspect ratio locked to preserve the shape of faces.']
+  },
+  'video/rotate': {
+    steps: [
+      'Choose the clip that displays sideways.',
+      'Select the rotation angle and check the orientation.',
+      'Save the corrected MP4.'
+    ],
+    tips: ['A quarter turn swaps portrait and landscape orientation.']
+  },
   'png/compress-png': {
+    steps: [
+      'Select the PNG files you need to shrink.',
+      'Choose a quality level and size limit. Try dithering for gradients.',
+      'Inspect the edges of text and save the compressed PNGs.'
+    ],
+    tips: [
+      'Dithering can smooth color transitions but may increase file size.'
+    ],
     relatedGuideSlug: 'compress-png-without-losing-quality',
     relatedGuideTitle: 'Compress PNG Without Losing Quality Guide'
   },
   'png/convert-jgp-to-png': {
+    steps: [
+      'Choose a JPEG photograph or illustration.',
+      'Enable transparency if needed and adjust the target color and similarity.',
+      'Review the transparent regions and download the PNG.'
+    ],
+    tips: ['A higher similarity setting removes a wider range of shades.'],
     relatedGuideSlug: 'convert-jpg-to-png-transparent',
     relatedGuideTitle: 'Convert JPG to PNG Guide'
   },
   'video/trim': {
+    steps: [
+      'Choose the video and locate the section to keep.',
+      'Adjust the start and end controls to mark the clip.',
+      'Review the first and last frames and download the MP4.'
+    ],
+    tips: ['Keep a little footage on both sides if you plan to edit again.'],
     relatedGuideSlug: 'trim-video-without-watermark',
     relatedGuideTitle: 'Trim Video Without Watermark Guide'
   },
   'audio/extract-audio': {
+    steps: [
+      'Choose a video that contains sound.',
+      'Select the format for the extracted track.',
+      'Play a sample and download the audio file.'
+    ],
+    tips: ['A silent video has no soundtrack to extract.'],
     relatedGuideSlug: 'extract-mp3-audio-from-video',
     relatedGuideTitle: 'Extract MP3 Audio from Video Guide'
   },

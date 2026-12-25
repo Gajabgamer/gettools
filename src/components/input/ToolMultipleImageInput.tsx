@@ -1,3 +1,4 @@
+import UploadPanel from './UploadPanel';
 import React, { useRef } from 'react';
 import { Box, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
@@ -68,6 +69,16 @@ export default function ToolMultiImageInput({
     }
   });
 
+  const latest = useRef(value);
+  latest.current = value;
+  React.useEffect(
+    () => () => {
+      latest.current.forEach((item) => {
+        if (item.preview) URL.revokeObjectURL(item.preview);
+      });
+    },
+    []
+  );
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -106,6 +117,11 @@ export default function ToolMultiImageInput({
       ? fileName.slice(0, maxLength) + '...'
       : fileName;
   }
+
+  if (!value.length)
+    return (
+      <UploadPanel type={type} accept={accept} multiple onFiles={addFiles} />
+    );
 
   return (
     <Box>
@@ -160,7 +176,7 @@ export default function ToolMultiImageInput({
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  width: '120px',
+                  width: value.length === 1 ? 'min(92%, 460px)' : '120px',
                   border: 1,
                   borderRadius: 1,
                   padding: 1,
@@ -174,8 +190,8 @@ export default function ToolMultiImageInput({
                     alt={file.file.name}
                     sx={{
                       width: '100%',
-                      height: '80px',
-                      objectFit: 'cover',
+                      height: value.length === 1 ? '206px' : '80px',
+                      objectFit: 'contain',
                       borderRadius: 1
                     }}
                   />
@@ -195,7 +211,15 @@ export default function ToolMultiImageInput({
                     {fileNameTruncate(file.file.name)}
                   </Typography>
                   <Box
-                    sx={{ cursor: 'pointer' }}
+                    component="button"
+                    aria-label="Remove image"
+                    type="button"
+                    sx={{
+                      bgcolor: 'transparent',
+                      border: 0,
+                      color: 'inherit',
+                      cursor: 'pointer'
+                    }}
                     onClick={() => handleRemove(index)}
                   >
                     ✖

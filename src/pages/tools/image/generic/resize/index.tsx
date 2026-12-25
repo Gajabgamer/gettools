@@ -55,11 +55,20 @@ export default function ResizeImage({ title }: ToolComponentProps) {
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
+  const [error, setError] = useState(false);
+  const revision = React.useRef(0);
   const compute = async (
     optionsValues: InitialValuesType,
     input: MultiImageInput[]
   ) => {
-    if (!input) return;
+    setError(false);
+    const id = ++revision.current;
+    setResults([]);
+    setZipFile(null);
+    if (!input.length) {
+      setIsProcessing(false);
+      return;
+    }
     try {
       setIsProcessing(true);
 
@@ -68,16 +77,18 @@ export default function ResizeImage({ title }: ToolComponentProps) {
         optionsValues
       );
 
+      if (id !== revision.current) return;
       if (!output) {
+        setError(true);
         return;
       }
 
       setResults(output.results);
       setZipFile(output.zipFile);
     } catch (err) {
-      console.error('Error in resizing:', err);
+      if (id === revision.current) setError(true);
     } finally {
-      setIsProcessing(false);
+      if (id === revision.current) setIsProcessing(false);
     }
   };
 
@@ -190,6 +201,26 @@ export default function ResizeImage({ title }: ToolComponentProps) {
 
   return (
     <ToolContent
+      review={{
+        label: error ? 'Check image and dimensions' : 'Resize images',
+        ready: results.length > 0,
+        busy: isProcessing,
+        summary:
+          results.length +
+          ' of ' +
+          input.length +
+          ' ready · ' +
+          (input.reduce((sum, x) => sum + x.file.size, 0) / 1024).toFixed(1) +
+          ' KB → ' +
+          (results.reduce((sum, x) => sum + x.size, 0) / 1024).toFixed(1) +
+          ' KB',
+        clear: () => {
+          input.forEach((item) => {
+            if (item.preview) URL.revokeObjectURL(item.preview);
+          });
+          setInput([]);
+        }
+      }}
       title={title}
       initialValues={initialValues}
       getGroups={getGroups}

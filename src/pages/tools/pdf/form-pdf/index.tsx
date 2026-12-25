@@ -1,3 +1,4 @@
+import UploadPanel from '@components/input/UploadPanel';
 import React, { useState, useRef } from 'react';
 import { Box, Paper, Typography, Button } from '@mui/material';
 import { Document, Page, pdfjs } from 'react-pdf';
@@ -43,6 +44,9 @@ export default function DragDropPdfEditor() {
   const handleDragOver = (e: React.DragEvent) => e.preventDefault();
 
   const handleClear = () => {
+    setDraggingField(null);
+    setFields([]);
+    setNumPages(0);
     setFile(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -52,7 +56,7 @@ export default function DragDropPdfEditor() {
   const handleRemoveField = (id: string) => {
     setFields((prev) => prev.filter((f) => f.id !== id));
   };
-  const handleDropField = (e: React.DragEvent, pageNo: number) => {
+  const handleDropField = (e: React.MouseEvent, pageNo: number) => {
     e.preventDefault();
     if (!draggingField) return;
 
@@ -64,8 +68,14 @@ export default function DragDropPdfEditor() {
       id: Math.random().toString(36).slice(2),
       type: draggingField as Field['type'],
       page: pageNo,
-      x,
-      y,
+      x: Math.max(
+        0,
+        Math.min(x, rect.width - (draggingField === 'textarea' ? 160 : 120))
+      ),
+      y: Math.max(
+        0,
+        Math.min(y, rect.height - (draggingField === 'textarea' ? 60 : 32))
+      ),
       width: draggingField === 'textarea' ? 160 : 120,
       height: draggingField === 'textarea' ? 60 : 32
     };
@@ -178,11 +188,62 @@ export default function DragDropPdfEditor() {
     backgroundColor: '#fff'
   };
 
+  if (!file)
+    return (
+      <UploadPanel
+        type="pdf"
+        accept={['application/pdf']}
+        onFiles={(files) => {
+          setFields([]);
+          setFile(files[0]);
+        }}
+      />
+    );
   return (
-    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', md: 'row' },
+        gap: 1.5,
+        height: 'max(640px, 80dvh)',
+        overflow: 'hidden'
+      }}
+    >
       {/* Toolbox */}
       {file && (
-        <Paper sx={{ p: 2, mr: 2, width: 240, overflowY: 'auto' }}>
+        <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+          <Typography variant="body2" mb={1}>
+            Choose a field, then tap the page to place it.
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+            {(['text', 'textarea', 'checkbox', 'radio', 'label'] as const).map(
+              (kind) => (
+                <Button
+                  size="small"
+                  key={kind}
+                  aria-pressed={draggingField === kind}
+                  variant={draggingField === kind ? 'contained' : 'outlined'}
+                  onClick={() =>
+                    setDraggingField(draggingField === kind ? null : kind)
+                  }
+                >
+                  {t(('formBuilder.toolbox.' + kind) as any)}
+                </Button>
+              )
+            )}
+          </Box>
+        </Box>
+      )}
+      {file && (
+        <Paper
+          sx={{
+            display: { xs: 'none', md: 'block' },
+            p: 2,
+            flexShrink: 0,
+            width: 210,
+            overflowY: 'auto'
+          }}
+        >
           <Typography variant="h6" sx={{ mb: 2 }}>
             {t('formBuilder.toolbox.title')}
           </Typography>
@@ -295,8 +356,24 @@ export default function DragDropPdfEditor() {
         </Paper>
       )}
 
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column'
+        }}
+      >
+        <Box
+          sx={{
+            mb: 1.5,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1,
+            alignItems: 'center'
+          }}
+        >
           <Button variant="contained" component="label">
             {t('formBuilder.file.upload')}
             <input
@@ -308,11 +385,15 @@ export default function DragDropPdfEditor() {
             />
           </Button>
 
-          {file && <span style={{ paddingLeft: 3 }}>{file.name}</span>}
+          {file && (
+            <Typography variant="caption" noWrap maxWidth="100%">
+              {file.name}
+            </Typography>
+          )}
 
           <Button
             variant="contained"
-            sx={{ ml: 2 }}
+            size="small"
             disabled={!fields.length}
             onClick={generatePdf}
           >
@@ -321,7 +402,7 @@ export default function DragDropPdfEditor() {
 
           <Button
             variant="contained"
-            sx={{ ml: 2 }}
+            size="small"
             disabled={!file}
             onClick={handleClear}
           >
@@ -350,6 +431,9 @@ export default function DragDropPdfEditor() {
                       border: '1px solid #ccc',
                       mb: 2,
                       position: 'relative'
+                    }}
+                    onClick={(e) => {
+                      if (draggingField) handleDropField(e, pageNo);
                     }}
                     onDrop={(e) => handleDropField(e, pageNo)}
                     onDragOver={handleDragOver}

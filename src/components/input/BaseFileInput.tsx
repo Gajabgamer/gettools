@@ -1,3 +1,5 @@
+import UploadPanel from './UploadPanel';
+import { isAcceptedFile } from '../../hooks/useFileDrop';
 import React, { ReactNode, useContext, useEffect, useState } from 'react';
 import { Box, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
@@ -48,7 +50,7 @@ export default function BaseFileInput({
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) onChange(file);
+    if (file && isAcceptedFile(file, accept)) onChange(file);
   };
 
   const handleImportClick = () => {
@@ -129,10 +131,11 @@ export default function BaseFileInput({
       const item = clipboardItems[0];
       if (
         item &&
+        !value &&
         (item.type.includes('image') || item.type.includes('video'))
       ) {
         const file = item.getAsFile();
-        if (file) onChange(file);
+        if (file && isAcceptedFile(file, accept)) onChange(file);
       }
     };
     window.addEventListener('paste', handlePaste);
@@ -140,8 +143,16 @@ export default function BaseFileInput({
     return () => {
       window.removeEventListener('paste', handlePaste);
     };
-  }, [onChange]);
+  }, [onChange, accept, value]);
 
+  if (!value)
+    return (
+      <UploadPanel
+        accept={accept}
+        type={type}
+        onFiles={(files) => onChange(files[0])}
+      />
+    );
   return (
     <Box>
       <InputHeader

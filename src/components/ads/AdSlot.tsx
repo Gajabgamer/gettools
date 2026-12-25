@@ -33,12 +33,20 @@ export default function AdSlot({ slot, variant = 'banner' }: AdSlotProps) {
     ) {
       return;
     }
-    if (insRef.current.getAttribute('data-adsbygoogle-status')) return;
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      // Ignore AdSense push errors (e.g., ad blockers)
-    }
+    const unit = insRef.current;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting) || !unit.offsetWidth)
+        return;
+      observer.disconnect();
+      if (unit.getAttribute('data-adsbygoogle-status')) return;
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch {
+        // Ad blockers may prevent initialization.
+      }
+    });
+    if (unit.parentElement) observer.observe(unit.parentElement);
+    return () => observer.disconnect();
   }, [slotId]);
 
   if (adsConfig.provider === 'none' && !adsConfig.showPlaceholders) {
@@ -70,6 +78,15 @@ export default function AdSlot({ slot, variant = 'banner' }: AdSlotProps) {
               }
         }
       >
+        <Typography
+          component="div"
+          variant="caption"
+          color="text.secondary"
+          align="center"
+          mb={0.75}
+        >
+          Advertisement
+        </Typography>
         <ins
           ref={insRef}
           className="adsbygoogle"

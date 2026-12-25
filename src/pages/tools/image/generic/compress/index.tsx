@@ -30,11 +30,19 @@ export default function CompressImage({ title }: ToolComponentProps) {
   const [compressedSize, setCompressedSize] = useState<number | null>(null); // Store compressed file size
   const { showSnackBar } = useContext(CustomSnackBarContext);
 
+  const revision = React.useRef(0);
   const compute = async (
     values: InitialValuesType,
     input: MultiImageInput[]
   ) => {
-    if (!input.length) return;
+    const id = ++revision.current;
+    setCompressedSize(null);
+    setResults([]);
+    setZipFile(null);
+    if (!input.length) {
+      setIsProcessing(false);
+      return;
+    }
 
     setOriginalSize(input.reduce((acc, img) => acc + img.file.size, 0));
 
@@ -46,6 +54,7 @@ export default function CompressImage({ title }: ToolComponentProps) {
         values
       );
 
+      if (id !== revision.current) return;
       if (!output) {
         showSnackBar(t('compress.failedToCompress'), 'error');
         return;
@@ -61,12 +70,32 @@ export default function CompressImage({ title }: ToolComponentProps) {
     } catch (err) {
       console.error('Error in compression:', err);
     } finally {
-      setIsProcessing(false);
+      if (id === revision.current) setIsProcessing(false);
     }
   };
 
   return (
     <ToolContent
+      review={{
+        label: 'Compress images',
+        ready: results.length > 0,
+        busy: isProcessing,
+        summary:
+          results.length +
+          ' of ' +
+          input.length +
+          ' ready · ' +
+          (input.reduce((sum, x) => sum + x.file.size, 0) / 1024).toFixed(1) +
+          ' KB → ' +
+          (results.reduce((sum, x) => sum + x.size, 0) / 1024).toFixed(1) +
+          ' KB',
+        clear: () => {
+          input.forEach((item) => {
+            if (item.preview) URL.revokeObjectURL(item.preview);
+          });
+          setInput([]);
+        }
+      }}
       title={title}
       input={input}
       inputComponent={

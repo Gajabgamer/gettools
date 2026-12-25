@@ -18,6 +18,8 @@ import { getCategoryAccent } from 'config/uiConfig';
 import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
 import { getToolDocumentation } from '../data/toolGuideContent';
 
+export const FileWorkflow = React.createContext(false);
+
 export default function ToolLayout({
   children,
   icon,
@@ -51,7 +53,9 @@ export default function ToolLayout({
     category?.tools.filter((tool) => t(tool.name) !== toolTitle).slice(0, 4) ??
     [];
 
-  const showRails = adsConfig.provider !== 'none' || adsConfig.showPlaceholders;
+  const railEnabled = (slot: 'railLeft' | 'railRight') =>
+    adsConfig.showPlaceholders ||
+    (adsConfig.provider === 'adsense' && Boolean(adsConfig.adsenseSlots[slot]));
 
   const canonicalUrl = buildCanonicalUrl(fullPath);
   const titles: Record<string, string> = toolTitles;
@@ -62,6 +66,17 @@ export default function ToolLayout({
   const toolSlug = cleanFullPath.startsWith(`${type}/`)
     ? cleanFullPath.slice(type.length + 1)
     : cleanFullPath;
+  const staged =
+    [
+      'pdf',
+      'image-generic',
+      'png',
+      'gif',
+      'audio',
+      'video',
+      'converters'
+    ].includes(type) && toolSlug !== 'qr-code';
+  const largeEditor = ['editor', 'form-pdf'].includes(toolSlug);
   const toolDoc = getToolDocumentation({
     category: type,
     slug: toolSlug,
@@ -127,162 +142,197 @@ export default function ToolLayout({
   };
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        px: { xs: 2, sm: 3, md: 3.5 },
-        py: { xs: 2.5, md: 3.5 },
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-        gap: { lg: 3 }
-      }}
-    >
-      <Helmet>
-        <title>{pageTitle}</title>
-        <meta name="description" content={toolDescription} />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={toolDescription} />
-        <link rel="canonical" href={canonicalUrl} />
-        <script type="application/ld+json">{JSON.stringify(toolJsonLd)}</script>
-      </Helmet>
-
-      {/* Optional left ad rail (visible on wide desktop screens when ads enabled) */}
-      {showRails && (
-        <Box sx={{ display: { xs: 'none', xl: 'block' }, flexShrink: 0 }}>
-          <AdSlot slot="railLeft" variant="rail" />
-        </Box>
-      )}
-
-      {/* Focused main tool workspace */}
+    <Box sx={{ containerType: 'inline-size', width: '100%' }}>
       <Box
         sx={{
           width: '100%',
-          maxWidth: showRails ? 1160 : 1320,
-          minWidth: 0
+          px: { xs: 2, sm: 3, md: 3.5 },
+          py: { xs: 2.5, md: 3.5 },
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          gap: 3,
+          '@container (min-width: 1200px)': {
+            '&:has([data-upload-panel]) > [data-rail]': { display: 'block' }
+          }
         }}
       >
-        <ToolHeader
-          title={toolTitle}
-          description={toolDescription}
-          icon={icon}
-          type={type}
-          path={fullPath}
-        />
+        <Helmet>
+          <title>{pageTitle}</title>
+          <meta name="description" content={toolDescription} />
+          <meta property="og:title" content={pageTitle} />
+          <meta property="og:description" content={toolDescription} />
+          <link rel="canonical" href={canonicalUrl} />
+          <script type="application/ld+json">
+            {JSON.stringify(toolJsonLd)}
+          </script>
+        </Helmet>
 
-        <AdSlot slot="toolTop" variant="banner" />
+        {/* Optional left ad rail (visible on wide desktop screens when ads enabled) */}
+        {railEnabled('railLeft') && (
+          <Box
+            data-rail
+            sx={{
+              display: 'none',
+              [largeEditor
+                ? '@container (min-width: 1580px)'
+                : '@container (min-width: 1200px)']: { display: 'block' },
+              flexShrink: 0,
+              alignSelf: 'stretch'
+            }}
+          >
+            <AdSlot slot="railLeft" variant="rail" />
+          </Box>
+        )}
 
-        <Box>{children}</Box>
+        {/* Focused main tool workspace */}
+        <Box
+          sx={{
+            width: '100%',
+            maxWidth: largeEditor ? 1200 : staged ? 960 : 1080,
+            '&:has([data-upload-panel]):not(:has([data-workspace-active]))': {
+              maxWidth: 760
+            },
+            minWidth: 0
+          }}
+        >
+          <ToolHeader
+            title={toolTitle}
+            description={
+              staged && i18n
+                ? t(i18n.shortDescription) || toolDescription
+                : toolDescription
+            }
+            icon={icon}
+            type={type}
+            path={fullPath}
+          />
 
-        <AdSlot slot="toolBottom" variant="banner" />
+          <FileWorkflow.Provider value={staged}>
+            <Box key={fullPath}>{children}</Box>
+          </FileWorkflow.Provider>
 
-        <ToolGuideSection
-          category={type}
-          slug={toolSlug}
-          title={toolTitle}
-          description={toolDescription}
-        />
+          <ToolGuideSection
+            category={type}
+            slug={toolSlug}
+            title={toolTitle}
+            description={toolDescription}
+          />
 
-        {relatedTools.length > 0 && (
-          <>
-            <Separator backgroundColor={theme.palette.divider} margin="36px" />
-            <Box component="section" mb={2}>
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                mb={1.5}
-              >
-                <Typography
-                  variant="h2"
-                  sx={{ fontSize: '0.95rem', fontWeight: 600 }}
+          {relatedTools.length > 0 && (
+            <>
+              <Separator
+                backgroundColor={theme.palette.divider}
+                margin="36px"
+              />
+              <Box component="section" mb={2}>
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="center"
+                  mb={1.5}
                 >
-                  Related Tools
-                </Typography>
-                {category && (
-                  <Link
-                    to={`/categories/${category.type}`}
-                    style={{
-                      fontSize: '0.8125rem',
-                      fontWeight: 500,
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none'
-                    }}
+                  <Typography
+                    variant="h2"
+                    sx={{ fontSize: '0.95rem', fontWeight: 600 }}
                   >
-                    All {category.rawTitle}
-                  </Link>
-                )}
-              </Stack>
+                    Related Tools
+                  </Typography>
+                  {category && (
+                    <Link
+                      to={`/categories/${category.type}`}
+                      style={{
+                        fontSize: '0.8125rem',
+                        fontWeight: 500,
+                        color: theme.palette.primary.main,
+                        textDecoration: 'none'
+                      }}
+                    >
+                      All {category.rawTitle}
+                    </Link>
+                  )}
+                </Stack>
 
-              <Grid container spacing={1.5}>
-                {relatedTools.map((tool) => {
-                  const accent = getCategoryAccent(
-                    tool.type,
-                    theme.palette.mode === 'dark'
-                  );
-                  return (
-                    <Grid item xs={12} sm={6} md={3} key={tool.path}>
-                      <Link
-                        to={`/${tool.path}`}
-                        style={{ textDecoration: 'none', display: 'block' }}
-                      >
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            borderRadius: '10px',
-                            bgcolor: 'background.paper',
-                            border: `1px solid ${theme.palette.divider}`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1.25,
-                            transition:
-                              'border-color 150ms ease-out, background-color 150ms ease-out',
-                            '&:hover': {
-                              borderColor: accent.color,
-                              bgcolor: 'background.lightSecondary'
-                            }
-                          }}
+                <Grid container spacing={1.5}>
+                  {relatedTools.map((tool) => {
+                    const accent = getCategoryAccent(
+                      tool.type,
+                      theme.palette.mode === 'dark'
+                    );
+                    return (
+                      <Grid item xs={12} sm={6} md={3} key={tool.path}>
+                        <Link
+                          to={`/${tool.path}`}
+                          style={{ textDecoration: 'none', display: 'block' }}
                         >
                           <Box
                             sx={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: '8px',
-                              bgcolor: accent.bg,
-                              color: accent.color,
+                              p: 1.5,
+                              borderRadius: '10px',
+                              bgcolor: 'background.paper',
+                              border: `1px solid ${theme.palette.divider}`,
                               display: 'flex',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
+                              gap: 1.25,
+                              transition:
+                                'border-color 150ms ease-out, background-color 150ms ease-out',
+                              '&:hover': {
+                                borderColor: accent.color,
+                                bgcolor: 'background.lightSecondary'
+                              }
                             }}
                           >
-                            <Icon icon={tool.icon} fontSize={16} />
+                            <Box
+                              sx={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: '8px',
+                                bgcolor: accent.bg,
+                                color: accent.color,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}
+                            >
+                              <Icon icon={tool.icon} fontSize={16} />
+                            </Box>
+                            <Typography
+                              variant="body2"
+                              fontWeight={500}
+                              color="text.primary"
+                              noWrap
+                            >
+                              {t(tool.name)}
+                            </Typography>
                           </Box>
-                          <Typography
-                            variant="body2"
-                            fontWeight={500}
-                            color="text.primary"
-                            noWrap
-                          >
-                            {t(tool.name)}
-                          </Typography>
-                        </Box>
-                      </Link>
-                    </Grid>
-                  );
-                })}
-              </Grid>
-            </Box>
-          </>
+                        </Link>
+                      </Grid>
+                    );
+                  })}
+                </Grid>
+              </Box>
+            </>
+          )}
+        </Box>
+
+        {/* Optional right ad rail (visible on wide desktop screens when ads enabled) */}
+        {railEnabled('railRight') && (
+          <Box
+            data-rail
+            sx={{
+              display: 'none',
+              [largeEditor
+                ? '@container (min-width: 1580px)'
+                : '@container (min-width: 1200px)']: { display: 'block' },
+              flexShrink: 0,
+              alignSelf: 'stretch'
+            }}
+          >
+            <AdSlot slot="railRight" variant="rail" />
+          </Box>
         )}
       </Box>
-
-      {/* Optional right ad rail (visible on wide desktop screens when ads enabled) */}
-      {showRails && (
-        <Box sx={{ display: { xs: 'none', xl: 'block' }, flexShrink: 0 }}>
-          <AdSlot slot="railRight" variant="rail" />
-        </Box>
-      )}
     </Box>
   );
 }

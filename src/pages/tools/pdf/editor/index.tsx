@@ -1,3 +1,4 @@
+import UploadPanel from '@components/input/UploadPanel';
 import { useState, useEffect, useRef } from 'react';
 import { Box, Button } from '@mui/material';
 import { PDFViewer } from '@embedpdf/react-pdf-viewer';
@@ -43,8 +44,22 @@ export default function PdfEditor() {
     [src]
   );
 
+  if (!src)
+    return (
+      <UploadPanel
+        type="pdf"
+        accept={['application/pdf']}
+        onFiles={(files) => setSrc(URL.createObjectURL(files[0]))}
+      />
+    );
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: 'max(540px, 78dvh)'
+      }}
+    >
       <Box sx={{ p: 1 }}>
         <Button variant="contained" component="label">
           {t('editor.upload')}
