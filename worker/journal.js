@@ -209,7 +209,17 @@ export async function journal(request, env, stub) {
               escape(p.cover) +
               '" alt="' +
               escape(p.coverAlt) +
-              '"><article>' +
+              '">' +
+              (p.coverCredit?.kind === 'cc0'
+                ? '<small>Photo by <a href="' +
+                  escape(p.coverCredit.source) +
+                  '">' +
+                  escape(p.coverCredit.creator) +
+                  '</a> · CC0 · cropped</small>'
+                : p.coverCredit?.kind === 'ai'
+                  ? '<small>Illustration generated with FLUX.1 Schnell</small>'
+                  : '') +
+              '<article>' +
               render(marked.lexer(p.body)) +
               '</article></main>',
             { html: true }

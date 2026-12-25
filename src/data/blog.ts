@@ -11,6 +11,9 @@ export interface BlogPostFrontmatter {
   sourceUrl?: string;
   cover?: string;
   coverAlt?: string;
+  coverCredit?:
+    | { kind: 'cc0'; creator: string; source: string }
+    | { kind: 'ai' };
   revision?: string;
 }
 

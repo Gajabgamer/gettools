@@ -136,13 +136,15 @@ The dev server starts at `http://localhost:5173`.
 
 Open /admin/studio or /admin/analytics on toolso.me from any browser. Cloudflare Access protects /admin/* with an eight-hour email-code session for the owner. The Worker verifies the signed Access token and owner email before serving pages or API responses. When changing owners, update both the Cloudflare allow policy and the SHA-256 digest of the lowercase email in worker/owner.js. Sign out from the header when finished.
 
-1. Pick a question from the guides or start a blank post. Build an outline, test it with a small example, and record the result.
-2. Optionally ask Workers AI to turn the headline, summary and notes into a suggestion. Review the result and replace any verification prompts. The assistant permits 12 requests per UTC day. Notes and unused suggestions last only while the editor is open.
-3. Choose an illustration or upload a cover. Check the crop, add alternative text and preview the article. Save a draft before switching devices.
+1. Load trending headlines or search Hacker News and DEV. Open the original before relying on any claim. Draft from story sends only the headline as inspiration and keeps the source URL. Draft from idea uses a built-in prompt instead. Both prepare an editable headline, summary, article and photo keyword.
+2. In Writing assistant, generate from notes or rewrite up to 12,000 characters of an article. Review the suggestion before replacing text. Check facts, add an example and resolve verification markers. Cloudflare Workers AI allows 12 writing attempts per UTC day in this studio. Notes and unused suggestions last only while the editor is open.
+3. Choose a local cover, upload a file, search WordPress CC0 photos through Openverse or generate a FLUX illustration (six attempts per UTC day). Check the original photo and rights before use. The studio crops to 1200 by 690, stores a WebP copy with the article and displays its credit. Add alternative text and save before switching devices.
 4. Publishing creates a live snapshot in Cloudflare Durable Object storage. Drafts and live copies are separate. Cloud edits take precedence over repository Markdown for the same slug. They persist across deployments and are not committed to Git.
 5. The Worker updates the public blog, article HTML, and sitemap. Select the published post or all sitemap URLs to notify IndexNow. A receipt confirms submission only.
 
-After building, use `node scripts/check-owner.cjs` with local Wrangler 4 and Playwright Chromium to test locally signed Access assertions, owner access, draft privacy, image upload, publication and indexing. The local test substitutes responses for AI and IndexNow.
+6. After publication, edit the suggested caption and open X or Threads to review and send. Sharing never happens automatically.
+
+After building, use `node scripts/check-owner.cjs` with local Wrangler 4 and Playwright Chromium to test locally signed Access assertions, owner access, draft privacy, image upload, publication and indexing. The local test substitutes responses for discovery, photos, AI and IndexNow.
 
 ## Local content workflow
 

@@ -15,7 +15,7 @@ const privateHeaders = {
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pd.w.org; connect-src 'self' https://pd.w.org; font-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 };
 const reply = (data, status = 200, headers = {}) =>
   Response.json(data, { status, headers: { ...privateHeaders, ...headers } });

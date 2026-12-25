@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { News, CoverTools, Share, Story } from './EditorialTools';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -162,6 +163,8 @@ export default function Studio({ api }: { api: Client }) {
   const [notes, write] = useState('');
   const [suggestion, suggest] = useState('');
   const [preview, view] = useState(false);
+  const [keyword, photoTerm] = useState('laptop');
+  const [generation, reset] = useState(0);
   const [idea, select] = useState(0);
   const [scope, choose] = useState('sitemap');
   const [ready, loaded] = useState(false);
@@ -172,7 +175,7 @@ export default function Studio({ api }: { api: Client }) {
     info('');
     fail('');
   }
-  async function run(task: () => Promise<void>) {
+  const run = useCallback(async (task: () => Promise<void>) => {
     wait(true);
     fail('');
     info('');
@@ -183,17 +186,17 @@ export default function Studio({ api }: { api: Client }) {
     } finally {
       wait(false);
     }
-  }
-  async function list() {
+  }, []);
+  const list = useCallback(async () => {
     const data = await api('studio.list');
     saveList(data.drafts);
     publishList(mergePosts(data.published));
     record(data.lastIndex);
     loaded(true);
-  }
+  }, [api]);
   useEffect(() => {
     run(list);
-  }, []);
+  }, [run, list]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -218,6 +221,8 @@ export default function Studio({ api }: { api: Client }) {
         });
         setPost({ ...data.post, picture: data.picture });
       } else setPost({ ...item });
+      reset((v) => v + 1);
+      photoTerm('laptop');
       write('');
       suggest('');
       view(false);
@@ -297,6 +302,8 @@ export default function Studio({ api }: { api: Client }) {
         ') and [ADD a check the reader can repeat.]'
     });
     mark(true);
+    reset((v) => v + 1);
+    photoTerm(key === 'photos' ? 'camera' : 'laptop');
     write(task);
     suggest('');
     view(false);
@@ -304,6 +311,53 @@ export default function Studio({ api }: { api: Client }) {
       'Outline ready. Replace the bracketed prompts with your observations.'
     );
     fail('');
+  };
+  const generate = (story?: Story) => {
+    if (!discard()) return;
+    const [title, category, key, task, route] = ideas[idea];
+    if (
+      story &&
+      [...drafts, ...published].some((p) => p.sourceUrl === story.url)
+    )
+      return fail('This story is already in the library.');
+    run(async () => {
+      const ideaText = story
+        ? 'Headline for inspiration only: ' + story.title
+        : title + '\n' + task;
+      const data = await api('studio.assist', {
+        mode: 'story',
+        idea: ideaText
+      });
+      const slug = slugify(data.title) || 'new-story';
+      const taken = new Set([...drafts, ...published].map((p) => p.slug));
+      let candidate = slug;
+      for (let n = 2; taken.has(candidate); n++) candidate = slug + '-' + n;
+      const cover = story ? 'browser' : key;
+      setPost({
+        ...blank(),
+        title: data.title,
+        slug: candidate,
+        description: data.description,
+        body: data.suggestion,
+        category: story ? 'Tech' : category,
+        sourceUrl: story?.url || '',
+        relatedTools: story ? [] : [route],
+        cover: '/images/journal/' + cover + '.jpg',
+        coverAlt: art[cover as keyof typeof art]
+      });
+      reset((v) => v + 1);
+      photoTerm(data.keyword || 'laptop');
+      write(ideaText);
+      suggest('');
+      view(false);
+      mark(true);
+      info(
+        'Draft ready for review. Check facts and links, add your example and choose a cover. Save to keep it.'
+      );
+      document
+        .getElementById('article-editor')
+        ?.scrollIntoView({ block: 'start' });
+    });
   };
   const field = (
     k: 'title' | 'category' | 'description' | 'sourceUrl' | 'coverAlt',
@@ -413,6 +467,13 @@ export default function Studio({ api }: { api: Client }) {
         <Stack spacing={2.5} minWidth={0}>
           <Card sx={card}>
             <Stack spacing={2}>
+              <News
+                api={api}
+                run={run}
+                start={generate}
+                used={[...drafts, ...published].map((p) => p.sourceUrl || '')}
+              />
+              <Divider />
               <Typography variant="h6">Start with a real example</Typography>
               <Typography variant="body2" color="text.secondary">
                 Choose from {ideas.length} article prompts. Suggest another
@@ -434,7 +495,14 @@ export default function Studio({ api }: { api: Client }) {
               <Typography variant="body2" color="text.secondary">
                 {ideas[idea][3]}
               </Typography>
+              <Typography variant="caption">
+                AI drafts send the selected headline or idea to Cloudflare.
+                Review before publishing.
+              </Typography>
               <Stack direction="row" flexWrap="wrap" gap={1}>
+                <Button variant="contained" onClick={() => generate()}>
+                  Draft from idea
+                </Button>
                 <Button onClick={nextIdea}>Suggest another</Button>
                 <Button variant="outlined" onClick={start}>
                   Build an outline
@@ -442,7 +510,7 @@ export default function Studio({ api }: { api: Client }) {
               </Stack>
             </Stack>
           </Card>
-          <Card sx={card}>
+          <Card id="article-editor" sx={{ ...card, scrollMarginTop: 90 }}>
             <Stack spacing={2.5}>
               <Stack
                 direction="row"
@@ -494,8 +562,8 @@ export default function Studio({ api }: { api: Client }) {
                   <Typography variant="body2">
                     Add your observations, example and result. Only the
                     headline, summary and notes go to Cloudflare Workers AI when
-                    you request a draft. Leave out confidential details. Notes
-                    are temporary.
+                    you request a draft from notes. Rewriting sends the article
+                    body. Leave out confidential details. Notes are temporary.
                   </Typography>
                   <TextField
                     label="Notes and evidence"
@@ -517,6 +585,21 @@ export default function Studio({ api }: { api: Client }) {
                     variant="outlined"
                   >
                     Suggest a draft from notes
+                  </Button>
+                  <Button
+                    disabled={!post.body.trim()}
+                    onClick={() =>
+                      run(async () => {
+                        const data = await api('studio.assist', {
+                          mode: 'rewrite',
+                          idea: 'Improve clarity',
+                          article: post.body
+                        });
+                        suggest(data.suggestion);
+                      })
+                    }
+                  >
+                    Rewrite for clarity
                   </Button>
                   {suggestion && (
                     <>
@@ -607,6 +690,21 @@ export default function Studio({ api }: { api: Client }) {
               />
               <Divider />
               <Typography variant="h6">Cover image</Typography>
+              <CoverTools
+                key={generation}
+                api={api}
+                run={run}
+                post={post}
+                keyword={keyword}
+                apply={async (file, coverCredit) => {
+                  update({
+                    picture: await prepare(file),
+                    coverAlt: '',
+                    coverCredit
+                  });
+                  info('Cover selected. Add a description for screen readers.');
+                }}
+              />
               <Box
                 component="img"
                 alt={post.coverAlt}
@@ -646,6 +744,7 @@ export default function Studio({ api }: { api: Client }) {
                     onClick={() =>
                       update({
                         picture: '',
+                        coverCredit: undefined,
                         cover: '/images/journal/' + key + '.jpg',
                         coverAlt: alt
                       })
@@ -671,7 +770,11 @@ export default function Studio({ api }: { api: Client }) {
                     e.target.value = '';
                     if (file)
                       run(async () =>
-                        update({ picture: await prepare(file), coverAlt: '' })
+                        update({
+                          picture: await prepare(file),
+                          coverAlt: '',
+                          coverCredit: undefined
+                        })
                       );
                   }}
                 />
@@ -707,6 +810,9 @@ export default function Studio({ api }: { api: Client }) {
                   </Button>
                 )}
               </Stack>
+              {post.status === 'published' && !dirty && (
+                <Share key={post.slug} post={post} />
+              )}
             </Stack>
           </Card>
         </Stack>
