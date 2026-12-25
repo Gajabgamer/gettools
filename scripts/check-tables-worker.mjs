@@ -165,6 +165,16 @@ try {
     ).status,
     429
   );
+  payload.kind = 'inspect';
+  payload.steps = [
+    { op: 'frequencies', arguments: JSON.stringify({ columns: ['Name'] }) }
+  ];
+  assert.deepEqual(
+    (await (await tables(agentRequest(), enabled, ok)).json()).steps,
+    [{ op: 'frequencies', column: 'Name' }]
+  );
+  payload.steps = [{ op: 'metric', arguments: '{"op":"edit"}' }];
+  assert.equal((await tables(agentRequest(), enabled, ok)).status, 422);
   payload.kind = 'implement';
   payload.steps = [];
   assert.equal((await tables(agentRequest(), enabled, ok)).status, 422);
