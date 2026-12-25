@@ -90,6 +90,29 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
     ]
   },
   {
+    path: 'tables',
+    name: 'Tables',
+    shortDescription:
+      'Clean CSV files, save reusable recipes and compare two spreadsheets by ID. Export to Excel.',
+    icon: 'lucide:table-2',
+    category: 'csv',
+    categoryLabel: 'Data',
+    badge: 'BETA',
+    keywords: [
+      'tables',
+      'csv',
+      'tsv',
+      'compare',
+      'changes',
+      'spreadsheet',
+      'excel',
+      'recipe',
+      'duplicates',
+      'clean',
+      'xlsx'
+    ]
+  },
+  {
     path: 'blog',
     name: 'Blog',
     shortDescription:

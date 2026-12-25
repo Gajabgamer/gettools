@@ -29,6 +29,7 @@ const InfoPage = lazy(() => import('../pages/info'));
 const BlogIndexPage = lazy(() => import('../pages/blog'));
 const BlogPostPage = lazy(() => import('../pages/blog/post'));
 const OnlineClipboardPage = lazy(() => import('../pages/online-clipboard'));
+const TablesPage = lazy(() => import('../pages/tables'));
 const ExtensionsPage = lazy(() => import('../pages/extensions'));
 
 const routes: RouteObject[] = [
@@ -39,6 +40,10 @@ const routes: RouteObject[] = [
   {
     path: '/online-clipboard',
     element: <OnlineClipboardPage />
+  },
+  {
+    path: '/tables',
+    element: <TablesPage />
   },
   {
     path: '/extensions',

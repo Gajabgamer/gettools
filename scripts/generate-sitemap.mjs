@@ -24,6 +24,7 @@ const categories = new Set();
 const routes = new Set([
   '/',
   '/online-clipboard',
+  '/tables',
   '/extensions',
   '/guides',
   '/blog',
