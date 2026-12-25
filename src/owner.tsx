@@ -1,3 +1,6 @@
+import { lazy, Suspense } from 'react';
+const Studio = lazy(() => import('./studio'));
+const studio = location.pathname === '/admin/studio';
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import {
@@ -492,13 +495,17 @@ function Dashboard({ report }: { report: Report }) {
 }
 
 async function api(action: string, input: Record<string, unknown> = {}) {
-  const r = await fetch('/admin/analytics/api', {
+  const r = await fetch(studio ? '/admin/studio/api' : '/admin/analytics/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store',
     body: JSON.stringify({ action, ...input })
   });
-  if (!r.ok) throw new Error('Unavailable');
+  if (!r.ok)
+    throw new Error(
+      (await r.json().catch(() => ({}))).error ||
+        'Session expired or unavailable. Sign in again.'
+    );
   return r.json();
 }
 function Owner() {
@@ -519,10 +526,16 @@ function Owner() {
     try {
       const status = await api('status');
       enroll(!status.registered);
-      show(status.current ? await api('report') : null);
+      show(
+        status.current
+          ? studio
+            ? { rows: [], totals: [], expires: status.expires, asOf: '' }
+            : await api('report')
+          : null
+      );
     } catch {
-      show(null);
-      fail('Unable to load analytics. Please refresh.');
+      if (!studio) show(null);
+      fail('Unable to check access. Please refresh.');
     } finally {
       loading(false);
     }
@@ -604,7 +617,10 @@ function Owner() {
               href="/"
               sx={{ mr: 'auto', textDecoration: 'none' }}
             >
-              <BrandWordmark markSize={32} />
+              <BrandWordmark
+                markSize={32}
+                compact={studio && !!report && window.innerWidth < 375}
+              />
             </Box>
             <Chip
               size="small"
@@ -612,6 +628,12 @@ function Owner() {
               label="Owner only"
               sx={{ mr: 1, display: { xs: 'none', sm: 'inline-flex' } }}
             />
+            <Button
+              size="small"
+              href={studio ? '/admin/analytics' : '/admin/studio'}
+            >
+              {studio ? 'Analytics' : 'Studio'}
+            </Button>
             <IconButton aria-label="Change theme" onClick={() => toggle(!dark)}>
               {dark ? <LightModeOutlined /> : <DarkModeOutlined />}
             </IconButton>
@@ -619,6 +641,7 @@ function Owner() {
               <>
                 <IconButton
                   aria-label="Refresh"
+                  sx={{ display: studio ? 'none' : 'inline-flex' }}
                   disabled={busy}
                   onClick={refresh}
                 >
@@ -644,7 +667,13 @@ function Owner() {
           </Alert>
         )}
         {report ? (
-          <Dashboard report={report} />
+          studio ? (
+            <Suspense fallback={<LinearProgress />}>
+              <Studio api={api} />
+            </Suspense>
+          ) : (
+            <Dashboard report={report} />
+          )
         ) : (
           <Card
             sx={{
@@ -669,14 +698,16 @@ function Owner() {
                 <Fingerprint color="primary" sx={{ fontSize: 38 }} />
               </Box>
               <Typography variant="h5" component="h1" fontWeight={700}>
-                Extension analytics
+                {studio ? 'Publishing studio' : 'Extension analytics'}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {busy
                   ? 'Checking access…'
                   : setup
                     ? 'Enter your private setup code to register the owner passkey.'
-                    : 'Use your owner passkey to view download trends and traffic sources.'}
+                    : studio
+                      ? 'Use your owner passkey to manage posts and indexing.'
+                      : 'Use your owner passkey to view download trends and traffic sources.'}
               </Typography>
               {setup && (
                 <TextField

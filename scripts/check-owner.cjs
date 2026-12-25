@@ -13,7 +13,28 @@ const assert = require('node:assert/strict'),
   fs.mkdirSync('./.wrangler', { recursive: true });
   const dir = fs.mkdtempSync('./.wrangler/test-owner-');
   for (const file of fs.readdirSync('worker')) {
-    const content = fs.readFileSync('worker/' + file, 'utf8');
+    const content = fs
+      .readFileSync('worker/' + file, 'utf8')
+      .replace('../src/data/covers.json', '../../src/data/covers.json')
+      .replace("url.origin === 'https://toolso.me'", "url.port === '8766'")
+      .replace(
+        "await fetch('https://api.indexnow.org/indexnow',",
+        "await (async(_,opts)=>{const payload=JSON.parse(opts.body);return new Response('',{status:payload.urlList.length===2?202:400})})('local',"
+      )
+      .replace(
+        'await env.AI.run(',
+        "await (async()=>({response:'Test suggestion'}))("
+      );
+    if (file === 'studio.js') {
+      assert(
+        !content.includes('https://api.indexnow.org/'),
+        'IndexNow must be mocked in local tests'
+      );
+      assert(
+        !content.includes('env.AI.run('),
+        'AI must be mocked in local tests'
+      );
+    }
     fs.writeFileSync(
       dir + '/' + file,
       file === 'owner.js'
@@ -27,8 +48,12 @@ const assert = require('node:assert/strict'),
         : content
     );
   }
+  const localConfig = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+  delete localConfig.ai;
+  localConfig.assets.directory = '../../dist';
+  fs.writeFileSync(dir + '/wrangler.json', JSON.stringify(localConfig));
   const worker = await unstable_dev(dir + '/index.js', {
-    config: 'wrangler.jsonc',
+    config: dir + '/wrangler.json',
     local: true,
     persist: false,
     vars: {
@@ -118,6 +143,105 @@ const assert = require('node:assert/strict'),
     await p.getByText('Sign in with passkey').click();
     await p.getByText('Group 1', { exact: true }).waitFor();
     assert.equal((await call('report')).status, 401);
+    const studio = base + '/admin/studio/api';
+    const request = async (action, input = {}) =>
+      p.request.post(studio, {
+        headers: { origin: base },
+        data: { action, ...input }
+      });
+    assert.equal(
+      (
+        await fetch(studio, {
+          method: 'POST',
+          headers: { origin: base, 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'studio.list' })
+        })
+      ).status,
+      403
+    );
+    assert.equal(
+      (
+        await p.request.post(api, {
+          headers: { origin: base },
+          data: { action: 'studio.list' }
+        })
+      ).status(),
+      403
+    );
+    await p.goto(base + '/admin/studio');
+    await p.getByText('Private drafts · 0').waitFor();
+    await p.getByText('Build an outline').click();
+    await p
+      .getByLabel('Search and article summary')
+      .fill('A sample story for local tests.');
+    await p
+      .getByLabel('Markdown', { exact: true })
+      .fill(
+        'A private paragraph.\n\n## Testing the reader\n\nAn example with **emphasis** and [a tool](/online-clipboard).'
+      );
+    await p
+      .locator('input[type=file]')
+      .setInputFiles('public/images/journal/photos.jpg');
+    await p.waitForFunction(
+      () => !!document.querySelector('img[src^="data:image/webp"]')
+    );
+    await p.getByLabel('Describe your cover').fill('Sample upload');
+    assert(
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    );
+    await p.getByText('Save draft').click();
+    await p.getByText('Private drafts · 1').waitFor();
+    const slug = 'how-to-keep-leading-zeros-when-opening-a-csv';
+    assert(!(await (await fetch(base + '/api/blog')).text()).includes(slug));
+    assert.equal(
+      (await fetch(base + '/blog-covers/' + slug + '.webp')).status,
+      404
+    );
+    assert.equal(
+      (
+        await request('studio.save', { slug, title: 'Conflicting version' })
+      ).status(),
+      409
+    );
+    await p.setViewportSize({ width: 1366, height: 880 });
+    if (process.env.STUDIO_SHOTS)
+      await p.screenshot({ path: '../studio-desktop.png', fullPage: true });
+    p.on('dialog', (d) => d.accept());
+    await p.getByRole('button', { name: 'Publish', exact: true }).click();
+    await p.getByText('View live').waitFor();
+    const page = await fetch(base + '/blog/' + slug);
+    const html = await page.text();
+    assert.equal(page.status, 200);
+    assert(
+      html.includes('<article><p>A private paragraph.</p>') &&
+        html.includes(
+          'rel="canonical" data-react-helmet="true" href="https://toolso.me/blog/' +
+            slug +
+            '"'
+        )
+    );
+    assert((await (await fetch(base + '/sitemap.xml')).text()).includes(slug));
+    assert.equal(
+      (await fetch(base + '/blog-covers/' + slug + '.webp')).headers.get(
+        'content-type'
+      ),
+      'image/webp'
+    );
+    const receipt = await (await request('studio.index', { slug })).json();
+    assert.equal(receipt.submitted, 2, JSON.stringify(receipt));
+    assert.equal(
+      (await (await request('studio.assist', { idea: 'Sample' })).json())
+        .suggestion,
+      'Test suggestion'
+    );
+    await p.goto(base + '/blog/' + slug);
+    await p.locator('article.gt-prose').waitFor();
+    assert(
+      await p.getByText('Testing the reader', { exact: true }).first().count()
+    );
+    console.log(
+      'PASS private studio, cover, conflicts, publishing, SSR, sitemap, mock AI and mock IndexNow'
+    );
     console.log(
       'PASS sign in, logout, another visitor denied, filters, populated report, mobile'
     );

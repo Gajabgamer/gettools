@@ -5,6 +5,8 @@ date: "2026-12-22"
 updated: "2026-12-22"
 description: "Format, minify, and validate API responses or config files locally using your terminal or a browser-based JSON tool so tokens and user data stay off remote servers."
 category: "Data"
+cover: "/images/journal/code.jpg"
+coverAlt: "A padlock over a block of structured data"
 status: "published"
 readMinutes: 3
 relatedTools: ["/json/prettify", "/json/minify", "/json/json-to-csv"]

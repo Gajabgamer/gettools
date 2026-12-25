@@ -2,6 +2,7 @@
   "name": "gettools",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-22",
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

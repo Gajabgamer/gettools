@@ -1,3 +1,4 @@
+import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
 import { downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
@@ -146,6 +147,21 @@ export default {
     }
     if (/^\/owner(?:\.html)?\/?$/i.test(pathname)) return jsonRes(404, {});
 
+    if (
+      url.origin === 'https://toolso.me' &&
+      request.method === 'GET' &&
+      /^\/(?:sitemap\.xml|(?:api\/)?blog(?:\/[a-z0-9-]+)?|blog-covers\/[a-z0-9-]+\.webp)$/.test(
+        pathname
+      )
+    ) {
+      try {
+        const page = await journal(request, env, getStatsStub(env));
+        if (page) return page;
+      } catch {
+        if (pathname.startsWith('/api/blog')) return jsonRes(503, {});
+        console.warn('journal_read_failed');
+      }
+    }
     // Public read-only extension download counts
     if (request.method === 'GET' && pathname === '/api/stats/extensions') {
       const stub = getStatsStub(env);

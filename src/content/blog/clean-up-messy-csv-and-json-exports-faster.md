@@ -1,10 +1,12 @@
 ---
-title: "A Faster Workflow for Cleaning Messy CSV and JSON Exports"
+title: "How to Clean Up Messy CSV and JSON Exports"
 slug: "clean-up-messy-csv-and-json-exports-faster"
 date: "2026-12-24"
 updated: "2026-12-24"
 description: "Spot broken rows, fix regional Excel separators, validate API payloads, and convert JSON arrays into clean spreadsheets directly inside your browser."
 category: "Data"
+cover: "/images/journal/tables.jpg"
+coverAlt: "A code sheet and a spreadsheet with one row highlighted"
 status: "published"
 readMinutes: 5
 relatedTools: ["/csv/find-incomplete-csv-records", "/csv/change-csv-separator", "/json/prettify", "/json/json-to-csv"]

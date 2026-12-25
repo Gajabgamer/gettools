@@ -10,7 +10,7 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 import { USE_CASES } from '../../data/useCases';
 import { INFO_PAGES } from '../../data/legalPages';
-import { BLOG_POSTS } from '../../data/blog';
+import { useJournal } from '../../data/useJournal';
 import { Mode } from '../App';
 import Navbar from '../Navbar';
 import Sidebar from './Sidebar';
@@ -29,12 +29,12 @@ export default function AppShell({
 }: AppShellProps) {
   const theme = useTheme();
   const location = useLocation();
+  const { posts: BLOG_POSTS } = useJournal();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const isBrowsePage =
     location.pathname === '/' ||
     location.pathname === '/guides' ||
-    location.pathname === '/blog' ||
     location.pathname.startsWith('/categories/');
 
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(

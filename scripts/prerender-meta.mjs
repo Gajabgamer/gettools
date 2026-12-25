@@ -136,6 +136,8 @@ function loadBlogPosts() {
     } catch {}
     posts.push({
       title: unquote(meta.title || slug),
+      cover: unquote(meta.cover || '') || '/images/journal/browser.jpg',
+      coverAlt: unquote(meta.coverAlt || ''),
       slug,
       date: unquote(meta.date || ''),
       updated: unquote(meta.updated || meta.date || ''),
@@ -918,6 +920,7 @@ for (const post of blogPosts) {
       {
         '@type': 'Article',
         headline: post.title,
+        image: SITE_URL + post.cover,
         description: post.description,
         url: canonical,
         datePublished: post.date || undefined,
@@ -949,13 +952,14 @@ for (const post of blogPosts) {
     `<h1>${esc(post.title)}</h1>`,
     `<p>${esc(post.description)}</p>`,
     post.date ? `<p><small>${esc(post.date)} · ${post.readMinutes} min read</small></p>` : '',
+    `<img src="${esc(post.cover)}" width="1200" height="690" style="max-width:100%;height:auto" alt="${esc(post.coverAlt)}">`,
     `<article>${renderedArticle}</article>`,
     relatedHtml
   ].join('\n');
 
   writeRouteFile(
     route,
-    injectHeadAndBody(route, `${post.title} | Toolso.me Blog`, post.description, articleJsonLd, bodyHtml)
+    injectHeadAndBody(route, `${post.title} | Toolso.me Blog`, post.description, articleJsonLd, bodyHtml).replace('</head>', `<meta data-react-helmet="true" property="og:image" content="${SITE_URL}${esc(post.cover)}"><meta data-react-helmet="true" name="twitter:card" content="summary_large_image"></head>`)
   );
   count += 1;
 }

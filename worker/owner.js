@@ -1,3 +1,4 @@
+import { edit } from './studio.js';
 import {
   generateRegistrationOptions,
   generateAuthenticationOptions,
@@ -34,7 +35,11 @@ async function hash(value) {
 export async function ownerRoute(request, env, stub) {
   const url = new URL(request.url);
   if (url.origin !== origin) return deny();
-  if (url.pathname === '/admin/analytics' && request.method === 'GET') {
+  const studio = url.pathname === '/admin/studio/api';
+  if (
+    ['/admin/analytics', '/admin/studio'].includes(url.pathname) &&
+    request.method === 'GET'
+  ) {
     const page = await env.ASSETS.fetch(origin + '/owner');
     if (!page.ok) return reply({}, 503);
     return new Response(page.body, {
@@ -42,11 +47,12 @@ export async function ownerRoute(request, env, stub) {
     });
   }
   if (
-    url.pathname !== '/admin/analytics/api' ||
+    (!studio && url.pathname !== '/admin/analytics/api') ||
     request.method !== 'POST' ||
     request.headers.get('origin') !== origin ||
     request.headers.get('content-type') !== 'application/json' ||
-    Number(request.headers.get('content-length') || Infinity) > 32768
+    Number(request.headers.get('content-length') || Infinity) >
+      (studio ? 900000 : 32768)
   )
     return deny();
   const session = (request.headers.get('cookie') || '')
@@ -58,6 +64,7 @@ export async function ownerRoute(request, env, stub) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'X-Owner-Area': studio ? 'studio' : 'analytics',
       'X-Owner-Session': session ? await hash(session) : ''
     },
     body: await request.text()
@@ -87,10 +94,27 @@ export async function ownerAction(request, store, env) {
       age +
       '; Path=/; Secure; HttpOnly; SameSite=Strict'
   });
-  if (body.action === 'status') return reply({ registered: !!owner, current });
+  if (body.action === 'status')
+    return reply({
+      registered: !!owner,
+      current,
+      expires: current ? session.expires : undefined
+    });
   if (body.action === 'logout') {
     if (current) kv.delete('ownerSession');
     return reply({}, 200, makeCookie('', 0));
+  }
+  if (typeof body.action === 'string' && body.action.startsWith('studio.')) {
+    if (!current || request.headers.get('X-Owner-Area') !== 'studio')
+      return deny();
+    try {
+      return await edit(body, store, env, reply);
+    } catch {
+      return reply(
+        { error: 'Could not complete the action. Please retry.' },
+        500
+      );
+    }
   }
   if (body.action === 'report') {
     if (!current) return reply({}, 401);
