@@ -33,7 +33,6 @@ export default function AppShell({
 
   const isBrowsePage =
     location.pathname === '/' ||
-    location.pathname === '/online-clipboard' ||
     location.pathname === '/guides' ||
     location.pathname === '/blog' ||
     location.pathname.startsWith('/categories/');
