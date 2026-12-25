@@ -279,6 +279,15 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
 let count = 0;
 
 // 1. Homepage (/) with full crawlable directory of categories, guides, and tools
+const PUBLISHER = {
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: 'Toolso.me',
+  alternateName: ['Toolsome', 'GetTools'],
+  url: `${SITE_URL}/`,
+  logo: `${SITE_URL}/web-app-manifest-maskable-512.png`
+};
+
 const homeJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -289,18 +298,14 @@ const homeJsonLd = {
       url: `${SITE_URL}/`,
       name: 'Toolso.me',
       description:
-        'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
+        'Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.',
       inLanguage: 'en',
       publisher: { '@id': `${SITE_URL}/#organization` }
       },
-      {
-        '@type': 'Organization',
-        '@id': `${SITE_URL}/#organization`,
-        name: 'Toolso.me',
-        url: `${SITE_URL}/`
-    },
+      PUBLISHER,
     {
       '@type': 'WebApplication',
+      publisher: PUBLISHER,
       '@id': `${SITE_URL}/#webapp`,
       name: 'Toolso.me',
       url: `${SITE_URL}/`,
@@ -309,13 +314,13 @@ const homeJsonLd = {
       browserRequirements: 'Requires a modern browser with JavaScript enabled.',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      description: `Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.`
+      description: `Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.`
     }
   ]
 };
 
 const homeBody = [
-  `<header><h1>All Tools</h1><p>${toolsList.length} free browser utilities for images, PDFs, media, text, and data. Edit files locally in your browser.</p></header>
+  `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and 11 lightweight browser extensions.</p></header>
   <nav aria-label="More utilities"><a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
@@ -336,6 +341,7 @@ const homeBody = [
         )
         .join('')}</ul></section>`;
     }),
+  '<section><h2>About Toolsome</h2><p>Toolsome is the collection of free browser tools at Toolso.me. Resize photos, merge PDFs and format code on your device without creating an account.</p></section>',
   `<footer><nav aria-label="Site information"><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Contact</a></nav></footer>`
 ].join('\n');
 
@@ -343,8 +349,8 @@ writeRouteFile(
   '/',
   injectHeadAndBody(
     '/',
-    'Toolso.me | Free Online Tools for Images, PDF, Audio and More',
-    'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
+    'Toolsome (Toolso.me) – Free Online Tools for Images, PDF & More',
+    'Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.',
     homeJsonLd,
     homeBody
   )
@@ -365,6 +371,7 @@ const clipJsonLd = {
   '@graph': [
     {
       '@type': 'WebApplication',
+      publisher: PUBLISHER,
       name: 'Toolso.me Online Clipboard',
       url: clipUrl,
       applicationCategory: 'UtilitiesApplication',
@@ -482,7 +489,7 @@ const extJsonLd = {
 const extBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
   `<h1>Browser Extensions (Free During Beta)</h1>`,
-  `<p>${esc(extDesc)}</p>`,
+  `<p>Explore browser extensions by Toolsome. ${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
   ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
   `</ul></section>`,
@@ -525,7 +532,7 @@ const guidesJsonLd = {
 const guidesBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Guides</nav>`,
   `<h1>Guides &amp; Use Cases</h1>`,
-  `<p>${useCases.length} focused guides paired with live browser tools, quick reference tables, and FAQs. Every file stays on your device.</p>`,
+  `<p>${useCases.length} guides by Toolsome with working examples, reference tables and answers to common questions.</p>`,
   `<ul>${useCases
     .map(
       (g) =>
@@ -566,6 +573,7 @@ for (const tool of toolsList) {
   const graph = [
     {
       '@type': 'WebApplication',
+      publisher: PUBLISHER,
       '@id': `${canonical}#app`,
       name: tool.name,
       url: canonical,
@@ -877,7 +885,7 @@ const blogIndexJsonLd = {
 
 const blogIndexBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Blog</nav>`,
-  `<h1>Blog</h1>`,
+  `<h1>The Toolsome Blog</h1>`,
   `<p>Practical developer tips, real code snippets, and workflow notes paired with free browser utilities.</p>`,
   blogPosts.length
     ? `<ul>${blogPosts
@@ -915,7 +923,7 @@ for (const post of blogPosts) {
         datePublished: post.date || undefined,
         dateModified: post.updated || post.date || undefined,
         author: { '@type': 'Organization', name: 'Toolso.me', url: `${SITE_URL}/about` },
-        publisher: { '@type': 'Organization', name: 'Toolso.me', url: `${SITE_URL}/` },
+        publisher: PUBLISHER,
         mainEntityOfPage: canonical
       },
       {

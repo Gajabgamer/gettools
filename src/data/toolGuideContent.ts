@@ -898,7 +898,7 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
       'Check for cover sheets and duplicate scans before merging. Each input contributes all its pages.'
     ],
     overview:
-      'Combine two or more PDF files into a single organized document directly in your browser. Whether you are bundling scanned receipts, assembling job application packets, or joining exported report chapters, pages remain sharp with selectable text preserved.',
+      'Use Toolsome to combine two or more PDFs in your browser. Whether you are bundling scanned receipts, assembling job application packets, or joining exported report chapters, pages remain sharp with selectable text preserved.',
     technicalDetails:
       'Merge PDF parses each input file page tree using pdf lib inside browser memory, copies page objects and embedded fonts into a fresh PDF document, and streams out a downloadable binary without touching a remote server.',
     useCases: [
@@ -1110,7 +1110,7 @@ export const TOOL_DOC_OVERRIDES: Record<string, ToolDocOverride> = {
       ...CATEGORY_DOCS['image-generic'].faqs.slice(0, 1)
     ],
     overview:
-      'Resize images to exact pixel widths, heights, or percentages while maintaining crisp proportions. Ideal for passport photos, profile pictures, app icons, and blog thumbnails.',
+      'Use Toolsome to resize photos by width, height or percentage while keeping their proportions. Ideal for passport photos, profile pictures, app icons, and blog thumbnails.',
     technicalDetails:
       'Resampling draws the source bitmap onto a target HTML5 Canvas using high quality browser interpolation before encoding the resized output locally.',
     relatedGuideSlug: 'resize-passport-photo-online',

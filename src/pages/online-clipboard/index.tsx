@@ -21,7 +21,7 @@ import { Icon } from '@iconify/react';
 import QRCode from 'qrcode';
 import imageCompression from 'browser-image-compression';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
-import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
+import { PUBLISHER, buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
 import ShareButton from '@components/ShareButton';
 import {
   decryptBytes,
@@ -562,6 +562,7 @@ export default function OnlineClipboardPage({
     '@graph': [
       {
         '@type': 'WebApplication',
+        publisher: PUBLISHER,
         name: 'Toolso.me Online Clipboard',
         url: canonicalUrl,
         applicationCategory: 'UtilitiesApplication',

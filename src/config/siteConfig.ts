@@ -11,6 +11,15 @@ export function buildCanonicalUrl(routePath: string): string {
   return `${SITE_URL}${clean.replace(/\/+$/, '')}`;
 }
 
+export const PUBLISHER = {
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: 'Toolso.me',
+  alternateName: ['Toolsome', 'GetTools'],
+  url: `${SITE_URL}/`,
+  logo: `${SITE_URL}/web-app-manifest-maskable-512.png`
+};
+
 export function buildHomepageJsonLd() {
   return {
     '@context': 'https://schema.org',
@@ -22,18 +31,14 @@ export function buildHomepageJsonLd() {
         url: `${SITE_URL}/`,
         name: SITE_NAME,
         description:
-          'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
+          'Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.',
         inLanguage: 'en',
         publisher: { '@id': `${SITE_URL}/#organization` }
       },
-      {
-        '@type': 'Organization',
-        '@id': `${SITE_URL}/#organization`,
-        name: 'Toolso.me',
-        url: `${SITE_URL}/`
-      },
+      PUBLISHER,
       {
         '@type': 'WebApplication',
+        publisher: PUBLISHER,
         '@id': `${SITE_URL}/#webapp`,
         name: SITE_NAME,
         url: `${SITE_URL}/`,
@@ -48,7 +53,7 @@ export function buildHomepageJsonLd() {
           priceCurrency: 'USD'
         },
         description:
-          'Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices.',
+          'Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.',
         featureList: [
           'Image compression, resizing, cropping, OCR, and background removal',
           'PDF merge, split, rotate, protect, and PDF-to-PNG conversion',

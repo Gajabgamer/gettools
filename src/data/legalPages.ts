@@ -34,12 +34,12 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/about',
     navLabel: 'About',
     schemaType: 'AboutPage',
-    metaTitle: 'About Toolso.me | Free Privacy-First Browser Utilities',
+    metaTitle: 'About Toolsome | Toolso.me',
     metaDescription:
       'Learn how Toolso.me runs 134 free image, PDF, video, audio, text, and developer utilities directly inside your browser without uploading files to a server.',
-    title: 'About Toolso.me',
+    title: 'About Toolsome',
     subtitle:
-      'A fast, clutter-free collection of everyday browser utilities designed to keep your files on your own device.',
+      'Toolsome is the collection of free browser tools at Toolso.me. Resize photos, merge PDFs and format code on your device without creating an account.',
     sections: [
       {
         heading: 'What We Build',
@@ -100,7 +100,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'If you spot a bug, want to suggest a new browser utility, or have a question about how a tool handles a file format, reach out through our Contact page.'
         ],
-        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
+        links: [{ label: 'Contact Toolsome', href: '/contact' }]
       }
     ]
   },
@@ -114,7 +114,7 @@ export const INFO_PAGES: InfoPageData[] = [
       'Read how Toolso.me handles files locally in your browser, uses local storage for preferences, and discloses cookies and third-party advertising such as Google AdSense.',
     title: 'Privacy Policy',
     subtitle:
-      'How Toolso.me protects your files through client-side processing and how cookies, storage, and third-party advertising are handled.',
+      'How Toolsome protects your files at Toolso.me and how cookies, storage, and third-party advertising are handled.',
     lastUpdated: INFO_LAST_UPDATED,
     sections: [
       {
@@ -208,7 +208,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'If you have questions about this Privacy Policy or wish to exercise any applicable privacy rights, please email us via our Contact page.'
         ],
-        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
+        links: [{ label: 'Contact Toolsome', href: '/contact' }]
       }
     ]
   },
@@ -296,7 +296,7 @@ export const INFO_PAGES: InfoPageData[] = [
         paragraphs: [
           'Questions about these Terms of Service can be sent through our Contact page.'
         ],
-        links: [{ label: 'Contact Toolso.me', href: '/contact' }]
+        links: [{ label: 'Contact Toolsome', href: '/contact' }]
       }
     ]
   },
@@ -305,10 +305,10 @@ export const INFO_PAGES: InfoPageData[] = [
     route: '/contact',
     navLabel: 'Contact',
     schemaType: 'ContactPage',
-    metaTitle: 'Contact Toolso.me | Support, Bugs & Feedback',
+    metaTitle: 'Contact Toolsome | Support and Feedback at Toolso.me',
     metaDescription:
       'Contact the Toolso.me team to report a bug, suggest a new browser tool, ask a privacy question, or discuss partnerships.',
-    title: 'Contact Toolso.me',
+    title: 'Contact Toolsome',
     subtitle:
       'Questions, bug reports, new tool suggestions, or privacy inquiries are always welcome.',
     sections: [

@@ -15,7 +15,7 @@ import AdSlot from './ads/AdSlot';
 import ToolGuideSection from './ToolGuideSection';
 import { adsConfig } from 'config/adsConfig';
 import { getCategoryAccent } from 'config/uiConfig';
-import { buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
+import { PUBLISHER, buildCanonicalUrl, SITE_URL } from 'config/siteConfig';
 import { getToolDocumentation } from '../data/toolGuideContent';
 
 export const FileWorkflow = React.createContext(false);
@@ -88,6 +88,7 @@ export default function ToolLayout({
     '@graph': [
       {
         '@type': 'WebApplication',
+        publisher: PUBLISHER,
         '@id': `${canonicalUrl}#app`,
         name: toolTitle,
         url: canonicalUrl,

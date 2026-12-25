@@ -83,19 +83,19 @@ export default function Home() {
     >
       <Helmet>
         <title>
-          Toolso.me | Free Online Tools for Images, PDF, Audio and More
+          Toolsome (Toolso.me) – Free Online Tools for Images, PDF &amp; More
         </title>
         <meta
           name="description"
-          content="Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices."
+          content="Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up."
         />
         <meta
           property="og:title"
-          content="Toolso.me | Free Online Tools for Images, PDF, Audio and More"
+          content="Toolsome (Toolso.me) – Free Online Tools for Images, PDF &amp; More"
         />
         <meta
           property="og:description"
-          content="Resize images, merge PDFs, trim audio and format JSON in your browser. Explore free tools, step-by-step guides and a temporary clipboard for sharing across devices."
+          content="Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up."
         />
         <link rel="canonical" href={`${SITE_URL}/`} />
         <script type="application/ld+json">
@@ -121,8 +121,8 @@ export default function Home() {
           color="text.secondary"
           sx={{ fontSize: '0.9rem', maxWidth: '68ch' }}
         >
-          {tools.length} free browser utilities, plus Online Clipboard and 11
-          lightweight browser extensions.
+          Toolsome offers {tools.length} free browser utilities, Online
+          Clipboard and 11 lightweight browser extensions.
         </Typography>
       </Box>
 
@@ -289,8 +289,8 @@ export default function Home() {
             },
             {
               icon: 'lucide:zap',
-              title: 'Built for fast daily work',
-              body: 'Open any tool directly with no account creation, no email wall, and no watermarked exports. Star your frequent utilities or press Ctrl+K to jump straight to what you need.'
+              title: 'About Toolsome',
+              body: 'Toolsome is the collection of free browser tools at Toolso.me. Resize photos, merge PDFs and format code on your device without creating an account.'
             },
             {
               icon: 'lucide:book-open',
