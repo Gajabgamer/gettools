@@ -20,6 +20,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: { main: 'index.html', owner: 'owner.html' },
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],

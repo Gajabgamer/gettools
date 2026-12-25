@@ -1,3 +1,4 @@
+import { ownerRoute } from './owner.js';
 import { downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
 export { ClipStore } from './clip-store.js';
@@ -134,6 +135,16 @@ export default {
       request = new Request(url, request);
     }
     const pathname = url.pathname;
+
+    if (pathname.startsWith('/admin/')) {
+      if (
+        !allowRate(request.headers.get('CF-Connecting-IP'), 'owner', 60, 60000)
+      ) {
+        return jsonRes(429, {});
+      }
+      return ownerRoute(request, env, getStatsStub(env));
+    }
+    if (/^\/owner(?:\.html)?\/?$/i.test(pathname)) return jsonRes(404, {});
 
     // Public read-only extension download counts
     if (request.method === 'GET' && pathname === '/api/stats/extensions') {
