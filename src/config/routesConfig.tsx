@@ -32,7 +32,9 @@ const OnlineClipboardPage = lazy(() => import('../pages/online-clipboard'));
 const TablesPage = lazy(() => import('../pages/tables'));
 const ExtensionsPage = lazy(() => import('../pages/extensions'));
 
+const Desk = lazy(() => import('../pages/desk'));
 const routes: RouteObject[] = [
+  { path: '/desk', element: <Desk /> },
   {
     path: '/',
     element: <Home />
