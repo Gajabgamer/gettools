@@ -27,8 +27,16 @@ export default function ImageEditor({ title }: ToolComponentProps) {
     }
   }, []);
 
+  React.useEffect(
+    () => () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    },
+    [imageUrl]
+  );
+
   const onCloseEditor = (reason: string) => {
     setIsEditorOpen(false);
+    setInput(null);
     setImageUrl(null);
   };
 

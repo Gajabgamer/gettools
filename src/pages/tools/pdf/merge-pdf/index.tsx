@@ -1,67 +1,80 @@
 import { useState } from 'react';
+import { Stack, Button, Alert, Typography } from '@mui/material';
 import ToolFileResult from '@components/result/ToolFileResult';
-import ToolContent from '@components/ToolContent';
-import { ToolComponentProps } from '@tools/defineTool';
+import ToolMultiplePdfInput from '@components/input/ToolMultiplePdfInput';
 import { mergePdf } from './service';
-import ToolMultiPdfInput, {
-  MultiPdfInput
-} from '@components/input/ToolMultiplePdfInput';
-import { useTranslation } from 'react-i18next';
 
-export default function MergePdf({ title }: ToolComponentProps) {
-  const { t } = useTranslation('pdf');
-  const [input, setInput] = useState<MultiPdfInput[]>([]);
+export default function MergePdf() {
+  const [files, setFiles] = useState<File[]>([]);
   const [result, setResult] = useState<File | null>(null);
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
-
-  const compute = async (values: File[], input: MultiPdfInput[]) => {
-    if (input.length === 0) {
-      return;
-    }
-
-    try {
-      setIsProcessing(true);
-      const mergeResult = await mergePdf(input.map((i) => i.file));
-      setResult(mergeResult);
-    } catch (error) {
-      throw new Error('Error merging PDF:' + error);
-    } finally {
-      setIsProcessing(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const change = (next: File[]) => {
+    if (!busy) {
+      setFiles(next);
+      setError(false);
     }
   };
-
+  const merge = async () => {
+    setBusy(true);
+    setError(false);
+    try {
+      setResult(await mergePdf(files));
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <ToolContent
-      title={title}
-      input={input}
-      setInput={setInput}
-      initialValues={input.map((i) => i.file)}
-      compute={compute}
-      inputComponent={
-        <ToolMultiPdfInput
-          value={input}
-          onChange={(pdfInputs) => {
-            setInput(pdfInputs);
-          }}
-          accept={['application/pdf']}
-          title={t('merge.inputTitle')}
-          type="pdf"
-        />
-      }
-      getGroups={null}
-      resultComponent={
-        <ToolFileResult
-          title={t('merge.resultTitle')}
-          value={result}
-          extension={'pdf'}
-          loading={isProcessing}
-          loadingText={t('merge.loadingText')}
-        />
-      }
-      toolInfo={{
-        title: t('merge.toolInfo.title'),
-        description: t('merge.toolInfo.description')
-      }}
-    />
+    <Stack id="tool" maxWidth={760} mx="auto" spacing={2.5}>
+      {result ? (
+        <>
+          <Typography variant="h2" fontSize="1.2rem" role="status">
+            {files.length} PDFs merged
+          </Typography>
+          <ToolFileResult title="Merged PDF" value={result} extension="pdf" />
+          <Stack direction="row" justifyContent="center" spacing={1}>
+            <Button onClick={() => setResult(null)}>Edit order</Button>
+            <Button
+              onClick={() => {
+                setResult(null);
+                change([]);
+              }}
+            >
+              Start over
+            </Button>
+          </Stack>
+        </>
+      ) : (
+        <>
+          <div>
+            <ToolMultiplePdfInput files={files} onChange={change} />
+          </div>
+          {error && (
+            <Alert severity="error">
+              Could not merge these files. Check that each PDF opens without a
+              password and try again.
+            </Alert>
+          )}
+          {files.length === 1 && (
+            <Typography variant="body2" textAlign="center">
+              Add another PDF to merge the documents.
+            </Typography>
+          )}
+          {files.length > 1 && (
+            <Button
+              sx={{ alignSelf: 'center', minWidth: 200 }}
+              size="large"
+              variant="contained"
+              disabled={busy}
+              onClick={merge}
+            >
+              {busy ? 'Merging…' : 'Merge PDF'}
+            </Button>
+          )}
+        </>
+      )}
+    </Stack>
   );
 }

@@ -1,5 +1,6 @@
+import { FileWorkflow } from './ToolLayout';
 import React, { ReactNode, useContext, useEffect } from 'react';
-import { Box } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { Formik, FormikValues, useFormikContext } from 'formik';
 import ToolOptions, { GetGroupsType } from '@components/options/ToolOptions';
 import ToolInputAndResult from '@components/ToolInputAndResult';
@@ -61,6 +62,13 @@ interface ToolContentProps<Options, Input> extends ToolComponentProps {
   validationSchema?: any;
   onValuesChange?: (values: Options) => void;
   verticalGroups?: boolean;
+  review?: {
+    label: string;
+    busy: boolean;
+    ready: boolean;
+    summary: string;
+    clear: () => void;
+  };
 }
 
 export default function ToolContent<T extends FormikValues, I>({
@@ -77,41 +85,112 @@ export default function ToolContent<T extends FormikValues, I>({
   validationSchema,
   renderCustomInput,
   onValuesChange,
+  review,
   verticalGroups
 }: ToolContentProps<T, I>) {
+  const [reviewing, setReviewing] = React.useState(false);
+  const top = React.useRef<HTMLDivElement>(null);
+  const changeView = (next: boolean) => {
+    setReviewing(next);
+    requestAnimationFrame(
+      () => top.current?.scrollIntoView({ block: 'start' })
+    );
+  };
+  const staged = useContext(FileWorkflow);
+  const active =
+    !staged || (Array.isArray(input) ? input.length > 0 : Boolean(input));
   return (
-    <Box>
+    <Box
+      ref={top}
+      sx={{ scrollMarginTop: 90 }}
+      data-workspace-active={active && staged ? 'true' : undefined}
+    >
       <Formik
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={() => {}}
       >
-        {({ values, setFieldValue }) => {
+        {({ values, setFieldValue, isValid }) => {
           return (
             <>
-              <ToolInputAndResult
-                input={
-                  inputComponent ??
-                  (renderCustomInput &&
-                    renderCustomInput(values, setFieldValue))
-                }
-                result={resultComponent}
-              />
-              <FormikListenerComponent<T>
-                compute={compute}
-                input={input}
-                onValuesChange={onValuesChange}
-              />
-              <ToolOptions getGroups={getGroups} vertical={verticalGroups} />
-
-              {toolInfo && toolInfo.title && toolInfo.description && (
-                <ToolInfo
-                  title={toolInfo.title}
-                  description={toolInfo.description}
+              <Box hidden={reviewing}>
+                <ToolInputAndResult
+                  input={
+                    inputComponent ??
+                    (renderCustomInput &&
+                      renderCustomInput(values, setFieldValue))
+                  }
+                  result={staged ? null : resultComponent}
                 />
-              )}
+                <FormikListenerComponent<T>
+                  compute={compute}
+                  input={input}
+                  onValuesChange={onValuesChange}
+                />
+                {active && (
+                  <ToolOptions
+                    getGroups={getGroups}
+                    vertical={verticalGroups}
+                  />
+                )}
+                {active && review && (
+                  <Stack alignItems="center" mt={3}>
+                    <Button
+                      size="large"
+                      variant="contained"
+                      disabled={!isValid || !review.ready || review.busy}
+                      onClick={() => changeView(true)}
+                    >
+                      {review.busy ? 'Processing…' : review.label}
+                    </Button>
+                  </Stack>
+                )}
+              </Box>
+              {staged &&
+                active &&
+                (!review || reviewing) &&
+                resultComponent && (
+                  <Box mt={3} aria-live="polite">
+                    {review && (
+                      <Typography fontWeight={600} mb={2}>
+                        {review.summary}
+                      </Typography>
+                    )}
+                    {resultComponent}
+                    {review && (
+                      <Stack
+                        direction="row"
+                        justifyContent="center"
+                        gap={2}
+                        mt={2}
+                      >
+                        <Button onClick={() => changeView(false)}>
+                          Edit settings
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            review.clear();
+                            changeView(false);
+                          }}
+                        >
+                          Start over
+                        </Button>
+                      </Stack>
+                    )}
+                  </Box>
+                )}
 
-              {exampleCards && exampleCards.length > 0 && (
+              {!staged &&
+                toolInfo &&
+                toolInfo.title &&
+                toolInfo.description && (
+                  <ToolInfo
+                    title={toolInfo.title}
+                    description={toolInfo.description}
+                  />
+                )}
+
+              {active && exampleCards && exampleCards.length > 0 && (
                 <>
                   <Separator margin="36px" />
                   <ToolExamples

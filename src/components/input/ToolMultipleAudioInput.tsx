@@ -1,3 +1,4 @@
+import UploadPanel from './UploadPanel';
 import { useRef } from 'react';
 import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
@@ -99,6 +100,11 @@ export default function ToolMultipleAudioInput({
       (list[destinationIndex].order + list[destinationIndex + 1].order) / 2;
     sortList();
   };
+
+  if (!value.length)
+    return (
+      <UploadPanel type={type} accept={accept} multiple onFiles={addFiles} />
+    );
 
   return (
     <Box>
