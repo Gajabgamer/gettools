@@ -1,3 +1,5 @@
+import { address, cellAction } from './cellActions';
+import type { Range } from './context';
 import { intent, Config, defaults } from './packs';
 import { capabilities } from './capabilities.mjs';
 import { ContextMenu } from './ContextMenu';
@@ -31,6 +33,13 @@ function why(s: Step) {
   }
 }
 type Props = {
+  grid: Grid;
+  issues: string[];
+  cellPreview: (
+    target: Range,
+    value: string,
+    fill: boolean
+  ) => { count: number; affected: number; apply: () => void };
   deselect: () => void;
   clearPack: () => void;
   launch: (config: Config) => void;
@@ -63,6 +72,46 @@ type Props = {
 export function Assistant(p: Props) {
   const [receipt, logReceipt] = useState(''),
     [offer, propose] = useState<Step[]>([]);
+  const [pending, setPending] = useState<{
+    target: Range;
+    value: string;
+    fill: boolean;
+    count: number;
+    affected: number;
+  }>();
+  const [focus, setFocus] = useState<Range>();
+  useEffect(() => {
+    setPending(undefined);
+    setFocus(undefined);
+  }, [p.grid, p.range, p.dirty, p.run != null]);
+  function localEdit(scoped = false) {
+    setPending(undefined);
+    const action = cellAction(
+      draft,
+      p.grid,
+      scoped ? p.range : focus ?? p.range,
+      scoped
+    );
+    if (!action) return false;
+    const { target } = action;
+    setFocus(action.ask || !action.fill ? target : undefined);
+    remember('');
+    if (action.ask) {
+      say((v) => [
+        ...v,
+        'What should ' +
+          address(target) +
+          ' (' +
+          target.grid[0][target.left] +
+          ') contain? Try “Set it to TBD” or “Clear it”.'
+      ]);
+      return true;
+    }
+    const { value, fill } = action;
+    const { count, affected } = p.cellPreview(target, value, fill);
+    setPending({ target, value, fill, count, affected });
+    return true;
+  }
   const [menu, showMenu] = useState(false);
   const [draft, type] = useState(''),
     [chat, say] = useState<string[]>([]),
@@ -121,6 +170,22 @@ export function Assistant(p: Props) {
     type('');
     propose([]);
     const shared = JSON.parse(body).analysis;
+    setPending(undefined);
+    if (shared.mode === 'selection') {
+      try {
+        if (localEdit(true)) {
+          logReceipt('Local edit · No cells sent to Groq');
+          say((v) => [...v, 'You · ' + label + ' · ' + draft]);
+          wait(false);
+          return;
+        }
+      } catch (e) {
+        logReceipt('Local · No cells sent');
+        say((v) => [...v, 'You · ' + draft, (e as Error).message]);
+        wait(false);
+        return;
+      }
+    }
     logReceipt(
       label +
         ' · ' +
@@ -153,8 +218,17 @@ export function Assistant(p: Props) {
               ? 'Choose a smaller selection.'
               : 'Analysis failed. Review the context to retry.'
         );
-      say((v) => [...v, 'Groq · ' + result.message]);
-      if (result.steps?.length) propose(result.steps);
+      say((v) => [
+        ...v,
+        'Groq · ' + result.message,
+        ...(shared.mode === 'selection'
+          ? [
+              'Analysis only · No changes made. To edit this selection, type “Set it to TBD” or “Clear it”.'
+            ]
+          : [])
+      ]);
+      if (shared.mode !== 'selection' && result.steps?.length)
+        propose(result.steps);
     } catch (e) {
       if (!ctrl.signal.aborted) {
         say((v) => [
@@ -248,6 +322,22 @@ export function Assistant(p: Props) {
           'Hi! I can clean this table, calculate totals or create Excel worksheets. Try “Split into sheets by ' +
             p.headers[0] +
             '” or “Count rows”.'
+        );
+        return;
+      }
+      if (localEdit()) return;
+      setFocus(undefined);
+      if (
+        /\bwhat (?:should|needs? to|can) (?:i |be )?(?:fix|clean|improve)/i.test(
+          draft
+        )
+      ) {
+        remember('');
+        msg(
+          p.after +
+            ' rows flagged. ' +
+            (p.issues.join(' · ') || 'No issues detected by local checks.') +
+            ' Open Review for details. To fill blanks, try “Fill empty cells with TBD”.'
         );
         return;
       }
@@ -433,10 +523,61 @@ export function Assistant(p: Props) {
           </Button>
         )}
         {p.run}
-        {!p.dirty && !p.run && !!chat.length && (
+        {pending && pending.target.grid === p.grid && !p.dirty && !p.run && (
+          <div className="ts-plan">
+            <strong>
+              {pending.fill
+                ? 'Fill blanks'
+                : pending.value
+                  ? 'Set cells'
+                  : 'Clear cells'}{' '}
+              · {address(pending.target)}
+            </strong>
+            <p>
+              {pending.target.left === pending.target.right &&
+              pending.target.top === pending.target.bottom
+                ? JSON.stringify(
+                    p.grid[pending.target.top][pending.target.left]
+                  ) + ' → '
+                : 'New value · '}
+              {pending.value
+                ? JSON.stringify(pending.value)
+                : 'Blank (CSV empty field)'}
+            </p>
+            <p>
+              {pending.count} {pending.count === 1 ? 'cell' : 'cells'} will
+              change · Rows flagged {p.after} → {pending.affected}
+            </p>
+            <Button
+              variant="contained"
+              onClick={() => {
+                try {
+                  const { target, value, fill } = pending;
+                  p.cellPreview(target, value, fill).apply();
+                  say((v) => [
+                    ...v,
+                    'Applied · ' +
+                      address(target) +
+                      ' · ' +
+                      pending.count +
+                      (pending.count === 1 ? ' cell changed' : ' cells changed')
+                  ]);
+                  setPending(undefined);
+                } catch (e) {
+                  say((v) => [...v, (e as Error).message]);
+                  setPending(undefined);
+                }
+              }}
+            >
+              Apply edit
+            </Button>
+            <Button onClick={() => setPending(undefined)}>Discard edit</Button>
+          </div>
+        )}
+        {!pending && !p.dirty && !p.run && !!chat.length && (
           <div className="ts-check">
             <small>Local checks · {p.after} rows flagged</small>
-            <div>{p.summary}</div>
+            {!!steps.length && <div>Recipe · {p.summary}</div>}
             {p.canUndo && (
               <Button
                 onClick={() => {
@@ -521,6 +662,8 @@ export function Assistant(p: Props) {
             onClick={() => {
               cancel();
               p.clearPack();
+              setPending(undefined);
+              setFocus(undefined);
               p.deselect();
               logReceipt('');
               propose([]);
@@ -542,7 +685,11 @@ export function Assistant(p: Props) {
             onClick={p.deselect}
           >
             {p.selection.slice(0, 2).join(', ')}
-            {p.selection.length > 2 ? ' …' : ''} · All rows ×
+            {p.selection.length > 2 ? ' …' : ''} ·{' '}
+            {p.range
+              ? address(p.range) + ' · Recipes use all rows'
+              : 'All rows'}{' '}
+            ×
           </button>
         )}
         {menu && !!steps.length && (

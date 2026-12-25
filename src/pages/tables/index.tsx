@@ -3,6 +3,7 @@ import { Config, defaults, detect } from './packs';
 import type { Part } from './worksheets';
 import { Portal, ThemeProvider, useTheme, createTheme } from '@mui/material';
 import { Workbook } from './Workbook';
+import { patchCells } from './cellActions';
 import { Assistant } from './Assistant';
 import { Spreadsheet } from './Grid';
 import Undo from '@mui/icons-material/Undo';
@@ -1517,6 +1518,63 @@ function Workspace() {
                     )}
                     <Assistant
                       launch={launch}
+                      grid={editing ? data : visible!.out}
+                      issues={Array.from(
+                        after!.issues,
+                        ([name, rows]) => name + ' · ' + rows.size + ' rows'
+                      )}
+                      cellPreview={(target, value, fill) => {
+                        if (dirty || blocked || second || pack || part)
+                          throw Error(
+                            'Finish the current preview or workbook task before editing cells.'
+                          );
+                        const { copy, count } = patchCells(
+                          data,
+                          editing ? undefined : visible!.indexes,
+                          target,
+                          value,
+                          fill
+                        );
+                        if (!count)
+                          throw Error(
+                            fill
+                              ? 'No blank cells in this range. A dash is a value. Select it and say “Set it to TBD”.'
+                              : 'Those cells already have that value.'
+                          );
+                        const result = clean(copy, rules, choices);
+                        if (
+                          !editing &&
+                          (result.problem ||
+                            result.conflicts.some((c) => !c.decision) ||
+                            result.indexes.length !== preview.indexes.length ||
+                            result.indexes.some(
+                              (id, i) =>
+                                id !== preview.indexes[i] ||
+                                result.out[i + 1].some(
+                                  (v, j) =>
+                                    v !==
+                                    (copy[id][j] !== data[id][j]
+                                      ? value
+                                      : preview.out[i + 1][j])
+                                )
+                            ))
+                        )
+                          throw Error(
+                            'This edit would affect other recipe results. Review the recipe or edit the source directly.'
+                          );
+                        return {
+                          count,
+                          affected: inspect(result.out, [key, secondary])
+                            .affected,
+                          apply: () => {
+                            checkpoint();
+                            load(copy);
+                            clear();
+                            select([]);
+                            setRange(undefined);
+                          }
+                        };
+                      }}
                       clearPack={stopPack}
                       deselect={() => {
                         select([]);
