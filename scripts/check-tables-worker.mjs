@@ -51,6 +51,28 @@ try {
   );
   assert.equal(sent.response_format.json_schema.strict, true);
   assert(!JSON.stringify(sent).includes('do-not-send'));
+  let calls = 0;
+  globalThis.fetch = async (url, init) => {
+    const config = JSON.parse(init.body);
+    if (++calls === 1)
+      return Response.json(
+        { error: { message: 'schema unsupported' } },
+        { status: 400 }
+      );
+    assert.equal(config.response_format.type, 'json_object');
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify(payload) } }]
+    });
+  };
+  assert.deepEqual(
+    await (await tables(request(), enabled, ok)).json(),
+    payload
+  );
+  assert.equal(calls, 2);
+  globalThis.fetch = async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(payload) } }]
+    });
   payload.steps = [{ op: 'unsupported' }];
   assert.equal((await tables(request(), enabled, ok)).status, 502);
   console.log(
