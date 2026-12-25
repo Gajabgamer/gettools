@@ -5,7 +5,6 @@ import {
   Stack,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme
 } from '@mui/material';
 import ToolBreadcrumb from './ToolBreadcrumb';
@@ -37,7 +36,7 @@ export default function ToolHeader({
   path
 }: ToolHeaderProps) {
   const theme = useTheme();
-  const compact = useMediaQuery(theme.breakpoints.down('sm'));
+  const accent = getCategoryAccent(type, theme.palette.mode === 'dark');
   const { t } = useTranslation();
   const [examplesVisible, setExamplesVisible] = useState(false);
   const [bookmarked, setBookmarked] = useState<boolean>(() =>
@@ -73,130 +72,106 @@ export default function ToolHeader({
         ]}
       />
 
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'flex-start' }}
-        spacing={2}
-        mt={1.75}
-      >
-        <Stack direction="row" spacing={1.75} alignItems="flex-start">
-          {icon &&
-            (() => {
-              const accent = getCategoryAccent(
-                type,
-                theme.palette.mode === 'dark'
-              );
-              return (
-                <Box
-                  aria-hidden="true"
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    bgcolor: accent.bg,
-                    color: accent.color,
-                    border: `1px solid ${theme.palette.divider}`,
-                    flexShrink: 0,
-                    mt: 0.25
-                  }}
-                >
-                  <Icon icon={icon} fontSize={24} />
-                </Box>
-              );
-            })()}
-          <Box>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography
-                variant="h1"
-                sx={{
-                  fontSize: 'clamp(1.3rem, 1.1rem + 0.65vw, 1.65rem)',
-                  fontWeight: 700,
-                  color: 'text.primary',
-                  lineHeight: 1.25
-                }}
-              >
-                {title}
-              </Typography>
-              <Tooltip
-                title={
-                  bookmarked ? 'Remove from favorites' : 'Add to favorites'
-                }
-              >
-                <IconButton
-                  size="small"
-                  aria-label={
-                    bookmarked ? 'Remove from favorites' : 'Add to favorites'
-                  }
-                  onClick={() => toggleBookmarked(path)}
-                  sx={{
-                    color: bookmarked ? 'primary.main' : 'text.secondary',
-                    '&:hover': {
-                      bgcolor: 'primary.light',
-                      color: 'primary.main'
-                    }
-                  }}
-                >
-                  <Icon
-                    fontSize={20}
-                    icon={bookmarked ? 'mdi:star' : 'mdi:star-outline'}
-                  />
-                </IconButton>
-              </Tooltip>
-              {compact && (
-                <ShareButton
-                  variant="icon"
-                  path={`/${path.replace(/^\/+/, '')}`}
-                  title={title}
-                  message={buildToolShareMessage(title, description)}
-                />
-              )}
-            </Stack>
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
+      <Box textAlign="center" mt={2} sx={{ overflowWrap: 'anywhere' }}>
+        {icon && (
+          <Box
+            aria-hidden="true"
+            sx={{
+              mx: 'auto',
+              mb: 1,
+              width: 40,
+              height: 40,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: '12px',
+              bgcolor: accent.bg,
+              color: accent.color,
+              border: 1,
+              borderColor: 'divider'
+            }}
+          >
+            <Icon icon={icon} fontSize={22} />
+          </Box>
+        )}
+        <Typography
+          variant="h1"
+          sx={{
+            fontSize: 'clamp(1.5rem, 1.2rem + 1vw, 2.05rem)',
+            fontWeight: 700,
+            color: 'text.primary',
+            lineHeight: 1.2,
+            mb: 0.75,
+            textWrap: 'balance'
+          }}
+        >
+          {title}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{
+            fontSize: '0.94rem',
+            maxWidth: '52ch',
+            mx: 'auto',
+            mb: 1.25,
+            textWrap: 'balance'
+          }}
+        >
+          {description}
+        </Typography>
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="center"
+          useFlexGap
+          flexWrap="wrap"
+          gap={1}
+        >
+          <Tooltip
+            title={bookmarked ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <IconButton
+              size="small"
+              aria-label={
+                bookmarked ? 'Remove from favorites' : 'Add to favorites'
+              }
+              onClick={() => toggleBookmarked(path)}
               sx={{
-                mt: 0.5,
-                fontSize: '0.92rem',
-                maxWidth: 740,
-                lineHeight: 1.55
+                color: bookmarked ? 'primary.main' : 'text.secondary',
+                '&:hover': {
+                  bgcolor: 'primary.light',
+                  color: 'primary.main'
+                }
               }}
             >
-              {description}
-            </Typography>
-          </Box>
-        </Stack>
-
-        {(!compact || examplesVisible) && (
-          <Stack direction="row" spacing={1} alignItems="center" flexShrink={0}>
-            {!compact && (
-              <ShareButton
-                path={`/${path.replace(/^\/+/, '')}`}
-                title={title}
-                message={buildToolShareMessage(title, description)}
+              <Icon
+                fontSize={20}
+                icon={bookmarked ? 'mdi:star' : 'mdi:star-outline'}
               />
-            )}{' '}
-            {examplesVisible && (
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() =>
-                  document
-                    .getElementById('examples')
-                    ?.scrollIntoView({ behavior: 'smooth' })
-                }
-                sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 600 }}
-              >
-                Examples
-              </Button>
-            )}
-          </Stack>
-        )}
-      </Stack>
+            </IconButton>
+          </Tooltip>
+          <ShareButton
+            label="Share tool"
+            path={`/${path.replace(/^\/+/, '')}`}
+            title={title}
+            message={buildToolShareMessage(title, description)}
+          />
+          {examplesVisible && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() =>
+                document
+                  .getElementById('examples')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }
+              sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 600 }}
+            >
+              Examples
+            </Button>
+          )}
+        </Stack>
+      </Box>
     </Box>
   );
 }
