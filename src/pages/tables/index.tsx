@@ -384,11 +384,17 @@ function Workspace() {
     [part, view] = useState<Part>(),
     [locate, goTo] = useState<number>();
   const [find, showFind] = useState(false);
-  type Entry = { data: Grid; rules: Rules; choices: Record<string, Decision> };
+  type Entry = {
+    data: Grid;
+    rules: Rules;
+    choices: Record<string, Decision>;
+    order: string[];
+    excluded: string[];
+  };
   const [past, back] = useState<Entry[]>([]),
     [future, forward] = useState<Entry[]>([]);
   function capture(): Entry {
-    return { data: data!, rules: applied, choices };
+    return { data: data!, rules: applied, choices, order, excluded };
   }
   function checkpoint() {
     back([...past.slice(-14), capture()]);
@@ -399,6 +405,10 @@ function Workspace() {
     setRules(v.rules);
     apply(v.rules);
     decide(v.choices);
+    setOrder(v.order);
+    exclude(v.excluded);
+    select([]);
+    setRange(undefined);
     remember([]);
     clear();
   }
@@ -1517,6 +1527,33 @@ function Workspace() {
                       />
                     )}
                     <Assistant
+                      agentKeys={[key, secondary]}
+                      agentOther={next?.out}
+                      agentDisabled={
+                        dirty || blocked || editing || pack || part || workbook
+                          ? 'Finish the current preview, edit or workbook task first.'
+                          : visible!.out !== preview.out
+                            ? 'Clear Find and issue filters to use the agent on the full sheet.'
+                            : ''
+                      }
+                      agentApply={(grid) => {
+                        checkpoint();
+                        load(grid);
+                        setRules(empty);
+                        apply(empty);
+                        decide({});
+                        remember([]);
+                        setOrder([
+                          ...exportOrder,
+                          ...grid[0].filter(
+                            (h) =>
+                              !exportOrder.includes(h) && !excluded.includes(h)
+                          )
+                        ]);
+                        select([]);
+                        setRange(undefined);
+                        clear();
+                      }}
                       launch={launch}
                       grid={editing ? data : visible!.out}
                       issues={Array.from(
