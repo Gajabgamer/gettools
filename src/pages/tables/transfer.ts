@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
+
 let pending: { path: string; text: string } | undefined;
+
 export function sendTable(path: string, text: string) {
   const item = { path, text };
   pending = item;
@@ -6,9 +9,13 @@ export function sendTable(path: string, text: string) {
     if (pending === item) pending = undefined;
   }, 30000);
 }
-export function takeTable(path: string) {
-  if (pending?.path !== path) return '';
-  const value = pending.text;
-  pending = undefined;
-  return value;
+
+// Lazy tool routes can suspend and retry. Consume only after React commits.
+export function useTableInput(path: string) {
+  const item = pending?.path === path ? pending : undefined;
+  const input = useState<string>(() => item?.text ?? '');
+  useEffect(() => {
+    if (item && pending === item) pending = undefined;
+  }, [item]);
+  return input;
 }
