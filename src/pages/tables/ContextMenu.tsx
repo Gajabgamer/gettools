@@ -3,10 +3,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   FormControlLabel,
   Radio,
   RadioGroup,
@@ -60,6 +56,13 @@ export function ContextMenu({
   submit: (s: string, label: string) => void;
   metadata: object;
 }) {
+  const [hide, mute] = useState(() => {
+    try {
+      return localStorage.getItem('tables.hideReminder') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [mode, set] = useState<Mode>('private');
   const data = useMemo(() => {
     try {
@@ -86,93 +89,94 @@ export function ContextMenu({
       ? 'This request exceeds 24 KB. Use fewer cells or a shorter question.'
       : '');
   return (
-    <Dialog
-      open
-      onClose={close}
-      fullWidth
-      maxWidth="sm"
-      aria-labelledby="context-title"
+    <section
+      className="ts-context"
+      aria-label="Context options"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          close();
+        }
+      }}
     >
-      <DialogTitle id="context-title">Assistant context</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={1.5}>
-          <RadioGroup
-            value={mode}
-            onChange={(e) => set(e.target.value as Mode)}
-          >
-            {options.map(([id, name, desc]) => (
-              <FormControlLabel
-                key={id}
-                value={id}
-                control={<Radio size="small" />}
-                sx={{ alignItems: 'flex-start', py: 0.65 }}
-                label={
-                  <Box component="span" sx={{ display: 'block' }}>
-                    <Typography
-                      component="span"
-                      display="block"
-                      fontWeight={600}
-                    >
-                      {name}
-                    </Typography>
-                    <Typography
-                      component="span"
-                      display="block"
-                      variant="body2"
-                      color="text.secondary"
-                    >
-                      {desc}
-                    </Typography>
-                  </Box>
-                }
-              />
-            ))}
-          </RadioGroup>
-          {mode === 'private' ? (
-            <>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={cloud}
-                    onChange={(e) => allow(e.target.checked)}
-                  />
-                }
-                label="Use Groq for natural language"
-              />
-              {cloud && (
-                <details>
-                  <summary>Inspect planning request</summary>
-                  <pre
-                    style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-                  >
-                    {JSON.stringify(metadata, null, 2)}
-                  </pre>
-                </details>
-              )}
-            </>
-          ) : (
-            <>
-              <Typography variant="body2">
-                One analysis reply from Groq. Your sheet stays unchanged. Check
-                for sensitive information before sending.
-              </Typography>
-              <TextField
-                multiline
-                minRows={2}
-                label="Question for Groq"
-                value={draft}
-                onChange={(e) => type(e.target.value)}
-                inputProps={{ maxLength: 1200 }}
-              />
-              {issue ? (
-                <Alert severity="warning">{issue}</Alert>
-              ) : (
-                <>
-                  <Typography variant="caption">
-                    Sending once ·{' '}
-                    {data.value?.rows?.length ?? data.value?.rowCount} rows ·{' '}
-                    {data.value?.headers.length} columns
+      <div className="ts-inline">
+        <strong>Assistant context</strong>
+        <button aria-label="Close options" onClick={close}>
+          ×
+        </button>
+      </div>
+      <Stack spacing={0.5}>
+        <RadioGroup value={mode} onChange={(e) => set(e.target.value as Mode)}>
+          {options.map(([id, name, desc]) => (
+            <FormControlLabel
+              key={id}
+              value={id}
+              control={<Radio size="small" />}
+              sx={{ alignItems: 'flex-start', py: 0.1 }}
+              label={
+                <Box component="span" sx={{ display: 'block' }}>
+                  <Typography component="span" display="block" fontWeight={600}>
+                    {name}
                   </Typography>
+                  <Typography
+                    component="span"
+                    display="block"
+                    variant="body2"
+                    color="text.secondary"
+                  >
+                    {id === mode ? desc : ''}
+                  </Typography>
+                </Box>
+              }
+            />
+          ))}
+        </RadioGroup>
+        {mode === 'private' ? (
+          <>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={cloud}
+                  onChange={(e) => allow(e.target.checked)}
+                />
+              }
+              label="Use Groq for natural language"
+            />
+            {cloud && (
+              <details>
+                <summary>Inspect planning request</summary>
+                <pre
+                  style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+                >
+                  {JSON.stringify(metadata, null, 2)}
+                </pre>
+              </details>
+            )}
+          </>
+        ) : (
+          <>
+            <Typography variant="body2">
+              One reply from Groq. Review proposed actions before applying.
+            </Typography>
+            <TextField
+              multiline
+              minRows={2}
+              label="Question for Groq"
+              value={draft}
+              onChange={(e) => type(e.target.value)}
+              inputProps={{ maxLength: 1200 }}
+            />
+            {issue ? (
+              <Alert severity="warning">{issue}</Alert>
+            ) : (
+              <>
+                <Typography variant="caption">
+                  Sending once ·{' '}
+                  {data.value?.rows?.length ?? data.value?.rowCount} rows ·{' '}
+                  {data.value?.headers.length} columns
+                </Typography>
+                <details>
+                  <summary>Inspect request before sending</summary>
                   <Box
                     component="pre"
                     sx={{
@@ -188,13 +192,30 @@ export function ContextMenu({
                   >
                     {JSON.stringify(JSON.parse(body), null, 2)}
                   </Box>
-                </>
-              )}
-            </>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
+                </details>
+              </>
+            )}
+          </>
+        )}
+      </Stack>
+      {(mode !== 'private' || cloud) && !hide && (
+        <div className="ts-reminder">
+          Check for sensitive information before sharing with Groq.
+          <button
+            onClick={() => {
+              mute(true);
+              try {
+                localStorage.setItem('tables.hideReminder', '1');
+              } catch {
+                /* per session only */
+              }
+            }}
+          >
+            Don’t show again
+          </button>
+        </div>
+      )}
+      <div className="ts-inline">
         <Button onClick={close}>
           {mode === 'private' ? 'Done' : 'Cancel'}
         </Button>
@@ -207,7 +228,7 @@ export function ContextMenu({
             Send once to Groq
           </Button>
         )}
-      </DialogActions>
-    </Dialog>
+      </div>
+    </section>
   );
 }

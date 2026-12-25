@@ -6,6 +6,9 @@ export const letter = (n: number): string =>
   String.fromCharCode(65 + (n % 26));
 export function Spreadsheet({
   rows,
+  json = [],
+  pack,
+  locate,
   raw,
   ids,
   change,
@@ -14,6 +17,9 @@ export function Spreadsheet({
   select,
   jump
 }: {
+  json?: string[];
+  pack?: (column: string, mode: string) => void;
+  locate?: number;
   rows: Grid;
   raw: Grid;
   ids: number[];
@@ -72,6 +78,11 @@ export function Spreadsheet({
   const different = (i: number, j: number) =>
     raw[ids[i - 1]]?.[j] !== rows[i][j];
   useEffect(() => {
+    if (locate) {
+      const i = ids.indexOf(locate - 1);
+      if (i >= 0) move(i + 1, 0);
+      return;
+    }
     if (!jump) return;
     for (let i = 1; i < rows.length; i++) {
       const j = rows[i].findIndex((_, k) => different(i, k));
@@ -83,7 +94,7 @@ export function Spreadsheet({
     move(1, 0);
     // A jump is an explicit command. Recomputing a preview must not move focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jump]);
+  }, [jump, locate]);
   const start = Math.max(1, Math.floor(top / 32) - 3),
     stop = Math.min(rows.length, start + Math.ceil(height / 32) + 8);
   const value = rows[r]?.[c] ?? '';
@@ -248,7 +259,8 @@ export function Spreadsheet({
                     onChange={(e) => {
                       const mode = e.target.value;
                       move(1, i);
-                      if (mode === 'ask') ask();
+                      if (mode.startsWith('json:')) pack?.(h, mode.slice(5));
+                      else if (mode === 'ask') ask();
                       else if (mode === 'empty' || mode === 'not empty')
                         add({ op: 'filter', column: h, mode });
                       else add({ op: 'sort', columns: [h], mode });
@@ -259,6 +271,15 @@ export function Spreadsheet({
                     <option value="desc">Sort descending</option>
                     <option value="not empty">Keep filled</option>
                     <option value="empty">Keep empty</option>
+                    {json.includes(h) && (
+                      <optgroup label="JSON tools">
+                        <option value="json:count">Count items</option>
+                        <option value="json:first">
+                          Extract keys · first item
+                        </option>
+                        <option value="json:all">Expand to rows</option>
+                      </optgroup>
+                    )}
                     <option value="ask">Ask Tables</option>
                   </select>
                   {h}

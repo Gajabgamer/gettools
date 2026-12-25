@@ -503,3 +503,204 @@
     margin-left: 0;
   }
 }
+.ts-context {
+  overflow: auto;
+  max-height: min(490px, 55dvh);
+  padding: 4px 6px 12px;
+  overscroll-behavior: contain;
+}
+.ts-context .MuiFormControlLabel-root {
+  margin-right: 0;
+}
+.ts-context .MuiTypography-root {
+  line-height: 1.45;
+}
+.ts-context .MuiFormControlLabel-root .MuiRadio-root {
+  padding-block: 5px;
+}
+.ts-context summary,
+.ts-run summary {
+  color: var(--green);
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.ts-reminder {
+  padding: 9px;
+  background: var(--soft);
+  border-left: 3px solid #c58d25;
+  margin: 10px 0;
+}
+.ts-proof,
+.ts-check,
+.ts-run small,
+.ts-packs small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.ts-proof {
+  margin-bottom: 12px;
+}
+.ts-check {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.ts-run,
+.ts-packs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ts-run .ts-inline {
+  padding: 0 0 7px;
+  justify-content: space-between;
+}
+.ts-app .ts-packs button:not(.MuiButtonBase-root),
+.ts-app .ts-run button.ts-tab,
+.ts-app .ts-plan button:not(.MuiButtonBase-root) {
+  display: block;
+  white-space: normal;
+  width: 100%;
+  text-align: left;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+}
+.ts-app .ts-packs button:not(.MuiButtonBase-root):hover,
+.ts-app .ts-run button.ts-tab:hover {
+  background: var(--tint);
+}
+.ts-run label:not(.MuiFormControlLabel-root) {
+  display: block;
+  margin: 7px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ts-run label select,
+.ts-app .ts-run label input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 6px;
+  margin-top: 3px;
+}
+.ts-run details {
+  max-height: 36vh;
+  overflow: auto;
+}
+.ts-run p {
+  margin: 0;
+  font-size: 13px;
+}
+.ts-output {
+  overflow: auto;
+  flex: 1;
+  padding: 0 10px;
+}
+.ts-output table {
+  border-spacing: 0;
+  font-size: 13px;
+  width: 100%;
+}
+.ts-output td,
+.ts-output th {
+  text-align: left;
+  padding: 8px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.ts-output th {
+  position: sticky;
+  top: 0;
+  background: var(--tint);
+}
+.ts-compose:has(.ts-context) {
+  overflow: auto;
+  max-height: 85%;
+  flex-shrink: 1;
+}
+.ts-app .ts-plan button:not(.MuiButtonBase-root) {
+  background: var(--paper);
+}
+@media (max-width: 620px) {
+  .ts-context {
+    max-height: 57dvh;
+  }
+  .ts-foot button span {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .ts-side:has(.ts-context) .ts-log {
+    display: none;
+  }
+}
+.ts-compose:has(.ts-context) {
+  flex: 0 1 auto;
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+}
+.ts-compose .ts-context {
+  max-height: unset;
+  min-height: 0;
+}
+.ts-compose .ts-context > .ts-inline:last-child {
+  position: sticky;
+  bottom: -12px;
+  padding: 7px 0;
+  background: var(--paper);
+}
+.ts-compose .ts-context > .ts-inline:first-child {
+  position: sticky;
+  top: -4px;
+  background: var(--paper);
+  z-index: 1;
+}
+.ts-app .ts-compose button.ts-scope {
+  max-width: 100%;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 11px;
+  color: var(--green);
+  background: var(--tint);
+  min-height: 24px;
+  margin: 2px 0 6px;
+}
+.ts-app .ts-run button.ts-tab {
+  min-height: 34px;
+}
+.ts-app .ts-run > .ts-inline {
+  position: sticky;
+  top: -26px;
+  background: var(--paper);
+  padding-block: 6px;
+  z-index: 1;
+}
+.ts-app .ts-run strong {
+  letter-spacing: -0.02em;
+}
+.ts-app .ts-run .ts-inline button {
+  color: var(--muted);
+}
+.ts-app .ts-foot span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  .ts-compose:has(.ts-context) {
+    max-height: 100%;
+  }
+  .ts-side:has(.ts-context) .ts-log {
+    display: none;
+  }
+}
