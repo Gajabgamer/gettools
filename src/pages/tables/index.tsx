@@ -358,6 +358,7 @@ function Workspace() {
   const [dock, open] = useState(''),
     [width, resize] = useState(360),
     [selected, select] = useState<string[]>([]),
+    [range, setRange] = useState<import('./context').Range>(),
     [jump, focusChanges] = useState(0);
   const [help, toggleHelp] = useState(false),
     [title, setTitle] = useState('Spreadsheet'),
@@ -621,6 +622,7 @@ function Workspace() {
     back([]);
     forward([]);
     select([]);
+    setRange(undefined);
     showFind(false);
     toggleHelp(false);
     let showAssistant = innerWidth >= 1280;
@@ -860,6 +862,7 @@ function Workspace() {
     )
       return;
     load(undefined);
+    setRange(undefined);
     backup(undefined);
     pair(undefined);
     choose(undefined);
@@ -1012,7 +1015,7 @@ function Workspace() {
             >
               <LockOutlined fontSize="small" />
               <Typography variant="body2">
-                Tables stay in this tab. Saved recipes stay in this browser.
+                Local by default. You choose what to share with Groq.
               </Typography>
             </Stack>
             <Box sx={{ ...line, justifyContent: 'center' }}>
@@ -1122,7 +1125,7 @@ function Workspace() {
                 ],
                 [
                   'What stays on my device?',
-                  'Processing runs in your browser. Saved recipes include headings, conditions and replacement values. A snapshot contains your source rows. Review both before sharing.'
+                  'Processing runs locally by default. Optional Groq planning sends instructions and metadata. Sharing statistics or cell values requires a separate confirmation for each question. Saved recipes include headings, conditions and replacement values. A snapshot contains your source rows. Review both before sharing.'
                 ]
               ].map(([title, body]) => (
                 <Box
@@ -1312,7 +1315,10 @@ function Workspace() {
                     raw={data}
                     change={editing ? change : undefined}
                     jump={jump}
-                    select={select}
+                    select={(headings, area) => {
+                      select(headings);
+                      setRange(area);
+                    }}
                     ask={() => open('Ask Tables')}
                     add={(s) => {
                       if (editing) edit(false);
@@ -1382,6 +1388,11 @@ function Workspace() {
                       data={data}
                       headers={outHeaders}
                       selection={selected}
+                      range={
+                        range?.grid === (editing ? data : visible!.out)
+                          ? range
+                          : undefined
+                      }
                       types={before!.types}
                       rules={rules}
                       dirty={dirty}
@@ -1903,8 +1914,9 @@ function Workspace() {
                       </p>
                       <p>
                         Recipes save steps. Snapshots contain source data. Groq
-                        receives your instructions and headings only when
-                        enabled.
+                        can plan with instructions and metadata. Use Assistant
+                        context to share counts or values for one analysis
+                        reply.
                       </p>
                       <button
                         onClick={() => {

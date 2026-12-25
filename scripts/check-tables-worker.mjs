@@ -51,6 +51,35 @@ try {
   );
   assert.equal(sent.response_format.json_schema.strict, true);
   assert(!JSON.stringify(sent).includes('do-not-send'));
+  const analysisRequest = (mode) =>
+    new Request('https://toolso.me/api/tables/plan', {
+      method: 'POST',
+      headers: request().headers,
+      body: JSON.stringify({
+        instruction: 'Explain the data',
+        analysis: {
+          mode,
+          headers: ['Name'],
+          rows: [['private-sample']],
+          rowCount: 1,
+          columns: [{ distinct: 1, numeric: 0, missing: 0 }]
+        }
+      })
+    });
+  assert.equal(
+    (await tables(analysisRequest('summary'), enabled, ok)).status,
+    200
+  );
+  assert(!JSON.stringify(sent).includes('private-sample'));
+  assert.equal(
+    (await tables(analysisRequest('selection'), enabled, ok)).status,
+    200
+  );
+  assert(JSON.stringify(sent).includes('private-sample'));
+  assert.equal(
+    (await tables(analysisRequest('invalid'), enabled, ok)).status,
+    400
+  );
   let calls = 0;
   globalThis.fetch = async (url, init) => {
     const config = JSON.parse(init.body);

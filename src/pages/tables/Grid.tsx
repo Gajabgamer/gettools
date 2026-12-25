@@ -20,7 +20,7 @@ export function Spreadsheet({
   change?: (r: number, c: number, values: Grid) => void;
   add: (s: Step) => void;
   ask: () => void;
-  select: (s: string[]) => void;
+  select: (s: string[], range: import('./context').Range) => void;
   jump: number;
 }) {
   const host = useRef<HTMLDivElement>(null),
@@ -45,7 +45,14 @@ export function Spreadsheet({
       rows[0].slice(
         extend ? Math.min(c, j) : j,
         1 + (extend ? Math.max(c, j) : j)
-      )
+      ),
+      {
+        grid: rows,
+        top: extend ? Math.min(r, i) : i,
+        bottom: extend ? Math.max(r, i) : i,
+        left: extend ? Math.min(c, j) : j,
+        right: extend ? Math.max(c, j) : j
+      }
     );
     const h = host.current;
     if (!h || !follow) return;
@@ -185,6 +192,13 @@ export function Spreadsheet({
                   onClick={() => {
                     move(1, i);
                     set([1, i, rows.length - 1, i]);
+                    select([h], {
+                      grid: rows,
+                      top: 1,
+                      bottom: rows.length - 1,
+                      left: i,
+                      right: i
+                    });
                   }}
                 >
                   {letter(i)}

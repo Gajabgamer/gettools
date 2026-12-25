@@ -17,7 +17,9 @@ if (!base)
       .getByLabel('Paste CSV or spreadsheet data')
       .fill('Product,Quantity\nblue notebook,3\nred pen,8');
     await click('Import');
+    await click('Assistant context');
     await page.getByLabel('Use Groq for natural language').check();
+    await click('Done');
     const input = page.getByLabel('Ask Tables', { exact: true });
     await input.fill(
       'Please put the Product column in uppercase and then sort the entire table by Quantity from highest to lowest.'
