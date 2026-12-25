@@ -134,7 +134,7 @@ The dev server starts at `http://localhost:5173`.
 
 ## Cloud publishing studio
 
-The owner signs in at `/admin/studio` with the same passkey as `/admin/analytics`. The first enrollment requires a random setup code whose SHA-256 digest is the Worker secret `OWNER_SETUP_HASH`. Never commit a setup code. Only the canonical HTTPS domain serves these routes. Cloudflare Access can additionally protect `toolso.me/admin/*` with an owner-email allow policy after Zero Trust enrollment.
+Open /admin/studio or /admin/analytics on toolso.me from any browser. Cloudflare Access protects /admin/* with an eight-hour email-code session for the owner. The Worker verifies the signed Access token and owner email before serving pages or API responses. When changing owners, update both the Cloudflare allow policy and the SHA-256 digest of the lowercase email in worker/owner.js. Sign out from the header when finished.
 
 1. Pick a question from the guides or start a blank post. Build an outline, test it with a small example, and record the result.
 2. Optionally ask Workers AI to turn the headline, summary and notes into a suggestion. Review the result and replace any verification prompts. The assistant permits 12 requests per UTC day. Notes and unused suggestions last only while the editor is open.
@@ -142,7 +142,7 @@ The owner signs in at `/admin/studio` with the same passkey as `/admin/analytics
 4. Publishing creates a live snapshot in Cloudflare Durable Object storage. Drafts and live copies are separate. Cloud edits take precedence over repository Markdown for the same slug. They persist across deployments and are not committed to Git.
 5. The Worker updates the public blog, article HTML, and sitemap. Select the published post or all sitemap URLs to notify IndexNow. A receipt confirms submission only.
 
-After building, use `node scripts/check-owner.cjs` with local Wrangler 4 and Playwright Chromium to test passkey enrollment, owner access, draft privacy, image upload, publication and indexing. The local test substitutes responses for AI and IndexNow.
+After building, use `node scripts/check-owner.cjs` with local Wrangler 4 and Playwright Chromium to test locally signed Access assertions, owner access, draft privacy, image upload, publication and indexing. The local test substitutes responses for AI and IndexNow.
 
 ## Local content workflow
 
