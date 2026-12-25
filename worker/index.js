@@ -87,6 +87,7 @@ function getRoomStub(env, code) {
 }
 
 const EXTENSION_ZIP_TO_SLUG = new Map([
+  ['/downloads/toolsome-tables-extension.zip', 'tables'],
   ['/downloads/toolsome-online-clipboard-extension.zip', 'online-clipboard'],
   ['/downloads/toolsome-smarttab-extension.zip', 'smart-tab'],
   ['/downloads/toolsome-devlens-extension.zip', 'dev-lens'],

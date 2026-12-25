@@ -22,7 +22,7 @@ export const EXTENSION_GROUPS: {
   {
     id: 'all',
     label: 'All',
-    subtitle: 'All 11 lightweight Manifest V3 extensions'
+    subtitle: 'All 12 lightweight Manifest V3 extensions'
   },
   {
     id: 'cross-device',
@@ -106,6 +106,43 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       }
     ],
     webAppLink: { label: 'Open Web App', path: '/online-clipboard' }
+  },
+  {
+    slug: 'tables',
+    name: 'Toolso.me Tables',
+    tagline:
+      'Capture a web table and open it in Tables for cleanup, comparison and Excel export.',
+    icon: 'lucide:table-2',
+    banner: '/images/journal/tables.jpg',
+    group: 'students',
+    accentCategory: 'csv',
+    version: META.tables.version,
+    sizeLabel: META.tables.sizeLabel,
+    zipFile: META.tables.zipFile,
+    downloadUrl: META.tables.downloadUrl,
+    badge: 'NEW',
+    offline: false,
+    networkLabel: 'Opens Toolso.me Tables',
+    features: [
+      'Preview rendered HTML tables on the current page',
+      'Expand merged cells and review the header before import',
+      'Keep table values out of URLs and cloud storage'
+    ],
+    permissionNotes: [
+      {
+        name: 'activeTab',
+        reason: 'Inspect the page when you click the extension.'
+      },
+      {
+        name: 'scripting',
+        reason: 'Read rendered table cells for the picker.'
+      },
+      {
+        name: 'toolso.me/tables',
+        reason: 'Pass your chosen table to the new workspace tab.'
+      }
+    ],
+    webAppLink: { label: 'Open Tables', path: '/tables' }
   },
   {
     slug: 'smart-tab',

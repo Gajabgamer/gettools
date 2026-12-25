@@ -13,6 +13,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'downloads');
 const META_OUT = path.join(ROOT, 'src', 'data', 'extensionManifestMeta.json');
 
 const EXTENSIONS = [
+  {slug:'tables',dir:'tables',zipFolder:'toolsome-tables',zipFile:'toolsome-tables-extension.zip'},
   {
     slug: 'online-clipboard',
     dir: 'online-clipboard',

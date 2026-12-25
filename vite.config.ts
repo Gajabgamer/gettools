@@ -22,6 +22,10 @@ export default defineConfig({
     rollupOptions: {
       input: { main: 'index.html', owner: 'owner.html' },
       output: {
+        assetFileNames: (asset) =>
+          asset.name === 'eng.traineddata.gz'
+            ? 'assets/tables-ocr/eng.traineddata.gz'
+            : 'assets/[name]-[hash][extname]',
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-mui': [

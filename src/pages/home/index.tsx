@@ -122,7 +122,7 @@ export default function Home() {
           sx={{ fontSize: '0.9rem', maxWidth: '68ch' }}
         >
           Toolsome offers {tools.length} free browser utilities, Online
-          Clipboard and 11 lightweight browser extensions.
+          Clipboard and 12 lightweight browser extensions.
         </Typography>
       </Box>
 
@@ -289,7 +289,7 @@ export default function Home() {
             {
               icon: 'lucide:book-open',
               title: 'Guides, extensions, and notes',
-              body: 'Pair every utility with step by step how to guides, 11 lightweight Manifest V3 browser extensions, an encrypted Online Clipboard, and practical developer articles.'
+              body: 'Pair every utility with step by step how to guides, 12 lightweight Manifest V3 browser extensions, an encrypted Online Clipboard, and practical developer articles.'
             }
           ].map((item) => (
             <Grid item xs={12} md={4} key={item.title}>

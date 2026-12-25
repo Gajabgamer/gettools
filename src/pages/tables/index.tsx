@@ -1,4 +1,8 @@
-import { useMemo, useState, useRef } from 'react';
+import { Columns } from './Columns';
+import { snapshot, restore, project } from './workflows';
+import { Planner, Recipes } from './Automation';
+import { fromCells, append } from './workflows';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import {
   Alert,
   Box,
@@ -247,6 +251,8 @@ export default function Tables() {
   return <Workspace />;
 }
 function Workspace() {
+  const [secondary, setSecondary] = useState('');
+  const [order, setOrder] = useState<string[]>([]);
   const [data, load] = useState<Grid>(),
     [second, pair] = useState<Grid>(),
     [demo, setDemo] = useState(false);
@@ -258,9 +264,9 @@ function Workspace() {
   const [saved, save] = useState(recipes),
     [chosen, choose] = useState<Recipe>(),
     [name, rename] = useState('');
-  const [modal, show] = useState<'' | 'import' | 'compare' | 'recipe' | 'save'>(
-      ''
-    ),
+  const [modal, show] = useState<
+      '' | 'import' | 'compare' | 'append' | 'recipe' | 'save'
+    >(''),
     [text, write] = useState(''),
     [sep, delimiter] = useState(''),
     [incoming, stage] = useState<Grid>(),
@@ -269,6 +275,65 @@ function Workspace() {
     [editing, edit] = useState(false),
     [original, backup] = useState<Grid>();
   const file = useRef<HTMLInputElement>(null);
+  const [busy, wait] = useState(''),
+    [sheets, options] = useState<string[]>([]),
+    [sheet, pick] = useState(0),
+    [warning, warn] = useState(''),
+    [image, picture] = useState('');
+  const [ack, check] = useState(false);
+  const current = useRef<AbortController>();
+  const book = useRef<File>();
+  const [prior, undoAppend] = useState<Grid>();
+  const [query, search] = useState('');
+  useEffect(() => {
+    if (location.hash !== '#capture') return;
+    function receive(e: MessageEvent) {
+      if (
+        e.source !== window ||
+        e.origin !== location.origin ||
+        e.data?.type !== 'tables:import'
+      )
+        return;
+      dispose();
+      history.replaceState(null, '', location.pathname);
+      try {
+        const value = fromCells(e.data.grid);
+        show('import');
+        write(value);
+        delimiter('\t');
+        warn(
+          'Review the captured rows and edit any duplicate or missing headings. Only rendered rows were captured.'
+        );
+      } catch {
+        fail(
+          'Capture expired or unavailable. Return to the source tab and capture again.'
+        );
+      }
+    }
+    function ready() {
+      window.postMessage('tables:ready', location.origin);
+    }
+    window.addEventListener('message', receive);
+    ready();
+    const interval = setInterval(ready, 350);
+    const timeout = setTimeout(() => {
+      dispose();
+      fail('Capture timed out. Please try again.');
+    }, 22000);
+    function dispose() {
+      clearTimeout(timeout);
+      clearInterval(interval);
+      window.removeEventListener('message', receive);
+    }
+    return dispose;
+  }, []);
+  useEffect(
+    () => () => {
+      if (image) URL.revokeObjectURL(image);
+    },
+    [image]
+  );
+  useEffect(() => () => current.current?.abort(), []);
   const preview = useMemo(
     () => (data ? clean(data, rules) : undefined),
     [data, rules]
@@ -280,17 +345,39 @@ function Workspace() {
   const diff = useMemo(() => {
     if (!preview || !next) return;
     try {
-      return compare(preview.out, next.out, key);
+      return compare(preview.out, next.out, key, secondary);
     } catch (e) {
       return message(e);
     }
-  }, [preview, next, key]);
+  }, [preview, next, key, secondary]);
   const dirty = JSON.stringify(applied) !== JSON.stringify(rules);
   function clear() {
     fail('');
     note('');
   }
+  const visible = useMemo(() => {
+    if (!preview || !query.trim()) return preview;
+    const q = query.trim().toLowerCase();
+    const matching = preview.indexes
+      .map((_, i) => i)
+      .filter((i) =>
+        preview.out[i + 1].some((cell) => cell.toLowerCase().includes(q))
+      );
+    return {
+      ...preview,
+      out: [preview.out[0], ...matching.map((i) => preview.out[i + 1])],
+      indexes: matching.map((i) => preview.indexes[i])
+    };
+  }, [preview, query]);
   function close() {
+    current.current?.abort();
+    wait('');
+    options([]);
+    book.current = undefined;
+    pick(0);
+    picture('');
+    warn('');
+    check(false);
     show('');
     stage(undefined);
     write('');
@@ -299,6 +386,8 @@ function Workspace() {
   }
   function start(grid: Grid, sample = false, recipe?: Recipe) {
     close();
+    search('');
+    undoAppend(undefined);
     load(grid);
     backup(grid);
     pair(undefined);
@@ -307,6 +396,8 @@ function Workspace() {
     setRules(recipe?.rules || empty);
     apply(empty);
     setKey(recipe?.key || grid[0][0]);
+    setSecondary(recipe?.secondary || '');
+    setOrder(grid[0]);
     rename(recipe?.name || (sample ? 'Weekly supplier update' : ''));
     choose(undefined);
     if (recipe) note('Recipe loaded. Review the preview before applying.');
@@ -327,7 +418,19 @@ function Workspace() {
     try {
       if (incoming && expected) {
         const result = align(incoming, expected, mapping);
-        if (modal === 'recipe') start(result, false, chosen);
+        if (modal === 'append') {
+          const combined = append(data!, result);
+          undoAppend(data);
+          load(combined);
+          backup(combined);
+          search('');
+          close();
+          note(
+            'Added ' +
+              (result.length - 1) +
+              ' rows. The active cleanup applies to both files.'
+          );
+        } else if (modal === 'recipe') start(result, false, chosen);
         else {
           pair(result);
           window.scrollTo(0, 0);
@@ -342,19 +445,134 @@ function Workspace() {
       fail(message(e));
     }
   }
-  async function read(f?: File) {
+  async function read(f?: File, index = 0) {
     if (!f) return;
     clear();
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const signal = controller.signal;
+    wait('Reading file…');
+    write('');
+    picture('');
+    warn('');
+    check(false);
+    pick(index);
+    if (f !== book.current) {
+      options([]);
+      book.current = undefined;
+    }
     try {
       if (f.size > 5000000) throw Error('Choose a file under 5 MB.');
-      const s = new TextDecoder('utf-8', { fatal: true }).decode(
-        await f.arrayBuffer()
-      );
-      if (s.includes('\0')) throw Error('Use a UTF-8 CSV or TSV file.');
-      write(s);
-      delimiter(f.name.endsWith('.tsv') ? '\t' : '');
+      if (f.name.toLowerCase().endsWith('.tables.json')) {
+        if (modal !== 'import')
+          throw Error('Open a snapshot as your first table.');
+        const saved = restore(await f.text());
+        signal.throwIfAborted();
+        start(saved.grid, false, saved.recipe);
+        note(
+          'Snapshot restored. Review your saved steps, then compare a new file.'
+        );
+      } else if (/\.xlsx$/i.test(f.name)) {
+        book.current = f;
+        const buffer = await f.arrayBuffer();
+        signal.throwIfAborted();
+        const result = await new Promise<{
+          names: string[];
+          grid: Grid;
+          formulas: number;
+          error?: string;
+        }>((resolve, reject) => {
+          const w = new Worker(
+            new URL('./workbook.worker.ts', import.meta.url),
+            { type: 'module' }
+          );
+          const timer = setTimeout(() => {
+            w.terminate();
+            reject(Error('Workbook timed out. Export a smaller file.'));
+          }, 20000);
+          const stop = () => {
+            clearTimeout(timer);
+            w.terminate();
+          };
+          signal.addEventListener(
+            'abort',
+            () => {
+              stop();
+              reject(Error('Cancelled'));
+            },
+            { once: true }
+          );
+          w.onmessage = (e) => {
+            stop();
+            resolve(e.data);
+          };
+          w.onerror = () => {
+            stop();
+            reject(Error('Workbook could not be read.'));
+          };
+          w.postMessage({ buffer, index }, [buffer]);
+        });
+        signal.throwIfAborted();
+        if (result.names) options(result.names);
+        if (result.error) throw Error(result.error);
+        write(fromCells(result.grid));
+        delimiter('\t');
+        warn(
+          'Using displayed cell values from this worksheet. Check hidden rows and headings.' +
+            (result.formulas
+              ? ' ' +
+                result.formulas +
+                ' formulas use cached results only. Missing results may be blank.'
+              : '')
+        );
+      } else if (/^image\/(png|jpeg|webp)$/.test(f.type)) {
+        wait(
+          'Reading screenshot locally. The first run loads the English recognition model…'
+        );
+        picture(URL.createObjectURL(f));
+        const { scan } = await import('./ocr');
+        signal.throwIfAborted();
+        const result = await Promise.race([
+          scan(f, signal),
+          new Promise<never>((_, reject) => {
+            const timer = setTimeout(
+              () =>
+                reject(
+                  Error(
+                    'Recognition timed out. Try a smaller crop or paste cells.'
+                  )
+                ),
+              45000
+            );
+            signal.addEventListener('abort', () => clearTimeout(timer), {
+              once: true
+            });
+          })
+        ]);
+        signal.throwIfAborted();
+        write(fromCells(result.grid));
+        delimiter('\t');
+        warn(
+          'Check all numbers and column boundaries against the screenshot. ' +
+            (result.uncertain.length
+              ? 'Low confidence row/column positions: ' +
+                result.uncertain.slice(0, 18).join(', ')
+              : 'OCR can miss cells even at high confidence.')
+        );
+      } else {
+        const s = new TextDecoder('utf-8', { fatal: true }).decode(
+          await f.arrayBuffer()
+        );
+        signal.throwIfAborted();
+        if (s.includes('\0')) throw Error('Use UTF-8 text, XLSX or an image.');
+        write(s);
+        delimiter(f.name.toLowerCase().endsWith('.tsv') ? '\t' : '');
+      }
     } catch (e) {
-      fail(message(e));
+      if (!signal.aborted) fail(message(e));
+    } finally {
+      if (!signal.aborted) wait('');
     }
   }
   function store(items: Recipe[]) {
@@ -471,11 +689,11 @@ function Workspace() {
                 >
                   <FileUploadOutlined color="primary" sx={{ fontSize: 38 }} />
                   <Typography variant="h6" fontWeight={700}>
-                    Drop a CSV or TSV file here
+                    Drop a spreadsheet or screenshot
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Or paste a table copied from a spreadsheet. Include the
-                    column names.
+                    CSV, TSV, XLSX or a clear English table image. You can also
+                    paste cells with headings or reopen a .tables.json snapshot.
                   </Typography>
                   <Box sx={{ ...line, justifyContent: 'center' }}>
                     <Button
@@ -523,10 +741,26 @@ function Workspace() {
             >
               <LockOutlined fontSize="small" />
               <Typography variant="body2">
-                Data stays in this tab. Only recipes you save are kept on this
-                device.
+                Tables stay in this tab. Saved recipes stay in this browser.
               </Typography>
             </Stack>
+            <Box sx={{ ...line, justifyContent: 'center' }}>
+              <Button href="/extensions?ext=tables">
+                Get the table capture extension ↗
+              </Button>
+            </Box>
+            <Recipes
+              items={saved}
+              importOne={(r) => {
+                if (
+                  saved.some((v) => v.name === r.name) &&
+                  !confirm('Replace this recipe?')
+                )
+                  return;
+                if (store([r, ...saved.filter((v) => v.name !== r.name)]))
+                  note('Recipe imported.');
+              }}
+            />
             {saved.length > 0 && (
               <Card sx={panel}>
                 <Typography variant="h6">Saved recipes</Typography>
@@ -719,9 +953,22 @@ function Workspace() {
                       </>
                     ) : (
                       <>
+                        <TextField
+                          label="Search first table"
+                          size="small"
+                          value={query}
+                          onChange={(e) => search(e.target.value)}
+                        />
+                        {query && (
+                          <Typography variant="caption">
+                            {visible!.indexes.length} matching rows. Exports
+                            include all rows.
+                          </Typography>
+                        )}
                         <Sheet
-                          data={preview.out}
-                          indices={preview.indexes}
+                          key={query}
+                          data={visible!.out}
+                          indices={visible!.indexes}
                           raw={data}
                         />
                         <Box sx={line}>
@@ -739,6 +986,12 @@ function Workspace() {
                           />
                         </Box>
                       </>
+                    )}
+                    {rules.required && (
+                      <Alert severity={preview.flagged ? 'warning' : 'success'}>
+                        {preview.flagged} missing {rules.required} values
+                        {next ? ' · ' + next.flagged + ' in second table' : ''}
+                      </Alert>
                     )}
                     {preview.invalid > 0 && (
                       <Alert severity="warning">
@@ -790,6 +1043,42 @@ function Workspace() {
                   >
                     Suggest fixes
                   </Button>
+                  {!editing && (
+                    <Planner
+                      columns={header}
+                      preview={(r) => {
+                        clear();
+                        setRules(r);
+                      }}
+                    />
+                  )}
+                  <Select
+                    label="Sort by"
+                    optional
+                    items={header}
+                    value={rules.sort || ''}
+                    set={(sort) => setRules({ ...rules, sort })}
+                  />
+                  {rules.sort && (
+                    <FormControlLabel
+                      label="Descending"
+                      control={
+                        <Checkbox
+                          checked={!!rules.descending}
+                          onChange={(e) =>
+                            setRules({ ...rules, descending: e.target.checked })
+                          }
+                        />
+                      }
+                    />
+                  )}
+                  <Select
+                    label="Flag missing values in"
+                    optional
+                    items={header}
+                    value={rules.required || ''}
+                    set={(required) => setRules({ ...rules, required })}
+                  />
                   <Box>
                     {(
                       [
@@ -903,7 +1192,17 @@ function Workspace() {
                     label="Unique comparison key"
                     items={header}
                     value={key}
-                    set={setKey}
+                    set={(value) => {
+                      setKey(value);
+                      if (secondary === value) setSecondary('');
+                    }}
+                  />
+                  <Select
+                    label="Second key (optional)"
+                    value={secondary}
+                    set={setSecondary}
+                    items={header.filter((h) => h !== key)}
+                    optional
                   />
                   <Button
                     disabled={dirty || editing}
@@ -912,6 +1211,62 @@ function Workspace() {
                   >
                     Save recipe
                   </Button>
+                  <Box component="details">
+                    <Box
+                      component="summary"
+                      sx={{ cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      Keep a snapshot
+                    </Box>
+                    <Typography variant="caption">
+                      Downloads all source columns and your recipe, including
+                      excluded rows. Keep this file private. Open it next time
+                      to compare a new version.
+                    </Typography>
+                    <Button
+                      disabled={dirty || editing}
+                      onClick={() => {
+                        try {
+                          snapshot(second || data, {
+                            name: name.trim() || 'Saved table',
+                            headers: header,
+                            version: 1,
+                            key,
+                            secondary,
+                            rules
+                          });
+                        } catch (e) {
+                          fail(message(e));
+                        }
+                      }}
+                    >
+                      Save {second ? 'second' : 'current'} snapshot
+                    </Button>
+                  </Box>
+                  {!second && (
+                    <Button
+                      variant="outlined"
+                      disabled={dirty || editing}
+                      onClick={() => {
+                        clear();
+                        show('append');
+                      }}
+                    >
+                      Append another file
+                    </Button>
+                  )}
+                  {prior && !second && !editing && (
+                    <Button
+                      onClick={() => {
+                        load(prior);
+                        backup(prior);
+                        undoAppend(undefined);
+                        clear();
+                      }}
+                    >
+                      Undo last append
+                    </Button>
+                  )}
                   {!second && (
                     <Button
                       disabled={dirty || editing}
@@ -938,18 +1293,23 @@ function Workspace() {
                     <Box width={120}>
                       <Select
                         label="Format"
-                        items={['xlsx', 'csv', 'tsv', 'json']}
+                        items={['xlsx', 'csv', 'tsv', 'json', 'md']}
                         value={format}
                         set={output}
                       />
                     </Box>
                     <Button
-                      disabled={dirty || editing || typeof diff === 'string'}
+                      disabled={
+                        dirty ||
+                        editing ||
+                        typeof diff === 'string' ||
+                        (!second && !order.length)
+                      }
                       startIcon={<DownloadOutlined />}
                       variant="contained"
                       onClick={() =>
                         downloadData(
-                          next?.out || preview.out,
+                          next?.out || project(preview.out, order),
                           format,
                           typeof diff === 'object' ? diff.report : undefined
                         )
@@ -959,6 +1319,9 @@ function Workspace() {
                     </Button>
                   </Box>
                 </Box>
+                {!second && (
+                  <Columns columns={header} order={order} set={setOrder} />
+                )}
                 <Typography variant="caption" color="text.secondary">
                   {dirty
                     ? 'Apply or cancel the preview to export.'
@@ -966,7 +1329,9 @@ function Workspace() {
                       ? 'Excel stores values as text to preserve IDs. Comparisons include a Changes sheet.'
                       : format === 'json'
                         ? 'All values export as strings.'
-                        : 'Spreadsheet formulas are escaped. Use Excel format to preserve leading zeros.'}
+                        : format === 'md'
+                          ? 'Markdown table for documents and notes.'
+                          : 'Spreadsheet formulas are escaped. Use Excel format to preserve leading zeros.'}
                 </Typography>
               </Stack>
             </Card>
@@ -977,7 +1342,7 @@ function Workspace() {
         ref={file}
         hidden
         type="file"
-        accept=".csv,.tsv,.txt"
+        accept=".csv,.tsv,.txt,.xlsx,.tables.json,image/png,image/jpeg,image/webp"
         onChange={(e) => {
           read(e.target.files?.[0]);
           e.target.value = '';
@@ -989,11 +1354,13 @@ function Workspace() {
             ? 'Save recipe'
             : incoming
               ? 'Match columns'
-              : modal === 'compare'
-                ? 'Import second table'
-                : modal === 'recipe'
-                  ? 'Run ' + chosen?.name
-                  : 'Import table'}
+              : modal === 'append'
+                ? 'Append rows'
+                : modal === 'compare'
+                  ? 'Import second table'
+                  : modal === 'recipe'
+                    ? 'Run ' + chosen?.name
+                    : 'Import table'}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} pt={1}>
@@ -1049,7 +1416,49 @@ function Workspace() {
                 >
                   Browse files
                 </Button>
+                {sheets.length > 0 && (
+                  <TextField
+                    select
+                    label="Worksheet"
+                    SelectProps={{ native: true }}
+                    value={sheet}
+                    disabled={!!busy}
+                    onChange={(e) => read(book.current, Number(e.target.value))}
+                  >
+                    {sheets.map((s, i) => (
+                      <option key={s} value={i}>
+                        {s}
+                      </option>
+                    ))}
+                  </TextField>
+                )}
+                {busy && <Alert severity="info">{busy}</Alert>}
+                {image && (
+                  <Box
+                    component="img"
+                    alt="Source table"
+                    src={image}
+                    sx={{
+                      maxWidth: '100%',
+                      maxHeight: 270,
+                      objectFit: 'contain'
+                    }}
+                  />
+                )}
+                {warning && <Alert severity="warning">{warning}</Alert>}
+                {image && !busy && (
+                  <FormControlLabel
+                    label="I checked the recognized cells"
+                    control={
+                      <Checkbox
+                        checked={ack}
+                        onChange={(e) => check(e.target.checked)}
+                      />
+                    }
+                  />
+                )}
                 <TextField
+                  disabled={!!busy}
                   label="Paste CSV or spreadsheet data"
                   multiline
                   minRows={6}
@@ -1079,8 +1488,8 @@ function Workspace() {
                   ))}
                 </TextField>
                 <Typography variant="caption">
-                  UTF-8 with a header row · 5 MB · up to 20,000 rows, 100
-                  columns and 250,000 cells
+                  Include a header row · 5 MB · up to 20,000 rows, 100 columns
+                  and 250,000 cells
                 </Typography>
               </>
             )}
@@ -1105,6 +1514,7 @@ function Workspace() {
                       name: name.trim(),
                       headers: header,
                       key,
+                      secondary,
                       rules
                     },
                     ...saved.filter((r) => r.name !== name.trim())
@@ -1120,7 +1530,9 @@ function Workspace() {
           ) : (
             <Button
               variant="contained"
-              disabled={!incoming && !text.trim()}
+              disabled={
+                !!busy || (!!image && !ack) || (!incoming && !text.trim())
+              }
               onClick={accept}
             >
               {incoming ? 'Confirm mapping' : 'Import'}
