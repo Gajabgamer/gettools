@@ -219,7 +219,7 @@ export function validateStep(s: Step) {
     money: currencies,
     case: ['upper', 'lower', 'title', 'sentence'],
     replace: ['whole', 'literal', 'exact'],
-    dedupe: ['review', 'first', 'last', 'both', 'merge'],
+    dedupe: ['latest', 'review', 'first', 'last', 'both', 'merge'],
     sort: ['asc', 'desc'],
     filter: tests
   };
@@ -350,6 +350,10 @@ export function execute(
       const active = (r: Row) =>
         condition < 0 || matches(r.v[condition], s.test, s.match);
       if (s.op === 'dedupe') {
+        const latest = s.mode === 'latest';
+        if (latest && (!cols.length || !s.column))
+          throw Error('Choose a key and an ISO date column.');
+        const dateIndex = latest ? index(s.column) : -1;
         const groups = new Map<string, Row[]>();
         const exclude = new Set<Row>();
         for (const r of rows) {
@@ -362,6 +366,18 @@ export function execute(
         }
         for (const group of groups.values()) {
           if (group.length < 2) continue;
+          if (latest) {
+            const dates = group.map((r) => convertDate(r.v[dateIndex]));
+            if (dates.every(Boolean)) {
+              const max = dates.reduce((a, b) => (a! > b! ? a : b));
+              if (dates.filter((d) => d === max).length === 1) {
+                group.forEach((r, i) => {
+                  if (dates[i] !== max) exclude.add(r);
+                });
+                continue;
+              }
+            }
+          }
           const [first] = group;
           const exact = group.every((r) =>
             r.v.every((v, i) => v === first.v[i])
@@ -376,7 +392,7 @@ export function execute(
             );
             decision =
               choices[id] ||
-              (s.mode && s.mode !== 'review'
+              (!latest && s.mode && s.mode !== 'review'
                 ? (s.mode as Decision)
                 : undefined);
             if (decision === 'merge' && !mergeable) decision = undefined;

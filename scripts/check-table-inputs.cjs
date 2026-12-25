@@ -50,6 +50,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await p.getByLabel('Worksheet').selectOption('1');
     await require('@playwright/test').expect(review).toHaveValue(/0002/);
     await click('Import');
+    await click('Recipes');
     await p.getByText('Automate with instructions').click();
     await p.getByLabel('Describe your cleanup').fill('trim; sort by Code asc');
     await click('Preview commands');
@@ -60,7 +61,9 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await review.fill('Qty,Code\n25,0003');
     await click('Import');
     await click('Confirm mapping');
+    await click('Show sheet');
     await p.getByText('0003', { exact: true }).waitFor();
+    await click('Recipes');
     await click('Undo last append');
     assert.equal(await p.getByText('0003', { exact: true }).count(), 0);
     await p.getByText('Keep a snapshot').click();
@@ -80,6 +83,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
       mimeType: 'application/json',
       buffer: snapshot
     });
+    await click('Show sheet');
     await p.getByText('0001', { exact: true }).waitFor();
     p.once('dialog', (d) => d.accept());
     await click('Close tables');
@@ -128,7 +132,10 @@ const base = process.argv[2] || 'http://127.0.0.1:4178';
     await p.getByLabel('I checked the recognized cells').check();
     await click('Import');
     await p.getByText('Monitor', { exact: true }).waitFor();
-    assert.equal(await p.locator('thead th').count(), 4);
+    assert.equal(
+      await p.locator('.ts-sheet thead tr:first-child th').count(),
+      4
+    );
     await p.waitForTimeout(300);
     assert(
       await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)

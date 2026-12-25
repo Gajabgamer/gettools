@@ -1,0 +1,505 @@
+.ts-app {
+  --paper: #fff;
+  --ink: #1c3028;
+  --soft: #f5f8f6;
+  --line: #dce5df;
+  --green: #107c41;
+  --tint: #e4f5ea;
+  --muted: #52675c;
+  --accent: #fff;
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  font:
+    14px/1.48 Inter,
+    system-ui,
+    sans-serif;
+  isolation: isolate;
+}
+.ts-app.ts-dark {
+  --paper: #151e1b;
+  --ink: #edf7f2;
+  --line: #35463c;
+  --soft: #1c2823;
+  --green: #74d99f;
+  --tint: #203c2d;
+  --muted: #bbc9c1;
+  --accent: #111b16;
+}
+.ts-app [hidden] {
+  display: none !important;
+}
+.ts-app
+  :is(
+    button:not(.MuiButtonBase-root),
+    input:not(.MuiInputBase-input),
+    textarea:not(.MuiInputBase-input)
+  ) {
+  font: inherit;
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+.ts-app button:not(.MuiButtonBase-root) {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 7px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.ts-app button:not(.MuiButtonBase-root):hover,
+.ts-app button.ts-active,
+.ts-app th.ts-active {
+  color: var(--green);
+  background: var(--tint);
+}
+.ts-app button:not(.MuiButtonBase-root):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ts-app button.ts-primary,
+.ts-app .ts-input button {
+  background: var(--green);
+  color: var(--accent);
+}
+.ts-head,
+.ts-tools,
+.ts-foot,
+.ts-tabs,
+.ts-value,
+.ts-inline,
+.ts-input {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ts-head {
+  padding: 10px 16px;
+}
+.ts-head strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.ts-title {
+  margin: 0 auto 0 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--muted);
+}
+.ts-tools {
+  background: var(--soft);
+  overflow: auto;
+  padding: 4px 8px;
+  flex: none;
+}
+.ts-tools b,
+.ts-foot strong {
+  color: var(--green);
+  font-size: 12px;
+  margin-left: auto;
+}
+.ts-body,
+.ts-main,
+.ts-side,
+.ts-chat,
+.ts-assistant {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.ts-main,
+.ts-side,
+.ts-assistant {
+  flex-direction: column;
+}
+.ts-main .ts-inline input {
+  width: 100%;
+}
+.ts-value {
+  height: 37px;
+  flex: none;
+  padding: 0;
+}
+.ts-value b {
+  min-width: 72px;
+  text-align: center;
+  color: var(--green);
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+}
+.ts-value input {
+  min-width: 0;
+  padding: 5px;
+  flex: 1;
+}
+.ts-value small {
+  padding-right: 12px;
+}
+.ts-sheet {
+  flex: 1;
+  overflow: auto;
+  outline: none;
+  background: var(--soft);
+  overscroll-behavior: contain;
+}
+.ts-sheet table {
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--paper);
+  font-size: 13px;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.ts-sheet th,
+.ts-sheet td {
+  height: 32px;
+  padding: 0 10px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  cursor: cell;
+}
+.ts-sheet thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.ts-sheet th,
+.ts-sheet td:first-child {
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+  font-size: 12px;
+  position: relative;
+}
+.ts-sheet tr > :first-child {
+  position: sticky;
+  left: 0;
+  width: 48px;
+  z-index: 1;
+}
+.ts-sheet thead tr + tr th:not(:first-child) {
+  text-align: left;
+  font-weight: 650;
+  color: var(--ink);
+  background: var(--tint);
+  font-size: 13px;
+}
+.ts-sheet select {
+  float: right;
+  appearance: none;
+  width: 20px;
+  cursor: pointer;
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  font: bold 16px system-ui;
+}
+.ts-sheet option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.ts-resize {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ts-sheet .ts-mark,
+.ts-user {
+  background: var(--tint);
+}
+.ts-sheet .ts-cursor {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.ts-diff {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--green);
+}
+.ts-side {
+  position: relative;
+  flex: 0 0 min(var(--dock), 100vw - 680px);
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+}
+.ts-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 3;
+}
+.ts-grip:hover,
+.ts-resize:hover {
+  background: var(--green);
+}
+.ts-tabs {
+  padding: 7px 12px 7px 18px;
+}
+.ts-tabs strong {
+  margin-right: auto;
+  font-size: 15px;
+}
+.ts-scroll,
+.ts-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-height: 0;
+}
+.ts-scroll .MuiCard-root {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  padding: 16px;
+}
+.ts-scroll .MuiStack-root {
+  min-width: 0;
+}
+.ts-log {
+  padding: 26px 18px;
+}
+.ts-log h2 {
+  margin: 10px 0 6px;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.ts-log p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 6px 0 18px;
+}
+.ts-log button.ts-prompt,
+.ts-plan button:not(.MuiButtonBase-root) {
+  white-space: normal;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid var(--line);
+  margin-top: 8px;
+  padding: 10px;
+}
+.ts-user,
+.ts-plan {
+  padding: 12px;
+  border-radius: 12px;
+}
+.ts-plan {
+  background: var(--soft);
+}
+.ts-compose {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+.ts-compose .ts-inline {
+  padding: 0;
+  border: none;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.ts-compose small {
+  font-size: 12px;
+}
+.ts-compose pre {
+  max-height: 100px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ts-compose .MuiTypography-root {
+  font-size: 12px;
+}
+.ts-input {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 8px;
+  padding: 10px;
+  align-items: flex-end;
+}
+.ts-input:focus-within {
+  border-color: var(--green);
+}
+.ts-app .ts-input textarea {
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ts-foot {
+  position: relative;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  gap: 14px;
+  padding: 3px 12px;
+  color: var(--muted);
+}
+.ts-foot strong {
+  margin: 0;
+}
+.ts-foot button:last-of-type {
+  margin-left: auto;
+}
+.ts-help {
+  position: absolute;
+  right: 10px;
+  bottom: 100%;
+  max-width: min(380px, 94vw);
+  background: var(--paper);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 38px #0002;
+  z-index: 5;
+}
+@media (max-width: 1023px) {
+  .ts-open .ts-main,
+  .ts-grip {
+    display: none;
+  }
+  .ts-side {
+    flex: 1;
+  }
+  .ts-log,
+  .ts-compose {
+    width: 100%;
+    max-width: 680px;
+    margin: auto;
+  }
+  .ts-head {
+    flex-wrap: wrap;
+    padding: 5px;
+    gap: 1px;
+  }
+  .ts-title {
+    flex: 1;
+    font-size: 12px;
+  }
+  .ts-head button[title$='demo'],
+  .ts-head button[title$='tables'] {
+    order: -1;
+  }
+  .ts-head button:nth-of-type(3) {
+    margin-left: auto;
+  }
+  .ts-foot {
+    gap: 3px;
+    padding: 2px 5px;
+  }
+  .ts-foot strong {
+    display: none;
+  }
+  .ts-app button:not(.MuiButtonBase-root) {
+    padding: 7px;
+    min-height: 38px;
+  }
+  .ts-head button:nth-of-type(5) svg {
+    display: none;
+  }
+  .ts-app .ts-input textarea {
+    font-size: 16px;
+  }
+  .ts-compose {
+    padding: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .ts-title {
+    min-width: calc(100% - 238px);
+  }
+  .ts-head button:nth-of-type(3) {
+    margin-left: 0;
+  }
+  .ts-head button:nth-of-type(n + 3):nth-of-type(-n + 6) {
+    flex: 1;
+  }
+  .ts-foot button {
+    font-size: 11px !important;
+  }
+  .ts-foot span {
+    font-size: 10px;
+  }
+  .ts-open .ts-foot {
+    display: none;
+  }
+}
+
+.ts-faq {
+  margin-left: auto;
+  display: flex;
+  align-self: stretch;
+}
+.ts-faq:before {
+  content: '';
+  position: absolute;
+  bottom: 90%;
+  height: 8px;
+  width: 86px;
+}
+.ts-foot > button:last-of-type {
+  margin-left: 0;
+}
+.ts-app .ts-side .MuiCard-root {
+  border-color: var(--line);
+}
+.ts-app .ts-main .ts-tools {
+  scrollbar-width: thin;
+}
+.ts-app .ts-side .MuiOutlinedInput-notchedOutline {
+  border-color: var(--line);
+}
+@media (max-width: 620px) {
+  .ts-app .ts-tools {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 2px 4px;
+    justify-content: space-evenly;
+  }
+  .ts-app .ts-tools .ts-desktop {
+    display: none;
+  }
+  .ts-app .ts-tools button:not(.MuiButtonBase-root) {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .ts-tools b {
+    margin-left: 0;
+  }
+  .ts-foot {
+    justify-content: space-between;
+  }
+  .ts-foot .ts-faq {
+    margin-left: 0;
+  }
+}
