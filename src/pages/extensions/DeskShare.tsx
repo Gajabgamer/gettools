@@ -33,7 +33,13 @@ export function shareInfo(slug: Slug) {
     url,
     image,
     title,
-    message: title + ' — ' + product.description
+    message:
+      title +
+      ' ' +
+      product.emoji +
+      '\n\n' +
+      product.description +
+      '\n\nTry it here 👇'
   };
 }
 
@@ -45,15 +51,14 @@ export default function DeskShare({
   slug: Slug;
   productPage?: boolean;
 }) {
-  const { name, title, message, description, url, image, alt } =
-    shareInfo(slug);
+  const { name, title, message, url, image, alt } = shareInfo(slug);
   const [open, show] = useState(
     productPage && window.location.hash === '#share'
   );
   const [status, setStatus] = useState('');
-  const [file, setFile] = useState<File>();
-  const [include, setInclude] = useState(false);
+  const [file, setFile] = useState<File | null>();
   const native = typeof navigator.share === 'function';
+  const canAttach = native && typeof navigator.canShare === 'function';
   const full = message + '\n' + url;
   useEffect(() => {
     if (!productPage) return;
@@ -64,27 +69,31 @@ export default function DeskShare({
   useEffect(() => {
     setStatus('');
     setFile(undefined);
-    setInclude(false);
-    if (!open || !native || !navigator.canShare) return;
+    if (!open || !canAttach) return;
     const abort = new AbortController();
     fetch(image, { signal: abort.signal })
       .then(async (r) => {
-        if (!r.ok) return;
+        if (!r.ok) throw Error('Image unavailable');
         const blob = await r.blob();
-        if (abort.signal.aborted || blob.type !== 'image/png') return;
+        if (abort.signal.aborted) return;
+        if (!blob.size || blob.type !== 'image/png')
+          throw Error('Invalid image');
         const screenshot = new File([blob], 'toolsome-' + slug + '.png', {
           type: 'image/png'
         });
-        if (
-          navigator.canShare({ files: [screenshot], title, text: message, url })
-        )
-          setFile(screenshot);
+        const files = [screenshot];
+        setFile(
+          navigator.canShare({ files }) &&
+            navigator.canShare({ files, text: full })
+            ? screenshot
+            : null
+        );
       })
       .catch(() => {
-        /* Text and link sharing still work offline. */
+        if (!abort.signal.aborted) setFile(null);
       });
     return () => abort.abort();
-  }, [open, image, native, slug, title, message, url]);
+  }, [open, image, canAttach, slug, full]);
   function close() {
     if (productPage && window.location.hash === '#share')
       history.replaceState(
@@ -102,22 +111,23 @@ export default function DeskShare({
       setStatus('Select the text or link above to copy it.');
     }
   }
-  async function share() {
+  async function share(attachment?: File) {
     try {
-      await navigator.share({
-        title,
-        text: message,
-        url,
-        ...(file && include ? { files: [file] } : {})
-      });
+      // Put the URL in the caption. Some receivers ignore a separate URL with files.
+      await navigator.share(
+        attachment
+          ? { text: full, files: [attachment] }
+          : { title, text: message, url }
+      );
       close();
     } catch (e) {
       if ((e as Error).name !== 'AbortError')
-        setStatus('Try copying the message or saving the image.');
+        setStatus(
+          'Save the image and paste the copied message as its caption.'
+        );
     }
   }
   const options = [
-    ['WhatsApp', WhatsApp, 'https://wa.me/?text=' + encodeURIComponent(full)],
     [
       'X',
       X,
@@ -209,8 +219,11 @@ export default function DeskShare({
             }}
           />
           <Box sx={{ userSelect: 'text' }}>
-            <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
-              {description}
+            <Typography
+              variant="body2"
+              sx={{ lineHeight: 1.45, whiteSpace: 'pre-line' }}
+            >
+              {message}
             </Typography>
             <Typography
               variant="body2"
@@ -220,6 +233,37 @@ export default function DeskShare({
               {url}
             </Typography>
           </Box>
+          {canAttach && file !== null ? (
+            <Button
+              fullWidth
+              variant="contained"
+              disabled={!file}
+              onClick={() => file && share(file)}
+              startIcon={<IosShareRounded />}
+            >
+              {file ? 'Share image & message' : 'Preparing image…'}
+            </Button>
+          ) : (
+            <Button
+              fullWidth
+              variant="contained"
+              startIcon={<WhatsApp />}
+              href={'https://wa.me/?text=' + encodeURIComponent(full)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp · Text only
+            </Button>
+          )}
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ lineHeight: 1.4 }}
+          >
+            {canAttach && file !== null
+              ? 'Choose WhatsApp, then your group. Check the caption before sending.'
+              : 'For a photo post, save the image and paste the copied message as its caption.'}
+          </Typography>
           <Stack
             direction="row"
             gap={1}
@@ -234,7 +278,7 @@ export default function DeskShare({
             }}
           >
             <Button
-              variant="contained"
+              variant="outlined"
               fullWidth
               startIcon={
                 status === 'Link copied' ? <CheckRounded /> : <LinkRounded />
@@ -271,6 +315,16 @@ export default function DeskShare({
               Save image
             </Button>
             <Stack direction="row">
+              {native && (
+                <Tooltip title="Share text and link">
+                  <IconButton
+                    aria-label="Share text and link"
+                    onClick={() => share()}
+                  >
+                    <ShareOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
               {options.map(([service, Logo, href]) => (
                 <Tooltip key={service} title={'Share on ' + service}>
                   <IconButton
@@ -287,43 +341,6 @@ export default function DeskShare({
               ))}
             </Stack>
           </Stack>
-          {native && (
-            <Stack
-              direction="row"
-              gap={1}
-              flexWrap="wrap"
-              alignItems="center"
-              justifyContent="space-between"
-            >
-              {file && (
-                <Box
-                  component="label"
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                    fontSize: 14,
-                    cursor: 'pointer'
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={include}
-                    onChange={(e) => setInclude(e.target.checked)}
-                  />
-                  Include image
-                </Box>
-              )}
-              <Button
-                variant="outlined"
-                fullWidth={!file}
-                startIcon={<IosShareRounded />}
-                onClick={share}
-              >
-                More apps
-              </Button>
-            </Stack>
-          )}
           {status && (
             <Typography role="status" color="text.secondary" variant="body2">
               {status}
