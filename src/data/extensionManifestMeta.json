@@ -151,5 +151,15 @@
       "contextMenus",
       "alarms"
     ]
+  },
+  "to-do": {
+    "slug": "to-do",
+    "version": "0.1.0",
+    "sizeBytes": 76515,
+    "sizeLabel": "74.7 KB",
+    "zipFile": "toolsome-to-do-extension.zip",
+    "downloadUrl": "/downloads/toolsome-to-do-extension.zip",
+    "optionalHosts": ["https://toolso.me/*"],
+    "permissions": ["storage", "alarms"]
   }
 }

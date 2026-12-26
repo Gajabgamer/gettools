@@ -11,7 +11,10 @@ import { LIVE_EXTENSIONS } from '../../data/extensions';
 import './featured.css';
 
 export function toolbarIcon(slug: string) {
-  const format = slug === 'tables' || slug === 'sticky-notes' ? 'svg' : 'png';
+  const format =
+    slug === 'to-do' || slug === 'tables' || slug === 'sticky-notes'
+      ? 'svg'
+      : 'png';
   return `/images/extensions/icons/${slug}.${format}`;
 }
 
@@ -35,10 +38,18 @@ const lineup = [
     name: 'Tables',
     title: 'Turn a web table into a spreadsheet.',
     description: 'Capture the rows you need, clean them up and export to Excel.'
+  },
+  {
+    slug: 'to-do',
+    name: 'To-Do',
+    title: 'Focus on one step at a time.',
+    description:
+      'Split a task into subtasks and run a timer right from your toolbar.',
+    path: '/extensions/to-do'
   }
 ];
 
-const dock = LIVE_EXTENSIONS.filter((item) => item.slug !== 'sticky-notes');
+const dock = LIVE_EXTENSIONS.filter((item) => item.group !== 'desk');
 const featured = lineup
   .filter((item) => LIVE_EXTENSIONS.some((ext) => ext.slug === item.slug))
   .map((item) => ({

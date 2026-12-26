@@ -212,7 +212,7 @@ function ExtensionStoreCard({
             ? 'Offline'
             : ext.slug === 'tables'
               ? 'Table capture'
-              : ext.slug === 'sticky-notes'
+              : ext.group === 'desk'
                 ? 'Optional sync'
                 : 'PIN / QR'}
         </Typography>
@@ -292,16 +292,17 @@ export default function ExtensionsPage() {
     : EXTENSION_GROUPS.find((g) => g.id === view && g.id !== 'desk')?.id ??
       'all';
   const sticky = meta['sticky-notes'];
-  const product = searchParams.get('ext') === 'sticky-notes';
+  const slug = searchParams.get('ext');
+  const product = slug === 'sticky-notes' || slug === 'to-do' ? slug : null;
   useEffect(() => {
-    if (product) navigate('/extensions/sticky-notes', { replace: true });
+    if (product) navigate('/extensions/' + product, { replace: true });
   }, [product, navigate]);
   const selected = product
     ? undefined
     : LIVE_EXTENSIONS.find((item) => item.slug === searchParams.get('ext'));
   const openDetails = (item: ExtensionItem) => {
-    if (item.slug === 'sticky-notes') {
-      navigate('/extensions/sticky-notes');
+    if (item.group === 'desk') {
+      navigate('/extensions/' + item.slug);
       return;
     }
     const next = new URLSearchParams(searchParams);
@@ -357,7 +358,7 @@ export default function ExtensionsPage() {
     : LIVE_EXTENSIONS.length +
       ' Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me';
   const description = desk
-    ? 'Manage sticky notes, sync across devices with a passkey and explore Desk extensions.'
+    ? 'Manage sticky notes and tasks, sync across devices with a passkey and explore Desk extensions.'
     : 'Discover lightweight browser extensions by Toolsome for Chrome, Edge, Brave and Arc. Preview the tools and download free ZIPs.';
 
   const totalDownloads = counts
@@ -483,7 +484,7 @@ export default function ExtensionsPage() {
             sx={{ fontSize: '.875rem', mt: 0.65 }}
           >
             {desk ? (
-              'Manage your sticky notes and explore Desk extensions.'
+              'Manage notes, tasks and focus timers across devices.'
             ) : (
               <>
                 Free beta · Chrome, Edge, Brave &amp; Arc
@@ -557,7 +558,9 @@ export default function ExtensionsPage() {
 
       {desk && (
         <Box component="section">
-          <DeskNotes />
+          <div data-todo-dark={isDark}>
+            <DeskNotes />
+          </div>
           <div className="desk-preview">
             <div>
               <div className="ext-name">
@@ -603,16 +606,44 @@ export default function ExtensionsPage() {
               alt=""
             />
           </div>
-          <Typography
-            component="h2"
-            sx={{ fontSize: '1.2rem', fontWeight: 700, mt: 3, mb: 1 }}
-          >
-            Planned for Desk
-          </Typography>
-          <Typography color="text.secondary">
-            To-Do for checklists and Timer for countdowns and Pomodoro sessions
-            will be separate extensions.
-          </Typography>
+          <div className="desk-preview" style={{ marginTop: 20 }}>
+            <div>
+              <div className="ext-name">
+                <img alt="" width="36" height="36" src={toolbarIcon('to-do')} />
+                <h2>To-Do</h2>
+              </div>
+              <p>
+                Break a task into steps and start a focus timer on any one of
+                them.
+              </p>
+              <Stack
+                direction="row"
+                gap={2}
+                flexWrap="wrap"
+                alignItems="center"
+              >
+                <Button
+                  variant="contained"
+                  href={meta['to-do'].downloadUrl}
+                  download={meta['to-do'].zipFile}
+                  onClick={(e) => markDownload(e, 'desk')}
+                  startIcon={<DownloadRounded />}
+                  sx={{ textTransform: 'none', boxShadow: 'none' }}
+                >
+                  Download ZIP
+                </Button>
+                <Link to="/extensions/to-do" style={{ color: 'inherit' }}>
+                  <strong>Explore To-Do and try the demo →</strong>
+                </Link>
+              </Stack>
+            </div>
+            <img
+              src="/images/extensions/featured/to-do.svg"
+              width="470"
+              height="300"
+              alt=""
+            />
+          </div>
         </Box>
       )}
 

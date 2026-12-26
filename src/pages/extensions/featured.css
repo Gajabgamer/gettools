@@ -93,6 +93,14 @@
   --base: #d0f5e5;
   --tint: #effff7;
 }
+.ext-slide[data-product='to-do'] {
+  --accent: #006758;
+  --title: #103d3e;
+  --body: #225759;
+  --glow: #78dbd0;
+  --base: #c7eceb;
+  --tint: #f0fffb;
+}
 .ext-slide::before {
   content: '';
   position: absolute;

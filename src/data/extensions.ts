@@ -73,6 +73,35 @@ export interface ExtensionItem {
 
 export const LIVE_EXTENSIONS: ExtensionItem[] = [
   {
+    ...META['to-do'],
+    name: 'Toolso.me To-Do',
+    tagline:
+      'Break tasks into steps, set due dates and focus with a built-in timer.',
+    icon: 'lucide:list-checks',
+    banner: '/images/extensions/featured/to-do.svg',
+    group: 'desk',
+    accentCategory: 'text',
+    badge: 'NEW',
+    offline: false,
+    networkLabel: 'Optional Desk sync',
+    features: [
+      'Lists, due dates and subtasks',
+      'Pomodoro, countdown and stopwatch',
+      'Optional passkey sign-in and sync'
+    ],
+    permissionNotes: [
+      {
+        name: 'Storage and alarms',
+        reason: 'Keep tasks on this device and check timers.'
+      },
+      {
+        name: 'Optional Toolso.me access',
+        reason: 'Sync your selected tasks with Desk.'
+      },
+      { name: 'Optional notifications', reason: 'Alert you when a timer ends.' }
+    ]
+  },
+  {
     ...META['sticky-notes'],
     name: 'Toolso.me Sticky Notes',
     tagline:

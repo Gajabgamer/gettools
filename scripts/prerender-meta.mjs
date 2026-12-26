@@ -439,6 +439,7 @@ const extUrl = `${SITE_URL}/extensions`;
 const extDesc =
   'Download '+Object.keys(extensions).length+' browser extensions for Chrome, Edge, Brave and Arc, including Sticky Notes, Online Clipboard and Tables.';
 const extList = [
+  ['Toolso.me To-Do',extensions['to-do'].version,extensions['to-do'].downloadUrl,'Organize tasks and subtasks with a timer and optional Desk sync.'],
   ['Toolso.me Sticky Notes',extensions['sticky-notes'].version,extensions['sticky-notes'].downloadUrl,'Pin reminders to web pages with optional cross-device sync in Desk.'],
   ['Toolso.me Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
   ['Toolso.me Tables', '1.0.0', '/downloads/toolsome-tables-extension.zip', 'Open rendered HTML tables in the local cleanup and comparison workspace.'],
@@ -507,7 +508,7 @@ const extJsonLd = {
 const extBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
   `<h1>Browser Extensions (Free During Beta)</h1>`,
-  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions?ext=online-clipboard">Online Clipboard</a> · <a href="/extensions?ext=tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
+  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions/to-do">To-Do</a> · <a href="/extensions?ext=online-clipboard">Online Clipboard</a> · <a href="/extensions?ext=tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
   `<p>Explore browser extensions by Toolsome. ${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
   ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
@@ -528,8 +529,10 @@ writeRouteFile(
 count += 1;
 
 for (const [route, title, description, body] of [
-  ['/extensions/desk', 'Desk browser extensions | Toolso.me', 'Manage sticky notes, sync across devices with a passkey and explore Desk extensions.',
-   '<h1>Desk</h1><a href="/extensions/sticky-notes">Get Sticky Notes</a>'],
+  ['/extensions/desk', 'Desk browser extensions | Toolso.me', 'Manage sticky notes and tasks, sync across devices with a passkey and explore Desk extensions.',
+   '<h1>Desk</h1><a href="/extensions/sticky-notes">Get Sticky Notes</a> · <a href="/extensions/to-do">Get To-Do</a>'],
+  ['/extensions/to-do','To-Do browser extension | Toolso.me Desk','Manage tasks and subtasks, start a focus timer and optionally sync across devices with Toolso.me Desk.',
+  '<h1>To-Do</h1><p>Organize tasks and subtasks and start a focus timer in <a href="/extensions/desk#tasks">Desk</a>.</p><a href="/downloads/toolsome-to-do-extension.zip">Download To-Do ZIP</a>'],
   ['/extensions/sticky-notes', 'Sticky Notes browser extension | Toolso.me Desk', 'Pin sticky notes to web pages. Download the extension, write offline and optionally sync selected notes with Toolso.me Desk.',
    '<h1>Sticky Notes</h1><p>Keep notes local or sync selected notes with <a href="/extensions/desk">Toolso.me Desk</a>.</p><a href="/downloads/toolsome-sticky-notes-extension.zip">Download Sticky Notes ZIP</a>']
 ]) {

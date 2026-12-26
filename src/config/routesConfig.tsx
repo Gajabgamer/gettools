@@ -35,6 +35,7 @@ const ExtensionsPage = lazy(() => import('../pages/extensions'));
 const StickyNotesPreview = lazy(
   () => import('../pages/extensions/StickyNotesPreview')
 );
+const TodoPage = lazy(() => import('../pages/extensions/TodoPage'));
 const Desk = lazy(() => import('../pages/desk'));
 const routes: RouteObject[] = [
   { path: '/desk', element: <Desk /> },
@@ -57,6 +58,10 @@ const routes: RouteObject[] = [
   {
     path: '/extensions/desk',
     element: <ExtensionsPage />
+  },
+  {
+    path: '/extensions/to-do',
+    element: <TodoPage />
   },
   {
     path: '/extensions/sticky-notes',
