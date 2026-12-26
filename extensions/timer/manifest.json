@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Toolso.me Timer",
+  "description": "A focus timer, countdown and stopwatch with optional alerts, local tones and Desk sync.",
+  "version": "0.1.1",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq8Gy/huI1gLmmUgGGLMfWYxp4lMqM7h4w7ATIUFSitCtnIui0rxRRkvUgoNLOtJvrWMlP1EM4rpcEMf9e9SOHMegzEosbKUm4PRD2MstlBt8+aujl4LrHLBR7A58J7f0kbhHnkOPgoTUIpfNt4b57dSNM28JV8nvu0x508S5qQkSnEqbQebliMdxg5ryUyke7UN4+Xy0Jt8npBQqykuqRqKjRnuvXYOfK6eR8QmrMfYu2In4JPXTe0hVUE04qdIGwF7IdwaDzt6XnhKfkfU773OvKboq5LX/o1LoCPMo8Jii9x/tA9J+Y49wxTmy7ihZb99xY2Fme6tmdXt/a9UVXwIDAQAB",
+  "permissions": ["storage", "alarms", "offscreen"],
+  "optional_permissions": ["notifications"],
+  "optional_host_permissions": ["https://toolso.me/*"],
+  "externally_connectable": {
+    "matches": ["https://toolso.me/*"]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Toolso.me Timer"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

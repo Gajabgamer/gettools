@@ -40,6 +40,10 @@
     {
       "name": "My notes",
       "url": "/extensions/desk?app=1#notes"
+    },
+    {
+      "name": "Timer",
+      "url": "/extensions/desk?app=1#timer"
     }
   ]
 }

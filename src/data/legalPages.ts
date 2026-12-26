@@ -168,9 +168,16 @@ export const INFO_PAGES: InfoPageData[] = [
         ]
       },
       {
+        heading: '1f. Timer and optional alerts',
+        paragraphs: [
+          'Timer stores local sessions and preferences on your device. The web app uses localStorage. A synced timer stores its mode, duration, start time, elapsed time, status, revision and random identifiers in your Desk account on Cloudflare. Toolso.me can read this state. Reset clears the shared session. Lap times stay on your device.',
+          'If you turn on background alerts for a synced web timer, Desk stores your browser’s push subscription for your session. The push service receives an encrypted session identifier, revision and alert type. Turn off background alerts or sign out to remove the subscription from Desk.'
+        ]
+      },
+      {
         heading: '2. Browser Storage (localStorage)',
         paragraphs: [
-          'Toolso.me uses your browser localStorage strictly to remember non-personal preferences so the site feels consistent when you return:'
+          'Alongside the local timer, Toolso.me uses localStorage for preferences such as the following.'
         ],
         bullets: [
           'Theme preference (light, dark, or system mode).',

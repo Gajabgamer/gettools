@@ -90,6 +90,7 @@ function getRoomStub(env, code) {
 }
 
 const EXTENSION_ZIP_TO_SLUG = new Map([
+  ['/downloads/toolsome-timer-extension.zip', 'timer'],
   ['/downloads/toolsome-to-do-extension.zip', 'to-do'],
   ['/downloads/toolsome-sticky-notes-extension.zip', 'sticky-notes'],
   ['/downloads/toolsome-tables-extension.zip', 'tables'],
@@ -143,7 +144,7 @@ export default {
     }
     const pathname = url.pathname;
 
-    if (pathname === '/api/notes' || pathname === '/api/tasks') {
+    if (['/api/notes', '/api/tasks', '/api/timer'].includes(pathname)) {
       const ip = request.headers.get('CF-Connecting-IP');
       return notesRoute(request, env, (auth) =>
         allowRate(ip, auth ? 'notes-login' : 'notes', auth ? 20 : 180, 60000)

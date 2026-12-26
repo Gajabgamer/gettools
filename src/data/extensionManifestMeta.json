@@ -161,5 +161,15 @@
     "downloadUrl": "/downloads/toolsome-to-do-extension.zip",
     "optionalHosts": ["https://toolso.me/*"],
     "permissions": ["storage", "alarms"]
+  },
+  "timer": {
+    "slug": "timer",
+    "version": "0.1.1",
+    "sizeBytes": 124751,
+    "sizeLabel": "121.8 KB",
+    "zipFile": "toolsome-timer-extension.zip",
+    "downloadUrl": "/downloads/toolsome-timer-extension.zip",
+    "optionalHosts": ["https://toolso.me/*"],
+    "permissions": ["storage", "alarms", "offscreen"]
   }
 }

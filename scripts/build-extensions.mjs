@@ -13,6 +13,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'downloads');
 const META_OUT = path.join(ROOT, 'src', 'data', 'extensionManifestMeta.json');
 
 const EXTENSIONS = [
+  {slug:'timer',dir:'timer',zipFolder:'toolsome-timer',zipFile:'toolsome-timer-extension.zip'},
   {slug:'to-do',dir:'to-do',zipFolder:'toolsome-to-do',zipFile:'toolsome-to-do-extension.zip'},
   {slug:'sticky-notes',dir:'sticky-notes',zipFolder:'toolsome-sticky-notes',zipFile:'toolsome-sticky-notes-extension.zip'},
   {slug:'tables',dir:'tables',zipFolder:'toolsome-tables',zipFile:'toolsome-tables-extension.zip'},
@@ -149,7 +150,7 @@ function addDirToZip(zip, dir, prefix) {
   }
 }
 
-async function buildOne(ext, outDir = OUT_DIR) {
+async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
   const extDir = path.join(EXT_ROOT, ext.dir);
   const manifest = JSON.parse(
     fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8')
@@ -157,20 +158,33 @@ async function buildOne(ext, outDir = OUT_DIR) {
   const zip = new JSZip();
 
   // Extension-specific files (includes per-extension icons/ if present)
-  if (ext.slug === 'to-do') {
-    for (const name of ['manifest.json', 'popup.html', 'README.txt']) {
+  if (ext.slug === 'to-do' || ext.slug === 'timer') {
+    const timer = ext.slug === 'timer';
+    for (const name of ['manifest.json', 'popup.html', 'README.txt', ...(timer?['sound.html','banner.html','banner.js']:[])]) {
       zip.file(ext.zipFolder + '/' + name, fs.readFileSync(path.join(extDir, name)));
     }
     addDirToZip(zip, path.join(extDir, 'icons'), ext.zipFolder + '/icons');
+    if (localTimer) {
+      manifest.optional_host_permissions = ['http://localhost/*'];
+      manifest.externally_connectable.matches = ['http://localhost/*'];
+      manifest.name += ' (Local preview)';
+      zip.file(ext.zipFolder + '/manifest.json', JSON.stringify(manifest, null, 2));
+      zip.file(ext.zipFolder + '/README.txt', 'LOCAL PREVIEW. Connect only to http://localhost:8794/extensions/desk. Use an isolated browser profile.\n\n'+fs.readFileSync(path.join(extDir,'README.txt'),'utf8'));
+    }
     zip.file(ext.zipFolder + '/dm-sans-LICENSE.txt', fs.readFileSync(path.join(ROOT, 'public/extensions/dm-sans-LICENSE.txt')));
     const {outputFiles} = await esbuild.build({
       loader: { '.woff2': 'file' },
-      entryPoints: ['popup.tsx', 'background.js'].map(name => path.join(extDir, name)),
+      entryPoints: ['popup.tsx', 'background.js', ...(timer?['sound.js']:[])].map(name => path.join(extDir, name)),
       outdir: 'build/todo-bundle', bundle: true, write: false,
       format: 'iife', platform: 'browser', target: 'chrome116', minify: true,
       define: {'process.env.NODE_ENV':'"production"'}, legalComments: 'inline'
     });
-    for (const file of outputFiles) zip.file(ext.zipFolder + '/' + path.basename(file.path), file.contents);
+    for (const file of outputFiles) {
+      const content = localTimer && file.path.endsWith('.js')
+        ? file.text.replaceAll('https://toolso.me/*','http://localhost/*').replaceAll('https://toolso.me','http://localhost:8794')
+        : file.contents;
+      zip.file(ext.zipFolder + '/' + path.basename(file.path), content);
+    }
   } else addDirToZip(zip, extDir, ext.zipFolder);
 
   // Shared theme
@@ -225,7 +239,14 @@ async function buildOne(ext, outDir = OUT_DIR) {
 }
 
 async function main() {
-  const release=['sticky-notes','to-do','online-clipboard'].find(slug=>process.argv.includes('--release-'+slug));
+  if(process.argv.includes('--local-timer')){
+    const out=path.join(ROOT,'build');
+    fs.mkdirSync(out,{recursive:true});
+    const timer=EXTENSIONS.find(ext=>ext.slug==='timer');
+    await buildOne({...timer,zipFile:'toolsome-timer-local.zip'},out,true);
+    return;
+  }
+  const release=['sticky-notes','to-do','online-clipboard','timer'].find(slug=>process.argv.includes('--release-'+slug));
   if(release){
     const meta=JSON.parse(fs.readFileSync(META_OUT,'utf8'));
     const ext=EXTENSIONS.find(item=>item.slug===release);
@@ -234,7 +255,7 @@ async function main() {
     return;
   }
   // Isolated test builds stay out of public downloads and release metadata.
-  const preview = ['desk', 'sticky-notes', 'to-do'].find((slug) =>
+  const preview = ['desk', 'sticky-notes', 'to-do', 'timer'].find((slug) =>
     process.argv.includes('--' + slug)
   );
   if (preview) {

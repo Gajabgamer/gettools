@@ -28,6 +28,7 @@ import {
   SyncRounded
 } from '@mui/icons-material';
 import './desk-notes.css';
+import Timer from './timer/Timer';
 import TaskBoard, { Icon } from './todo/TaskBoard';
 import { createPortal } from 'react-dom';
 import { deviceId, deviceRequest } from './mobile/device';
@@ -166,17 +167,51 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       window.removeEventListener('offline', check);
     };
   }, [app]);
-  const mode = () => ['#tasks', '#connect-todo'].includes(location.hash);
-  const [todo, setMode] = useState(mode);
+  const mode = () =>
+    ['#timer', '#connect-timer'].includes(location.hash)
+      ? 'timer'
+      : ['#tasks', '#connect-todo'].includes(location.hash)
+        ? 'tasks'
+        : 'notes';
+  const [tab, setMode] = useState(mode);
+  const todo = tab === 'tasks',
+    timing = tab === 'timer';
+  const [pairTimer, setPairTimer] = useState(
+    location.hash === '#connect-timer'
+  );
+  const [paired, markPaired] = useState(false);
+  const [syncTimer, setSyncTimer] = useState(false);
+  const [banner, setBanner] = useState('');
+  useEffect(() => {
+    let timeout: number;
+    const announce = (event: Event) => {
+      clearTimeout(timeout);
+      setBanner((event as CustomEvent<string>).detail);
+      timeout = window.setTimeout(() => setBanner(''), 15000);
+    };
+    window.addEventListener('desk-timer-banner', announce);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener('desk-timer-banner', announce);
+    };
+  }, []);
   useEffect(() => {
     const change = () => {
       setMode(mode());
+      setPairTimer(location.hash === '#connect-timer');
       requestAnimationFrame(
         () => document.querySelector('.dn')?.scrollIntoView({ block: 'start' })
       );
     };
     window.addEventListener('hashchange', change);
-    return () => window.removeEventListener('hashchange', change);
+    const openTimer = (event: MessageEvent) => {
+      if (event.data?.type === 'open-timer') location.hash = 'timer';
+    };
+    navigator.serviceWorker?.addEventListener('message', openTimer);
+    return () => {
+      window.removeEventListener('hashchange', change);
+      navigator.serviceWorker?.removeEventListener('message', openTimer);
+    };
   }, []);
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(protectedPage);
@@ -251,12 +286,70 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
   }
   const onDevice = app && local;
   const current = onDevice ? { account: deviceId, devices: [] } : session;
+  const synced = !!session && (app ? !onDevice : syncTimer);
+  async function approveTimer() {
+    if (!session) return;
+    setBusy(true);
+    setError('');
+    try {
+      const id = 'aajanfncjccimdmljdkdnciicmiplpda';
+      const { challenge } = await bridge({ type: 'challenge' }, id);
+      const { code } = await request<{ code: string }>(
+        'connect',
+        { account: session.account, challenge },
+        '/api/timer'
+      );
+      await bridge({ type: 'authorize', code }, id);
+      history.replaceState(history.state, '', location.pathname + '#timer');
+      setPairTimer(false);
+      markPaired(true);
+      setSyncTimer(true);
+    } catch {
+      setError(
+        'Connection expired. Open Timer and choose Connect to Desk again.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section
-      id={todo ? 'tasks' : 'notes'}
+      id={tab}
       className="dn"
-      aria-label={todo ? 'My tasks' : 'My notes'}
+      aria-label={timing ? 'Timer' : todo ? 'My tasks' : 'My notes'}
     >
+      {banner &&
+        createPortal(
+          <div role="alert" className="tm-banner">
+            <img
+              width="36"
+              height="36"
+              alt=""
+              src="/images/extensions/icons/timer.svg"
+            />
+            <a href="#timer" onClick={() => setBanner('')}>
+              <span>Desk Timer</span>
+              {banner}
+            </a>
+            <button
+              aria-label="Dismiss timer banner"
+              onClick={() => setBanner('')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>,
+          document.body
+        )}
       <Stack
         component="nav"
         aria-label="Desk tools"
@@ -264,17 +357,45 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         gap={1}
         mb={2.5}
       >
-        {(app ? ['To-Do', 'Notes'] : ['Notes', 'To-Do']).map((title) => (
-          <Button
-            key={title}
-            startIcon={<Icon name={title === 'To-Do' ? 'todo' : 'note'} />}
-            href={title === 'To-Do' ? '#tasks' : '#notes'}
-            aria-current={todo === (title === 'To-Do') ? 'page' : undefined}
-            variant="text"
-          >
-            {title}
-          </Button>
-        ))}
+        {(app ? ['To-Do', 'Notes', 'Timer'] : ['Notes', 'To-Do', 'Timer']).map(
+          (title) => (
+            <Button
+              key={title}
+              startIcon={
+                <Icon
+                  name={
+                    title === 'Timer'
+                      ? 'clock'
+                      : title === 'To-Do'
+                        ? 'todo'
+                        : 'note'
+                  }
+                />
+              }
+              href={
+                title === 'Timer'
+                  ? '#timer'
+                  : title === 'To-Do'
+                    ? '#tasks'
+                    : '#notes'
+              }
+              aria-current={
+                (
+                  title === 'Timer'
+                    ? timing
+                    : title === 'To-Do'
+                      ? todo
+                      : tab === 'notes'
+                )
+                  ? 'page'
+                  : undefined
+              }
+              variant="text"
+            >
+              {title}
+            </Button>
+          )
+        )}
       </Stack>
       {app && (
         <>
@@ -292,7 +413,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
               {onDevice ? 'On this device' : 'Synced Desk'}
               <Icon name="down" />
             </button>
-            {onDevice && session && !offline ? (
+            {onDevice && session && !offline && !timing ? (
               <CopyToDesk
                 key={session.account + todo}
                 account={session.account}
@@ -310,6 +431,8 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
                 <CloudOffOutlined fontSize="small" />
                 Offline
               </Stack>
+            ) : onDevice && session ? (
+              <span>Local timer</span>
             ) : onDevice ? (
               <button
                 aria-label="Sign in to sync"
@@ -332,7 +455,45 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           )}
         </>
       )}
-      {current ? (
+      <div
+        className="tm-frame"
+        hidden={!timing || pairTimer || (app && !current)}
+      >
+        <Timer
+          key={synced ? session?.account : 'local'}
+          account={synced ? session?.account : undefined}
+          active={timing}
+        />
+        {timing && !app && session && (
+          <Stack alignItems="center" mt={2}>
+            <Button
+              size="small"
+              onClick={() => setSyncTimer(!syncTimer)}
+              startIcon={<Icon name={synced ? 'device' : 'cloud'} />}
+            >
+              {synced ? 'Use local timer' : 'Open synced timer'}
+            </Button>
+            {paired && (
+              <small role="status">
+                Timer connected. You can close this tab.
+              </small>
+            )}
+          </Stack>
+        )}
+      </div>
+      {timing && pairTimer && session ? (
+        <Stack spacing={1} alignItems="flex-start">
+          <h2>Connect Timer?</h2>
+          <p>
+            Allow the Timer extension to control your shared timer. Notes, tasks
+            and local sessions stay separate.
+          </p>
+          <Button variant="contained" disabled={busy} onClick={approveTimer}>
+            Allow Timer
+          </Button>
+          {error && <Alert severity="warning">{error}</Alert>}
+        </Stack>
+      ) : timing && current ? null : current ? (
         <Library
           key={current.account + todo}
           todo={todo}
@@ -343,10 +504,18 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         <>
           <div className="dn-welcome">
             <div>
-              <h2>{todo ? 'My tasks' : 'My notes'}</h2>
+              <h2>
+                {timing
+                  ? pairTimer
+                    ? 'Connect Timer'
+                    : 'Sync Timer'
+                  : todo
+                    ? 'My tasks'
+                    : 'My notes'}
+              </h2>
               <p>
-                Use your passkey to sync {todo ? 'tasks' : 'notes'} across
-                devices.
+                Use your passkey to sync{' '}
+                {timing ? 'a timer' : todo ? 'tasks' : 'notes'} across devices.
               </p>
             </div>
             {protectedPage ? (
@@ -386,9 +555,8 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
                 email reset.
               </p>
               <p>
-                Toolso.me stores the notes and tasks you create here on
-                Cloudflare. Your extension data stays local until you choose
-                what to sync.
+                Toolso.me stores synced timers, notes and tasks on Cloudflare.
+                Your extension data stays local until you choose what to sync.
               </p>
               <a href="/privacy" target="_blank" rel="noreferrer">
                 How we handle notes and tasks
@@ -956,9 +1124,11 @@ function Library({
                 {d.current
                   ? 'This browser'
                   : d.extension
-                    ? d.product === 'tasks'
-                      ? 'To-Do extension'
-                      : 'Sticky Notes extension'
+                    ? d.product === 'timer'
+                      ? 'Timer extension'
+                      : d.product === 'tasks'
+                        ? 'To-Do extension'
+                        : 'Sticky Notes extension'
                     : 'Web browser'}
                 <br />
                 <small>{new Date(d.last).toLocaleString()}</small>

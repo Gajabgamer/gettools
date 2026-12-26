@@ -1,0 +1,441 @@
+@font-face {
+  font-family: 'DM Sans';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../todo/dm-sans.woff2') format('woff2');
+}
+.tm-banner {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 1500;
+  width: min(310px, calc(100vw - 32px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid #ffaf64;
+  background: #fff3d6;
+  color: #321e13;
+  box-shadow: 0 10px 35px #40220e30;
+  border-radius: 16px;
+  font:
+    700 17px/1.3 'DM Sans',
+    sans-serif;
+}
+@media (max-width: 600px) {
+  .tm-banner {
+    top: auto;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+}
+.tm-banner a {
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+.tm-banner span {
+  display: block;
+  font-size: 12px;
+  color: #8d3a12;
+}
+.tm-banner button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tm {
+  --tm-orange: #ff792b;
+  --tm-line: var(--hub-border, #e5e6eb);
+  --tm-muted: var(--hub-muted, #626b7b);
+  --tm-bg: var(--hub-surface, #fff);
+  --tm-fill: color-mix(in srgb, currentColor 5%, var(--tm-bg));
+  --tm-tint: color-mix(in srgb, #ff7726 16%, var(--tm-bg));
+  font:
+    500 14px/1.4 'DM Sans',
+    sans-serif;
+  max-width: 390px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  container: timer / inline-size;
+}
+.tm * {
+  box-sizing: border-box;
+}
+.tm button,
+.tm input {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  margin: 0;
+}
+.tm button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 0 10px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.tm .tm-dial button:hover {
+  background: #ffdfaa;
+}
+.tm button:hover {
+  background: var(--tm-fill);
+}
+.tm button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.tm :is(button, input):focus-visible {
+  outline: 2px solid #ea640f;
+  outline-offset: 2px;
+}
+.tm button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.tm .tm-icon {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  color: var(--tm-muted);
+}
+.tm-head,
+.tm-actions,
+.tm-controls,
+.tm-choices,
+.tm-offer,
+.tm-modes,
+.tm-panel label,
+.tm .tm-field,
+.tm-laps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tm .tm-head {
+  height: 38px;
+  gap: 8px;
+}
+.tm-head b {
+  font-size: 18px;
+  letter-spacing: -0.055em;
+  font-weight: 800;
+}
+.tm-head b span {
+  color: #5165e2;
+}
+.tm-head strong {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  background: var(--tm-tint);
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+.tm-actions {
+  margin-left: auto;
+  gap: 0;
+  margin-right: -6px;
+}
+.tm-label,
+.tm small,
+.tm-phase,
+.tm-sub,
+.tm-laps li span {
+  font-size: 13px;
+  color: var(--tm-muted);
+}
+.tm-modes {
+  padding: 4px;
+  background: var(--tm-fill);
+  border-radius: 13px;
+  gap: 2px;
+}
+.tm-modes button {
+  flex: 1 1 auto;
+  min-height: 35px;
+  font-size: 13px;
+  color: var(--tm-muted);
+  padding: 0 6px;
+}
+.tm-modes button[aria-pressed='true'] {
+  background: var(--tm-bg);
+  color: inherit;
+  box-shadow: 0 1px 4px #0002;
+}
+.tm-dial {
+  position: relative;
+  width: min(242px, 88cqw);
+  aspect-ratio: 1;
+  margin: 3px auto;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  justify-items: center;
+}
+.tm-dial {
+  color: #301e17;
+  background: radial-gradient(
+    circle,
+    #fff5d8 0 61%,
+    #ffae54 61.5% 63%,
+    transparent 63.5%
+  );
+  --tm-muted: #6b3821;
+  --tm-line: #f2c89e;
+}
+.tm-dial > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.tm-dial output {
+  font:
+    650 min(53px, 19cqw) / 1.2 'DM Sans',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.065em;
+  padding-right: 0.06em;
+}
+.tm-dial output[data-long='true'] {
+  font-size: min(38px, 13cqw);
+}
+.tm .tm-adjust,
+.tm .tm-sub,
+.tm-phase {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.tm .tm-adjust {
+  color: var(--tm-muted);
+  font-weight: 500;
+  gap: 4px;
+}
+.tm .tm-adjust svg {
+  width: 14px;
+  height: 14px;
+}
+.tm-controls {
+  justify-content: center;
+  gap: 12px;
+}
+.tm-controls .tm-icon {
+  border: 1px solid var(--tm-line);
+  border-radius: 14px;
+  min-height: 46px;
+  width: 46px;
+}
+.tm button.tm-primary {
+  background: var(--tm-orange);
+  color: #29170e;
+  min-height: 46px;
+  min-width: min(154px, 52cqw);
+  font-weight: 750;
+  font-size: 15px;
+  border-radius: 14px;
+}
+.tm[data-ready='true'] .tm-controls .tm-primary {
+  width: 73%;
+}
+.tm .tm-primary:hover {
+  background: #ff914e;
+}
+.dn#timer .dn-welcome {
+  border-top: 1px solid var(--hub-border);
+  padding-top: 18px;
+  margin-top: 24px;
+}
+.dn#timer .dn-welcome h2 {
+  font-size: 16px;
+}
+.dn#timer .dn-welcome p {
+  font-size: 13px;
+}
+.tm-frame,
+.ext-demo:has(.tm) {
+  container: timer-frame / inline-size;
+}
+@container timer-frame (min-width:740px) {
+  .tm:not([data-popup='true']):has(.tm-dial) {
+    grid-template-columns: 246px minmax(0, 1fr);
+    max-width: 660px;
+    column-gap: 52px;
+    align-content: center;
+    align-items: center;
+  }
+  .tm:not([data-popup='true']):has(.tm-dial) > * {
+    grid-column: 2;
+  }
+  .tm:not([data-popup='true']):has(.tm-dial) > .tm-dial {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    width: 238px;
+  }
+  .tm:not([data-popup='true']):has(.tm-dial) > .tm-head {
+    align-self: end;
+  }
+  .tm:not([data-popup='true']):has(.tm-dial) > .tm-controls {
+    align-self: start;
+  }
+}
+.tm-choices > * {
+  flex: 1;
+}
+.tm .tm-choices button:not(.tm-primary),
+.tm .tm-secondary,
+.tm .tm-tones button {
+  border: 1px solid var(--tm-line);
+  font-size: 13px;
+  min-height: 40px;
+}
+.tm .tm-choices button[aria-pressed='true'],
+.tm .tm-tones button[aria-pressed='true'] {
+  background: var(--tm-tint);
+  border-color: var(--tm-orange);
+}
+.tm-offer {
+  justify-content: space-between;
+  background: var(--tm-fill);
+  border-radius: 12px;
+}
+.tm-offer button {
+  font-size: 13px;
+}
+.tm-panel,
+.tm-panel form,
+.tm-confirm {
+  display: grid;
+  gap: 12px;
+}
+.tm-panel h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.tm .tm-field,
+.tm-panel label,
+.tm-laps li {
+  justify-content: space-between;
+  min-height: 46px;
+  font-weight: 500;
+}
+.tm .tm-field {
+  padding: 0 8px;
+}
+.tm-panel input[type='number'] {
+  width: 65px;
+  border: 1px solid var(--tm-line);
+  min-height: 40px;
+  padding: 5px 6px;
+  text-align: center;
+  font-size: 16px;
+  background: var(--tm-fill);
+}
+.tm-field > span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.tm input[type='range'] {
+  accent-color: #e35910;
+  min-width: 60px;
+  width: 55%;
+}
+.tm-tones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.tm .tm-tones button:nth-child(4) {
+  grid-column: span 2;
+  order: 1;
+}
+.tm .tm-tones button {
+  justify-content: space-between;
+  padding: 0 10px;
+}
+.tm-switch {
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: var(--tm-fill);
+}
+.tm-switch[data-on='true'] {
+  background: var(--tm-tint);
+}
+.tm-laps {
+  max-height: 125px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+}
+.tm-laps li {
+  border-top: 1px solid var(--tm-line);
+}
+.tm-error {
+  font-size: 13px;
+  background: var(--tm-tint);
+  padding: 10px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.tm-confirm {
+  text-align: center;
+}
+.tm-feedback {
+  display: grid;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+@container timer (max-width:300px) {
+  .tm-modes button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .tm-controls {
+    gap: 6px;
+  }
+  .tm .tm-field input {
+    width: 50px;
+  }
+  .tm .tm-head {
+    gap: 4px;
+  }
+}
+@media (pointer: coarse) {
+  .tm .tm-modes button,
+  .tm .tm-icon,
+  .tm .tm-tones button,
+  .tm .tm-choices button {
+    min-height: 44px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .tm[data-popup='true'] .tm-head b span {
+    color: #97a4ff;
+  }
+}

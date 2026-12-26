@@ -1,6 +1,47 @@
 // The build supplies SHELL, HEADERS, FILES and VERSION. Only versioned public assets enter Cache Storage.
 const prefix = 'toolsome-desk-shell-';
 const bucket = prefix + VERSION;
+self.addEventListener('push', (event) => {
+  const data = event.data?.json();
+  if (
+    !data ||
+    !['custom', 'break', 'focus'].includes(data.type) ||
+    typeof data.id !== 'string'
+  )
+    return;
+  event.waitUntil(
+    self.registration.showNotification(
+      data.type === 'focus'
+        ? 'Focus complete'
+        : data.type === 'break'
+          ? 'Break over'
+          : 'Time’s up',
+      {
+        body: 'Open Timer to continue.',
+        tag: 'timer-' + data.id,
+        requireInteraction: true,
+        icon: '/images/desk/app-192.png',
+        data: { timer: true, rev: data.rev }
+      }
+    )
+  );
+});
+self.addEventListener('notificationclick', (event) => {
+  if (!event.notification.data?.timer) return;
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const url = new URL('/extensions/desk?app=1#timer', self.location.origin);
+      const windows = await self.clients.matchAll({ type: 'window' });
+      const client = windows.find(
+        (w) => new URL(w.url).pathname === url.pathname
+      );
+      if (!client) return self.clients.openWindow(url.href);
+      await client.focus();
+      client.postMessage({ type: 'open-timer' });
+    })()
+  );
+});
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {

@@ -124,14 +124,14 @@ test('All is the default catalog and the icon dock opens product details', async
   await page.goto('/extensions');
   await expect(page.getByRole('link', { name: 'My notes' })).toHaveCount(0);
   const nav = page.getByRole('navigation', { name: 'Extension categories' });
-  await expect(nav.getByRole('link', { name: 'All (14)' })).toHaveAttribute(
+  await expect(nav.getByRole('link', { name: 'All (15)' })).toHaveAttribute(
     'aria-current',
     'page'
   );
   await expect(nav.getByText('Featured')).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'All extensions' }).getByRole('button')
-  ).toHaveCount(14);
+  ).toHaveCount(15);
   await page.locator('.ext-story[aria-hidden="false"]').focus();
   await page.keyboard.press('ArrowLeft');
   const dock = page.locator('.ext-dock');
@@ -140,7 +140,7 @@ test('All is the default catalog and the icon dock opens product details', async
   await expect(page.getByRole('dialog')).toContainText('SmartTab');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await page.getByText('Browse all 14 extensions').click();
+  await page.getByText('Browse all 15 extensions').click();
   await expect(nav).toBeInViewport();
 });
 
@@ -179,7 +179,7 @@ test('reduced motion, category routes and the standalone note demo', async ({
   await page.goto('/extensions?view=all');
   await expect(
     page.locator('main button').filter({ hasText: 'By Toolso.me' })
-  ).toHaveCount(14);
+  ).toHaveCount(15);
   await page.getByRole('link', { name: /^Developers/ }).click();
   await expect(page).toHaveURL(/view=developers/);
   await page.goBack();
@@ -321,4 +321,29 @@ test('To-Do opens from the catalog with an isolated step and timer demo', async 
   await expect(page.getByText('2/3', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reset demo' }).click();
   await expect(page.getByText('1/3', { exact: true })).toBeVisible();
+});
+
+test('Timer demo keeps the active Desk countdown separate', async ({
+  page
+}) => {
+  await page.goto('/extensions/desk#timer');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await button('Countdown').click();
+  await button('Start').click();
+  await button('Pause').click();
+  await expect(button('Resume')).toBeVisible();
+  const previous = await page.getByRole('timer').textContent();
+  await page.goto('/extensions/timer');
+  await expect(
+    page.getByRole('link', { name: 'Download ZIP' })
+  ).toHaveAttribute('href', '/downloads/toolsome-timer-extension.zip');
+  await expect(page.getByRole('timer')).toHaveText('00:10');
+  await button('Start').click();
+  await expect(button('Pause')).toBeVisible();
+  await button('Reset demo').click();
+  await expect(page.getByRole('timer')).toHaveText('00:10');
+  await page.goto('/extensions/desk#timer');
+  await expect(button('Resume')).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveText(previous!);
 });

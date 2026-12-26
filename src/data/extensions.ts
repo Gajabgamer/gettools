@@ -73,6 +73,35 @@ export interface ExtensionItem {
 
 export const LIVE_EXTENSIONS: ExtensionItem[] = [
   {
+    ...META.timer,
+    name: 'Toolso.me Timer',
+    tagline:
+      'Start a focus session, count down or record laps from your toolbar.',
+    icon: 'lucide:timer',
+    banner: '/images/extensions/featured/timer.svg',
+    group: 'desk',
+    accentCategory: 'text',
+    badge: 'NEW',
+    offline: false,
+    networkLabel: 'Optional Desk sync',
+    features: [
+      'Pomodoro and breaks',
+      'Countdown and stopwatch laps',
+      'Optional alerts and sync'
+    ],
+    permissionNotes: [
+      {
+        name: 'Storage and alarms',
+        reason: 'Keep time when you close the popup.'
+      },
+      { name: 'Offscreen audio', reason: 'Play your selected alert tone.' },
+      {
+        name: 'Optional notifications and site access',
+        reason: 'Show alerts and connect to Desk.'
+      }
+    ]
+  },
+  {
     ...META['to-do'],
     name: 'Toolso.me To-Do',
     tagline:

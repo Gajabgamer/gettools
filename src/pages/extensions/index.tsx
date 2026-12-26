@@ -295,9 +295,11 @@ export default function ExtensionsPage() {
     ? 'desk'
     : EXTENSION_GROUPS.find((g) => g.id === view && g.id !== 'desk')?.id ??
       'all';
-  const sticky = meta['sticky-notes'];
   const slug = searchParams.get('ext');
-  const product = slug === 'sticky-notes' || slug === 'to-do' ? slug : null;
+  const product =
+    slug === 'sticky-notes' || slug === 'to-do' || slug === 'timer'
+      ? slug
+      : null;
   useEffect(() => {
     if (product) navigate('/extensions/' + product, { replace: true });
   }, [product, navigate]);
@@ -542,9 +544,14 @@ export default function ExtensionsPage() {
           <div data-todo-dark={isDark}>
             <DeskNotes />
             <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} mb={3}>
-              {(['sticky-notes', 'to-do'] as const).map((slug) => {
-                const title = slug === 'to-do' ? 'To-Do' : 'Sticky Notes';
-                const ext = slug === 'to-do' ? meta['to-do'] : sticky;
+              {(['sticky-notes', 'to-do', 'timer'] as const).map((slug) => {
+                const title =
+                  slug === 'timer'
+                    ? 'Timer'
+                    : slug === 'to-do'
+                      ? 'To-Do'
+                      : 'Sticky Notes';
+                const ext = meta[slug];
                 return (
                   <Stack
                     key={slug}
