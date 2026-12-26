@@ -1,13 +1,14 @@
 .note-demo {
-  padding: clamp(18px, 4vw, 44px);
+  padding: clamp(8px, 2.5vw, 26px);
   background: linear-gradient(120deg, #fff8e6, #ffe599);
-  border-radius: 20px;
+  border-radius: 12px;
   container-type: inline-size;
 }
 .note-demo[data-dark='true'] {
   background: linear-gradient(120deg, #242524, #51432b);
 }
 .demo-window {
+  position: relative;
   margin: auto;
   max-width: 740px;
   background: white;
@@ -94,6 +95,44 @@
 .demo-anchor {
   position: relative;
   min-width: 0;
+  max-width: 320px;
+}
+.demo-window[data-moved='true'] .demo-targets button::after {
+  display: none;
+}
+.demo-float {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.demo-float > * {
+  pointer-events: auto;
+}
+.demo-grip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  align-self: stretch;
+  padding: 0 6px;
+  margin: -6px 0 -6px -12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.demo-grip:active {
+  cursor: grabbing;
+}
+.demo-grip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.demo-float:has(.demo-grip:active) .demo-paper {
+  box-shadow: 0 10px 22px #37332538;
 }
 .demo-anchor [data-tone='0'],
 .demo-anchor[data-tone='0'] {
@@ -173,12 +212,37 @@
   outline-offset: 2px;
 }
 .demo-marker {
+  position: absolute;
   height: 42px;
   width: 42px;
   border-radius: 10px;
   margin-top: calc(var(--row) * 57px);
 }
+.demo-window[data-moved='true'] .demo-marker {
+  margin: 0;
+}
 @container (max-width:520px) {
+  .demo-paper textarea {
+    height: 81px;
+  }
+  .demo-paper footer button {
+    height: 28px;
+    width: 28px;
+  }
+  .demo-window {
+    padding-bottom: 14px;
+  }
+  .demo-landscape {
+    height: 58px;
+  }
+  .demo-window p {
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .demo-anchor {
+    width: min(92%, 300px);
+    justify-self: center;
+  }
   .demo-body {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -206,11 +270,13 @@
     margin-left: calc((var(--row) + 0.5) * (100% + 6px) / 3 - 24px);
   }
   .demo-bar {
-    gap: 33px;
+    margin-bottom: 10px;
+    gap: 36px;
     padding: 12px;
     font-size: 11px;
   }
   .demo-window h2 {
+    margin-top: 10px;
     font-size: 25px;
   }
 }

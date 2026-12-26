@@ -186,6 +186,44 @@ test('reduced motion, category routes and the standalone note demo', async ({
   await expect(page).toHaveURL(/view=all/);
 });
 
+test('a moved note keeps its position, text and color until reset', async ({
+  page
+}) => {
+  await page.goto('/extensions/sticky-notes');
+  const handle = page.getByRole('button', { name: 'Move note' });
+  const note = page.getByRole('textbox', { name: 'Sample sticky note' });
+  await note.fill('Bring a jacket');
+  await page.getByRole('button', { name: 'Sky' }).click();
+  await handle.scrollIntoViewIfNeeded();
+  const coords = () =>
+    handle.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { x: box.x + window.scrollX, y: box.y + window.scrollY };
+    });
+  const start = await coords();
+  const rect = await handle.boundingBox();
+  if (!rect) throw new Error('Missing drag handle');
+  await page.mouse.move(rect.x + 20, rect.y + 18);
+  await page.mouse.down();
+  await page.mouse.move(rect.x - 90, rect.y - 92, { steps: 6 });
+  await page.mouse.up();
+  const moved = await coords();
+  expect(moved.x).toBeLessThan(start.x - 80);
+  expect(moved.y).toBeLessThan(start.y - 80);
+  await page.getByRole('button', { name: 'Collapse note' }).click();
+  await page.getByRole('button', { name: 'Open note on Trail map' }).click();
+  expect(await coords()).toEqual(moved);
+  await expect(note).toHaveValue('Bring a jacket');
+  await expect(page.getByRole('button', { name: 'Sky' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await handle.press('ArrowLeft');
+  expect((await coords()).x).toBeLessThan(moved.x);
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  expect(await coords()).toEqual(start);
+});
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
   test('swiping slides never follows a link, tapping opens the selected product', async ({

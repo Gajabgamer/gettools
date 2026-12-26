@@ -1,0 +1,179 @@
+.ext-demo {
+  container-type: inline-size;
+}
+.demo-intro,
+.demo-links,
+.demo-controls,
+.demo-intro h1,
+.demo-guides summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.demo-intro,
+.demo-controls {
+  justify-content: space-between;
+}
+.demo-intro {
+  margin: 22px 0;
+  gap: 16px;
+}
+.demo-intro h1 {
+  font-size: clamp(26px, 4cqw, 34px);
+  letter-spacing: -0.04em;
+  font-weight: 750;
+  line-height: 1.2;
+  margin: 0;
+}
+.demo-intro p,
+.demo-hint,
+.demo-guides :is(p, ol) {
+  color: var(--hub-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+.demo-links {
+  flex: none;
+  gap: 8px;
+}
+.demo-links .MuiButton-root,
+.demo-controls .MuiButton-root {
+  text-transform: none;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.demo-stage,
+.demo-guides {
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: 18px;
+}
+.demo-stage {
+  padding: 14px 24px 22px;
+}
+.demo-controls h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.demo-controls .MuiButton-root {
+  margin-right: -8px;
+  padding-inline: 8px;
+}
+.demo-hint {
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+.demo-guides {
+  margin-top: 20px;
+}
+.demo-guides details + details {
+  border-top: 1px solid var(--hub-border);
+}
+.demo-guides summary {
+  list-style: none;
+  padding: 0 22px;
+  min-height: 54px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.demo-guides summary::-webkit-details-marker {
+  display: none;
+}
+.demo-guides svg {
+  font-size: 20px;
+  color: var(--hub-muted);
+}
+.demo-guides svg:last-child {
+  margin-left: auto;
+}
+.demo-guides [open] summary svg:first-child {
+  color: var(--hub-primary);
+}
+.demo-guides [open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.demo-guides details > div {
+  max-width: 76ch;
+  padding: 0 22px 18px 52px;
+  overflow-wrap: anywhere;
+}
+.demo-guides :is(p, ol):first-child {
+  margin-top: 0;
+}
+.demo-guides ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.demo-guides li + li {
+  margin-top: 5px;
+}
+.demo-guides a {
+  color: var(--hub-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.demo-stage .td-board {
+  --row: 48px;
+  --hit: 38px;
+  --check: 18px;
+}
+@container (max-width:730px) {
+  .demo-intro {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .demo-links .MuiButton-root {
+    flex: 1;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+  .demo-stage {
+    padding: 10px 14px 14px;
+  }
+  .demo-stage .td-board {
+    --hit: 44px;
+    --row: 50px;
+  }
+  .demo-stage .td-board :is(input, select) {
+    font-size: 16px;
+  }
+  .demo-guides summary {
+    padding: 0 14px;
+  }
+  .demo-guides details > div {
+    padding: 0 16px 16px;
+  }
+}
+@container tasks (max-width:440px) {
+  .demo-stage
+    .td-board:not([data-measuring])
+    .td-main-row:not([data-inline='true'])
+    .td-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-block: 10px;
+  }
+  .demo-stage .td-meta {
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+}
+@container (max-width:355px) {
+  .demo-links .MuiButton-startIcon {
+    margin-right: 4px;
+    margin-left: 0;
+  }
+  .demo-links .MuiButton-root {
+    font-size: 12px;
+  }
+  .demo-stage {
+    padding-inline: 11px;
+  }
+}
