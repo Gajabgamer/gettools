@@ -1,5 +1,5 @@
 import { markDownload } from 'lib/extensionDownload';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -16,15 +16,30 @@ import {
   useTheme
 } from '@mui/material';
 import { Helmet } from 'react-helmet';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Icon } from '@iconify/react';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams
+} from 'react-router-dom';
+import meta from '../../data/extensionManifestMeta.json';
+import {
+  CloseRounded,
+  DownloadRounded,
+  InfoOutlined
+} from '@mui/icons-material';
+import {
+  FeaturedCarousel,
+  FeaturedCards,
+  toolbarIcon
+} from './FeaturedCarousel';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
+import DeskNotes from './DeskNotes';
 import ShareButton, {
   buildExtensionShareMessage
 } from '@components/ShareButton';
 import {
   EXTENSION_GROUPS,
-  ExtensionGroup,
   ExtensionItem,
   LIVE_EXTENSIONS
 } from '../../data/extensions';
@@ -63,7 +78,7 @@ type DownloadCounts = Record<string, number>;
 const EXT_FAQS = [
   {
     q: 'Are Toolso.me extensions safe to install manually?',
-    a: 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the twelve extensions have zero network permissions and cannot access the internet.'
+    a: 'Download only from Toolso.me and review the permissions before installing. Sticky Notes uses optional site access for automatic display and optional Toolso.me access for sync. Local notes work without an account.'
   },
   {
     q: 'Why manual .zip install instead of the Chrome Web Store?',
@@ -152,7 +167,7 @@ function ExtensionStoreCard({
       {/* Single clean title with real toolbar icon */}
       <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
         <img
-          src={`/images/extensions/icons/${ext.slug}.png`}
+          src={toolbarIcon(ext.slug)}
           alt=""
           width={22}
           height={22}
@@ -197,7 +212,13 @@ function ExtensionStoreCard({
               : 'primary.main'
           }}
         >
-          {ext.offline ? 'Offline' : 'PIN / QR'}
+          {ext.offline
+            ? 'Offline'
+            : ext.slug === 'tables'
+              ? 'Table capture'
+              : ext.slug === 'sticky-notes'
+                ? 'Optional sync'
+                : 'PIN / QR'}
         </Typography>
         <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
           ·
@@ -226,15 +247,14 @@ function ExtensionStoreCard({
                 gap: 0.4
               }}
             >
-              <Icon icon="lucide:download" fontSize={13} aria-hidden="true" />
+              <DownloadRounded sx={{ fontSize: 14 }} />
               {dlCount.toLocaleString()}
             </Typography>
           </>
         )}
-        <Icon
-          icon="lucide:info"
-          fontSize={13}
-          style={{ marginLeft: 'auto', opacity: 0.65 }}
+        <InfoOutlined
+          sx={{ fontSize: 14, opacity: 0.65 }}
+          style={{ marginLeft: 'auto' }}
         />
       </Stack>
 
@@ -261,30 +281,40 @@ function ExtensionStoreCard({
 export default function ExtensionsPage() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const canonicalUrl = buildCanonicalUrl('/extensions');
-
+  const location = useLocation();
+  const navigate = useNavigate();
+  const desk = location.pathname.replace(/\/$/, '') === '/extensions/desk';
+  const canonicalUrl = buildCanonicalUrl(
+    desk ? '/extensions/desk' : '/extensions'
+  );
   const [statsRevision, refreshStats] = useState(0);
   const [counts, setCounts] = useState<DownloadCounts | null>(null);
-  const [group, setGroup] = useState<'all' | ExtensionGroup>('all');
-  const [selected, setSelected] = useState<ExtensionItem | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Deep-link support: /extensions?ext=online-clipboard opens that modal directly
+  const view = searchParams.get('view');
+  const group = desk
+    ? 'desk'
+    : EXTENSION_GROUPS.find((g) => g.id === view)?.id ?? 'featured';
+  const sticky = meta['sticky-notes'];
+  const product = searchParams.get('ext') === 'sticky-notes';
   useEffect(() => {
-    const extSlug = searchParams.get('ext');
-    if (extSlug) {
-      const match = LIVE_EXTENSIONS.find((item) => item.slug === extSlug);
-      if (match) setSelected(match);
+    if (product) navigate('/extensions/sticky-notes', { replace: true });
+  }, [product, navigate]);
+  const selected = product
+    ? undefined
+    : LIVE_EXTENSIONS.find((item) => item.slug === searchParams.get('ext'));
+  const openDetails = (item: ExtensionItem) => {
+    if (item.slug === 'sticky-notes') {
+      navigate('/extensions/sticky-notes');
+      return;
     }
-  }, [searchParams]);
-
+    const next = new URLSearchParams(searchParams);
+    next.set('ext', item.slug);
+    setSearchParams(next);
+  };
   const handleCloseModal = () => {
-    setSelected(null);
-    if (searchParams.has('ext')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('ext');
-      setSearchParams(next, { replace: true });
-    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('ext');
+    setSearchParams(next, { replace: true });
   };
 
   useEffect(() => {
@@ -304,16 +334,39 @@ export default function ExtensionsPage() {
     };
   }, [statsRevision]);
 
-  const sections = useMemo(() => {
-    const groups =
-      group === 'all'
-        ? EXTENSION_GROUPS.filter((g) => g.id !== 'all')
-        : EXTENSION_GROUPS.filter((g) => g.id === group);
-    return groups.map((g) => ({
-      ...g,
-      items: LIVE_EXTENSIONS.filter((e) => e.group === g.id)
-    }));
-  }, [group]);
+  const sections = EXTENSION_GROUPS.filter(
+    (g) =>
+      !desk &&
+      g.id !== 'all' &&
+      (group === 'all' || (g.id !== 'desk' && g.id === group))
+  ).map((g) => ({
+    ...g,
+    items: LIVE_EXTENSIONS.filter((e) => e.group === g.id)
+  }));
+  const filters = [
+    { id: 'featured', label: 'Featured', to: '/extensions' },
+    {
+      id: 'all',
+      label: 'All (' + LIVE_EXTENSIONS.length + ')',
+      to: '/extensions?view=all'
+    },
+    { id: 'desk', label: 'Desk', to: '/extensions/desk' },
+    ...EXTENSION_GROUPS.filter((g) => g.id !== 'all' && g.id !== 'desk').map(
+      (g) => ({
+        id: g.id,
+        label: g.label,
+        count: LIVE_EXTENSIONS.filter((e) => e.group === g.id).length,
+        to: '/extensions?view=' + g.id
+      })
+    )
+  ];
+  const title = desk
+    ? 'Desk browser extensions | Toolso.me'
+    : LIVE_EXTENSIONS.length +
+      ' Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me';
+  const description = desk
+    ? 'Manage sticky notes, sync across devices with a passkey and explore Desk extensions.'
+    : 'Discover lightweight browser extensions by Toolsome for Chrome, Edge, Brave and Arc. Preview the tools and download free ZIPs.';
 
   const totalDownloads = counts
     ? Object.values(counts).reduce((sum, n) => sum + (Number(n) || 0), 0)
@@ -327,7 +380,9 @@ export default function ExtensionsPage() {
         name: 'Toolso.me Browser Extensions',
         url: canonicalUrl,
         description:
-          'Download 12 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, Tables, SmartTab, QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.'
+          'Download ' +
+          LIVE_EXTENSIONS.length +
+          ' browser extensions for Chrome, Edge, Brave and Arc, including Sticky Notes, Online Clipboard and Tables.'
       },
       {
         '@type': 'ItemList',
@@ -380,7 +435,12 @@ export default function ExtensionsPage() {
 
   return (
     <Box
+      className="ext-hub"
       sx={{
+        '--hub-primary': theme.palette.primary.main,
+        '--hub-surface': theme.palette.background.paper,
+        '--hub-border': theme.palette.divider,
+        '--hub-muted': theme.palette.text.secondary,
         maxWidth: 1200,
         mx: 'auto',
         px: { xs: 2, sm: 3, md: 4 },
@@ -388,274 +448,212 @@ export default function ExtensionsPage() {
       }}
     >
       <Helmet>
-        <title>12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me</title>
-        <meta
-          name="description"
-          content="Download 12 lightweight, fast-execution Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc. No ads, no tracking, free during beta."
-        />
-        <meta
-          property="og:title"
-          content="12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me"
-        />
-        <meta
-          property="og:description"
-          content="Download 12 lightweight Manifest V3 extensions for Chrome, Edge, Brave, and Arc. Six run 100% offline with zero network permissions."
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
         <meta property="og:url" content={canonicalUrl} />
         <link rel="canonical" href={canonicalUrl} />
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        {!desk && (
+          <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        )}
       </Helmet>
-
       <ToolBreadcrumb
-        items={[{ title: 'All Tools', link: '/' }, { title: 'Extensions' }]}
+        items={[
+          { title: 'All Tools', link: '/' },
+          { title: 'Extensions', link: '/extensions' },
+          ...(desk ? [{ title: 'Desk' }] : [])
+        ]}
       />
-
-      {/* Lively Store Spotlight Banner (zero bloated text wall) */}
-      <Box
-        sx={{
-          mt: 1.75,
-          mb: 3,
-          p: { xs: 2.5, sm: 3, md: 3.5 },
-          borderRadius: '20px',
-          position: 'relative',
-          overflow: 'hidden',
-          background: isDark
-            ? 'linear-gradient(125deg, #1B2240 0%, #242B52 55%, #161B2E 100%)'
-            : 'linear-gradient(125deg, #EEF2FF 0%, #E0E7FF 52%, #F5F3FF 100%)',
-          border: `1px solid ${isDark ? '#2E3761' : '#D6DDFB'}`,
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          alignItems: { xs: 'flex-start', md: 'center' },
-          justifyContent: 'space-between',
-          gap: 3
-        }}
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={1}
+        flexWrap="wrap"
+        mt={1.5}
+        mb={2.5}
       >
-        <Box
-          sx={{
-            width: '100%',
-            maxWidth: 520,
-            containerType: 'inline-size',
-            minWidth: 0,
-            position: 'relative',
-            zIndex: 1
-          }}
-        >
-          <Stack
-            direction="row"
-            spacing={1}
-            alignItems="center"
-            flexWrap="wrap"
-            mb={1.25}
-          >
-            <Chip
-              size="small"
-              label="FREE BETA"
-              sx={{
-                height: 22,
-                fontSize: '0.67rem',
-                fontWeight: 700,
-                letterSpacing: '0.05em',
-                bgcolor: isDark
-                  ? 'rgba(34, 197, 94, 0.2)'
-                  : 'rgba(22, 163, 74, 0.12)',
-                color: isDark ? '#86efac' : '#15803d'
-              }}
-            />
-            {totalDownloads !== null && totalDownloads > 0 && (
-              <Chip
-                size="small"
-                icon={
-                  <Icon
-                    icon="lucide:download"
-                    fontSize={12}
-                    style={{ marginLeft: 8 }}
-                  />
-                }
-                label={`${totalDownloads.toLocaleString()} ${
-                  totalDownloads === 1 ? 'download' : 'downloads'
-                }`}
-                sx={{
-                  height: 22,
-                  fontSize: '0.7rem',
-                  fontWeight: 600,
-                  bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-                  color: 'text.primary'
-                }}
-              />
-            )}
-          </Stack>
-
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography
             variant="h1"
             sx={{
-              fontSize: 'clamp(1.6rem, 1.3rem + 1vw, 2.2rem)',
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-              color: 'text.primary',
-              lineHeight: 1.15,
-              mb: 0.9
+              fontSize: 'clamp(1.65rem,3.1cqw,2.2rem)',
+              fontWeight: 750,
+              letterSpacing: '-.035em',
+              lineHeight: 1.2
             }}
           >
-            Browser Extensions
+            {desk ? 'Desk' : 'Browser Extensions'}
           </Typography>
           <Typography
-            variant="body2"
             color="text.secondary"
-            sx={{ fontSize: '0.94rem', lineHeight: 1.5, mb: 2 }}
+            sx={{ fontSize: '.875rem', mt: 0.65 }}
           >
-            {LIVE_EXTENSIONS.length} tools by Toolsome for Chrome, Edge, Brave
-            &amp; Arc. Click any card to preview and download.
+            {desk ? (
+              'Manage your sticky notes and explore Desk extensions.'
+            ) : (
+              <>
+                Free beta · Chrome, Edge, Brave &amp; Arc
+                {totalDownloads
+                  ? ' · ' + totalDownloads.toLocaleString() + ' downloads'
+                  : ''}
+              </>
+            )}
           </Typography>
-
-          <Box
-            sx={{
-              display: 'flex',
-              '@container (max-width: 32rem)': { display: 'grid' },
-              gridTemplateColumns:
-                'repeat(auto-fit, minmax(clamp(8rem, 45%, 100%), 1fr))',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 1.25,
-              '& > :first-child': { gridColumn: '1 / -1' },
-              '& > .MuiButton-root': {
-                '@container (max-width: 32rem)': { minHeight: 44, px: 1 }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              size="medium"
-              onClick={() => setSelected(LIVE_EXTENSIONS[0])}
-              startIcon={<Icon icon="lucide:sparkles" fontSize={16} />}
-              sx={{
-                textTransform: 'none',
-                fontWeight: 600,
-                boxShadow: 'none',
-                borderRadius: '10px',
-                '& .MuiButton-startIcon': { ml: 0, mr: 0.75 }
-              }}
-            >
-              Try Online Clipboard v1.1
-            </Button>
-            <Button
-              component="a"
-              href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-                'Toolso.me Extension Idea'
-              )}`}
-              variant="outlined"
-              size="medium"
-              sx={{
-                textTransform: 'none',
-                fontWeight: 600,
-                borderRadius: '10px',
-                bgcolor: isDark
-                  ? 'rgba(255,255,255,0.04)'
-                  : 'rgba(255,255,255,0.75)'
-              }}
-            >
-              Request an idea
-            </Button>
-            <ShareButton
-              path="/extensions"
-              title="Toolso.me Extensions"
-              size="medium"
-              message="12 free Chrome, Edge & Brave extensions for faster daily work (Online Clipboard, Tables, SmartTab, SecretScrub, DevLens & more) + 130+ free browser tools on Toolso.me"
-              label="Share hub"
-            />
-          </Box>
         </Box>
-
-        {/* Visual Icon Dock (makes the hub feel alive immediately) */}
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 52px))',
-            gap: 1.25,
-            p: 1.75,
-            borderRadius: '16px',
-            bgcolor: isDark
-              ? 'rgba(16, 19, 25, 0.55)'
-              : 'rgba(255, 255, 255, 0.72)',
-            backdropFilter: 'blur(8px)',
-            border: `1px solid ${
-              isDark ? 'rgba(255,255,255,0.08)' : 'rgba(77,97,218,0.12)'
-            }`,
-            boxShadow: isDark
-              ? '0 14px 36px rgba(0,0,0,0.35)'
-              : '0 14px 32px rgba(77,97,218,0.14)',
-            flexShrink: 0,
-            alignSelf: { xs: 'stretch', md: 'center' },
-            justifyContent: 'center'
-          }}
-        >
-          {LIVE_EXTENSIONS.slice(0, 8).map((ext) => (
-            <Box
-              key={`dock-${ext.slug}`}
-              component="button"
-              type="button"
-              title={ext.name}
-              onClick={() => setSelected(ext)}
-              sx={{
-                all: 'unset',
-                width: '100%',
-                aspectRatio: '1',
-                borderRadius: '13px',
-                cursor: 'pointer',
-                transition: 'transform 160ms ease',
-                '&:hover': { transform: 'scale(1.1) translateY(-2px)' }
-              }}
+        <Stack direction="row" gap={1}>
+          {!desk && (
+            <Button
+              href="/extensions/desk#notes"
+              sx={{ textTransform: 'none' }}
             >
-              <img
-                src={`/images/extensions/icons/${ext.slug}.png`}
-                alt={ext.name}
-                width={52}
-                height={52}
-                style={{
-                  width: '100%',
-                  height: 'auto',
-                  borderRadius: 13,
-                  display: 'block',
-                  boxShadow: '0 4px 12px rgba(15,23,42,0.16)'
-                }}
-              />
-            </Box>
-          ))}
-        </Box>
-      </Box>
+              My notes
+            </Button>
+          )}
+          <ShareButton
+            path={desk ? '/extensions/desk' : '/extensions'}
+            title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
+            message={description}
+            variant="outlined"
+          />
+        </Stack>
+      </Stack>
 
-      {/* Filter Pills */}
+      {group === 'featured' && (
+        <FeaturedCarousel dialogOpen={Boolean(selected)} />
+      )}
       <Stack
+        component="nav"
+        aria-label="Extension categories"
+        sx={{
+          '@container (max-width: 480px)': {
+            '& .MuiButton-root': { fontSize: '0.75rem', px: 1.25 },
+            '& [data-filter-count]': { display: 'none' }
+          }
+        }}
         direction="row"
-        flexWrap="wrap"
         gap={1}
-        alignItems="center"
+        flexWrap="wrap"
         mb={3.25}
       >
-        {EXTENSION_GROUPS.map((g) => {
-          const active = group === g.id;
-          const count =
-            g.id === 'all'
-              ? LIVE_EXTENSIONS.length
-              : LIVE_EXTENSIONS.filter((e) => e.group === g.id).length;
-          return (
-            <Button
-              key={g.id}
-              size="small"
-              variant={active ? 'contained' : 'outlined'}
-              onClick={() => setGroup(g.id)}
+        {filters.map((g) => (
+          <Button
+            key={g.id}
+            component={Link}
+            to={g.to}
+            reloadDocument={g.id === 'desk' || desk}
+            size="small"
+            aria-current={group === g.id ? 'page' : undefined}
+            variant={group === g.id ? 'contained' : 'outlined'}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              boxShadow: 'none',
+              borderRadius: '999px',
+              px: 1.75,
+              minHeight: 36
+            }}
+          >
+            {g.label}
+            {'count' in g && (
+              <span data-filter-count="">&nbsp;({g.count})</span>
+            )}
+          </Button>
+        ))}
+      </Stack>
+
+      {group === 'featured' && (
+        <Box component="section" mb={4}>
+          <Stack
+            direction="row"
+            gap={1}
+            alignItems="center"
+            justifyContent="space-between"
+            mb={1.5}
+          >
+            <Typography
+              component="h2"
               sx={{
-                textTransform: 'none',
-                fontWeight: 600,
-                boxShadow: 'none',
-                borderRadius: '999px',
-                px: 1.75
+                fontSize: 'clamp(1.2rem,2.2cqw,1.45rem)',
+                fontWeight: 700,
+                letterSpacing: '-.025em'
               }}
             >
-              {g.label} ({count})
+              Featured extensions
+            </Typography>
+            <Button
+              size="small"
+              component={Link}
+              to="/extensions?view=all"
+              sx={{ textTransform: 'none', flexShrink: 0 }}
+            >
+              View all
             </Button>
-          );
-        })}
-      </Stack>
+          </Stack>
+          <FeaturedCards />
+        </Box>
+      )}
+      {desk && (
+        <Box component="section">
+          <DeskNotes />
+          <div className="desk-preview">
+            <div>
+              <div className="ext-name">
+                <img
+                  alt=""
+                  width="36"
+                  height="36"
+                  src={toolbarIcon('sticky-notes')}
+                />
+                <h2>Sticky Notes</h2>
+              </div>
+              <p>
+                Write a quick note or attach it to a specific spot on a page.
+              </p>
+              <Stack
+                direction="row"
+                alignItems="center"
+                gap={2}
+                flexWrap="wrap"
+              >
+                <Button
+                  variant="contained"
+                  href={sticky.downloadUrl}
+                  download={sticky.zipFile}
+                  onClick={(e) => markDownload(e, 'desk')}
+                  startIcon={<DownloadRounded />}
+                  sx={{ textTransform: 'none', boxShadow: 'none' }}
+                >
+                  Download ZIP
+                </Button>
+                <Link
+                  to="/extensions/sticky-notes"
+                  style={{ color: 'inherit' }}
+                >
+                  <strong>Explore Sticky Notes and try the demo →</strong>
+                </Link>
+              </Stack>
+            </div>
+            <img
+              src="/images/extensions/featured/sticky-notes.svg"
+              width="470"
+              height="300"
+              alt=""
+            />
+          </div>
+          <Typography
+            component="h2"
+            sx={{ fontSize: '1.2rem', fontWeight: 700, mt: 3, mb: 1 }}
+          >
+            Planned for Desk
+          </Typography>
+          <Typography color="text.secondary">
+            To-Do for checklists and Timer for countdowns and Pomodoro sessions
+            will be separate extensions.
+          </Typography>
+        </Box>
+      )}
 
       {/* Chrome Web Store Grouped Sections */}
       <Stack spacing={4.5} mb={5}>
@@ -692,7 +690,13 @@ export default function ExtensionsPage() {
                 <Button
                   size="small"
                   variant="text"
-                  onClick={() => setGroup(section.id as ExtensionGroup)}
+                  component={Link}
+                  reloadDocument={section.id === 'desk'}
+                  to={
+                    section.id === 'desk'
+                      ? '/extensions/desk'
+                      : '/extensions?view=' + section.id
+                  }
                   sx={{
                     textTransform: 'none',
                     fontWeight: 600,
@@ -712,7 +716,7 @@ export default function ExtensionsPage() {
                     ext={ext}
                     dlCount={counts ? counts[ext.slug] ?? 0 : null}
                     isDark={isDark}
-                    onSelect={setSelected}
+                    onSelect={openDetails}
                   />
                 </Grid>
               ))}
@@ -721,133 +725,147 @@ export default function ExtensionsPage() {
         ))}
       </Stack>
 
-      {/* Compact Manual Install Strip */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2.25, sm: 3 },
-          borderRadius: '16px',
-          border: `1px solid ${theme.palette.divider}`,
-          bgcolor: 'background.paper',
-          mb: 4
-        }}
-      >
-        <Typography
-          variant="h2"
-          sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 0.5 }}
+      <Box sx={{ mt: 3, mb: 4, textAlign: 'center' }}>
+        <Button
+          component="a"
+          href={`mailto:${CONTACT_EMAIL}?subject=Toolso.me%20Extension%20Idea`}
+          sx={{ textTransform: 'none' }}
         >
-          How to Install Manually (1 Minute, Free)
-        </Typography>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          display="block"
-          mb={2}
-        >
-          Free during beta on Chrome, Edge, Brave, Opera, Vivaldi, and Arc.
-          Optional cloud upgrades come later only after real user feedback.
-        </Typography>
-
-        <Grid container spacing={2}>
-          {[
-            {
-              step: 'STEP 1',
-              title: 'Extract the ZIP',
-              desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/Toolso.me).'
-            },
-            {
-              step: 'STEP 2',
-              title: 'Open Extensions page',
-              desc: 'Visit chrome://extensions, edge://extensions, or brave://extensions.'
-            },
-            {
-              step: 'STEP 3',
-              title: 'Enable Developer mode',
-              desc: 'Toggle "Developer mode" ON in the top-right corner.'
-            },
-            {
-              step: 'STEP 4',
-              title: 'Load unpacked & pin',
-              desc: 'Click "Load unpacked", pick the extracted folder, and pin the icon.'
-            }
-          ].map((item) => (
-            <Grid item xs={12} sm={6} md={3} key={item.step}>
-              <Box
-                sx={{
-                  p: 1.75,
-                  height: '100%',
-                  borderRadius: '10px',
-                  bgcolor: isDark ? '#101319' : '#F6F7FB',
-                  border: `1px solid ${theme.palette.divider}`
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 700, color: 'primary.main' }}
-                >
-                  {item.step}
-                </Typography>
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 600, mt: 0.35, mb: 0.35 }}
-                >
-                  {item.title}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ lineHeight: 1.5 }}
-                >
-                  {item.desc}
-                </Typography>
-              </Box>
-            </Grid>
-          ))}
-        </Grid>
-      </Paper>
-
-      {/* Frequently Asked Questions */}
-      <Box component="section">
-        <Typography
-          variant="h2"
-          sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 2 }}
-        >
-          Frequently Asked Questions
-        </Typography>
-        <Grid container spacing={2}>
-          {EXT_FAQS.map((faq) => (
-            <Grid item xs={12} md={4} key={faq.q}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2.25,
-                  height: '100%',
-                  borderRadius: '12px',
-                  border: `1px solid ${theme.palette.divider}`,
-                  bgcolor: 'background.paper'
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 600, mb: 0.75, lineHeight: 1.4 }}
-                >
-                  {faq.q}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ fontSize: '0.82rem', lineHeight: 1.55 }}
-                >
-                  {faq.a}
-                </Typography>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid>
+          Suggest an extension
+        </Button>
       </Box>
 
-      {/* Click-to-Inspect Detail Dialog (no extra routes needed) */}
+      {!desk && (
+        <>
+          {/* Compact Manual Install Strip */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 2.25, sm: 3 },
+              borderRadius: '16px',
+              border: `1px solid ${theme.palette.divider}`,
+              bgcolor: 'background.paper',
+              mb: 4
+            }}
+          >
+            <Typography
+              variant="h2"
+              sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 0.5 }}
+            >
+              How to Install Manually (1 Minute, Free)
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              display="block"
+              mb={2}
+            >
+              Free during beta on Chrome, Edge, Brave, Opera, Vivaldi, and Arc.
+              Optional cloud upgrades come later only after real user feedback.
+            </Typography>
+
+            <Grid container spacing={2}>
+              {[
+                {
+                  step: 'STEP 1',
+                  title: 'Extract the ZIP',
+                  desc: 'Unzip the downloaded file to a folder you plan to keep (e.g. Documents/Toolso.me).'
+                },
+                {
+                  step: 'STEP 2',
+                  title: 'Open Extensions page',
+                  desc: 'Visit chrome://extensions, edge://extensions, or brave://extensions.'
+                },
+                {
+                  step: 'STEP 3',
+                  title: 'Enable Developer mode',
+                  desc: 'Toggle "Developer mode" ON in the top-right corner.'
+                },
+                {
+                  step: 'STEP 4',
+                  title: 'Load unpacked & pin',
+                  desc: 'Click "Load unpacked", pick the extracted folder, and pin the icon.'
+                }
+              ].map((item) => (
+                <Grid item xs={12} sm={6} md={3} key={item.step}>
+                  <Box
+                    sx={{
+                      p: 1.75,
+                      height: '100%',
+                      borderRadius: '10px',
+                      bgcolor: isDark ? '#101319' : '#F6F7FB',
+                      border: `1px solid ${theme.palette.divider}`
+                    }}
+                  >
+                    <Typography
+                      variant="caption"
+                      sx={{ fontWeight: 700, color: 'primary.main' }}
+                    >
+                      {item.step}
+                    </Typography>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{ fontWeight: 600, mt: 0.35, mb: 0.35 }}
+                    >
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ lineHeight: 1.5 }}
+                    >
+                      {item.desc}
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+
+          {/* Frequently Asked Questions */}
+          <Box component="section">
+            <Typography
+              variant="h2"
+              sx={{ fontSize: '1.05rem', fontWeight: 700, mb: 2 }}
+            >
+              Frequently Asked Questions
+            </Typography>
+            <Grid container spacing={2}>
+              {EXT_FAQS.map((faq) => (
+                <Grid item xs={12} md={4} key={faq.q}>
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      p: 2.25,
+                      height: '100%',
+                      borderRadius: '12px',
+                      border: `1px solid ${theme.palette.divider}`,
+                      bgcolor: 'background.paper'
+                    }}
+                  >
+                    <Typography
+                      variant="subtitle2"
+                      sx={{ fontWeight: 600, mb: 0.75, lineHeight: 1.4 }}
+                    >
+                      {faq.q}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ fontSize: '0.82rem', lineHeight: 1.55 }}
+                    >
+                      {faq.a}
+                    </Typography>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
+        </>
+      )}
+
       <Dialog
+        aria-label={selected?.name}
         open={Boolean(selected)}
         onClose={handleCloseModal}
         maxWidth="sm"
@@ -894,7 +912,7 @@ export default function ExtensionsPage() {
                   '&:hover': { bgcolor: 'rgba(15, 23, 42, 0.78)' }
                 }}
               >
-                <Icon icon="lucide:x" fontSize={18} />
+                <CloseRounded sx={{ fontSize: 18 }} />
               </IconButton>
             </Box>
 
@@ -906,7 +924,7 @@ export default function ExtensionsPage() {
                 mb={1}
               >
                 <img
-                  src={`/images/extensions/icons/${selected.slug}.png`}
+                  src={toolbarIcon(selected.slug)}
                   alt={`${selected.name} toolbar icon`}
                   width={48}
                   height={48}
@@ -1011,7 +1029,7 @@ export default function ExtensionsPage() {
                     markDownload(event, 'hub');
                     setTimeout(() => refreshStats((n) => n + 1), 1800);
                   }}
-                  startIcon={<Icon icon="lucide:download" fontSize={18} />}
+                  startIcon={<DownloadRounded fontSize="small" />}
                   sx={{
                     textTransform: 'none',
                     fontWeight: 600,
@@ -1027,7 +1045,6 @@ export default function ExtensionsPage() {
                     to={selected.webAppLink.path}
                     variant="outlined"
                     size="large"
-                    onClick={() => setSelected(null)}
                     sx={{
                       textTransform: 'none',
                       fontWeight: 600,

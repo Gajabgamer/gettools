@@ -49,7 +49,7 @@ function source() {
 // Keep normal, crawlable ZIP links. Only a browser click adds attribution.
 export function markDownload(
   event: MouseEvent<HTMLAnchorElement>,
-  placement: 'hub' | 'clipboard'
+  placement: 'hub' | 'clipboard' | 'desk' | 'product'
 ) {
   if (!event.isTrusted || event.defaultPrevented || navigator.webdriver) return;
   const link = event.currentTarget;

@@ -1,3 +1,5 @@
+import { LIVE_EXTENSIONS } from '../data/extensions';
+
 export interface FeaturedToolEntry {
   path: string;
   name: string;
@@ -53,13 +55,16 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
     path: 'extensions',
     name: 'Browser Extensions',
     shortDescription:
-      '12 free lightweight MV3 extensions for Chrome, Edge, Brave & Arc (Clipboard, SmartTab, SecretScrub, DevLens & more).',
+      LIVE_EXTENSIONS.length +
+      ' free lightweight MV3 extensions for Chrome, Edge, Brave & Arc (Sticky Notes, Clipboard, SmartTab & more).',
     icon: 'lucide:puzzle',
     category: 'extensions',
-    categoryLabel: '12 ZIPs',
+    categoryLabel: LIVE_EXTENSIONS.length + ' ZIPs',
     badge: 'FREE BETA',
     keywords: [
       'extensions',
+      'sticky notes',
+      'desk',
       'extension',
       'chrome',
       'edge',

@@ -46,6 +46,8 @@ export default function Sidebar({
   const { posts: BLOG_POSTS } = useJournal();
   const currentPath = location.pathname.replace(/^\/+/, '');
 
+  const isExtensions = /^\/extensions(?:\/|$)/.test(location.pathname);
+
   const [bookmarks, setBookmarks] = useState<string[]>(() =>
     getBookmarkedToolPaths()
   );
@@ -183,16 +185,13 @@ export default function Sidebar({
             component={Link}
             to="/extensions"
             onClick={onCloseMobile}
-            selected={location.pathname === '/extensions'}
+            selected={isExtensions}
             sx={{
               borderRadius: 1.5,
               py: 0.7,
               px: 1.25,
               mt: 0.25,
-              color:
-                location.pathname === '/extensions'
-                  ? 'primary.main'
-                  : 'text.primary',
+              color: isExtensions ? 'primary.main' : 'text.primary',
               '&.Mui-selected': {
                 bgcolor: 'primary.light',
                 color: 'primary.main',
@@ -209,7 +208,7 @@ export default function Sidebar({
               primary="Extensions"
               primaryTypographyProps={{
                 fontSize: '0.875rem',
-                fontWeight: location.pathname === '/extensions' ? 600 : 500
+                fontWeight: isExtensions ? 600 : 500
               }}
             />
             <Typography

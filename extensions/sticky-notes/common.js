@@ -1,0 +1,67 @@
+// Shared by the toolbar and the isolated content script.
+globalThis.stickyUI = (() => {
+  const glyphs = {
+    plus: 'M5 12h14M12 5v14',
+    pin: 'm15 3 6 6-2 1-4 4v4l-1 1-9-9 1-1h4l4-4zM9.5 14.5 3 21',
+    trash: 'M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7',
+    search: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+    page: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h4',
+    site: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2Q3 12 12 22 21 12 12 2Z',
+    element: 'M8 3H3v5m13-5h5v5M3 16v5h5m2-11 10 4-4 2-2 4zM16 16l5 5',
+    quick: 'M3 4h18v11l-6 6H3zM15 21v-6h6M7 9h9m-9 4h4',
+    check: 'm4 12 5 5L20 6',
+    close: 'm6 6 12 12M6 18 18 6',
+    collapse: 'M5 12h14',
+    drag: 'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1',
+    unlink:
+      'M8 3v3M3 8h3m10 13v-3m5-2h-3M9 14l-1 1a4 4 0 0 0 6 6l3-3a4 4 0 0 0 0-6M15 10l1-1a4 4 0 0 0-6-6L7 6a4 4 0 0 0 0 6'
+  };
+  function icon(name) {
+    return (
+      '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="' +
+      (name === 'drag' ? 3 : 1.8) +
+      '" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
+      glyphs[name] +
+      '"/></svg>'
+    );
+  }
+  const colors = ['Honey', 'Mint', 'Sky', 'Rose'];
+  function palette(box, select) {
+    colors.forEach((name, i) => {
+      const b = document.createElement('button');
+      b.title = name;
+      b.setAttribute('aria-label', name);
+      b.dataset.tone = i;
+      b.innerHTML = icon('check');
+      b.onclick = () => select(i);
+      box.append(b);
+    });
+  }
+  function paint(box, tone) {
+    box.dataset.tone = tone;
+    box
+      .querySelectorAll('button[data-tone]')
+      .forEach((b) =>
+        b.setAttribute('aria-pressed', Number(b.dataset.tone) === tone)
+      );
+  }
+  const paperCSS = `
+ [data-tone="0"]{--paper:#fff1bb;--spot:#ffca43;--ink:#6f470a}
+ [data-tone="1"]{--paper:#d5f5df;--spot:#78d7a4;--ink:#13523b}
+ [data-tone="2"]{--paper:#daecff;--spot:#89bffd;--ink:#174d7b}
+ [data-tone="3"]{--paper:#ffe0e6;--spot:#fa9fb1;--ink:#772d41}
+ .palette{display:flex;align-items:center;gap:7px}
+ .palette button{display:grid;place-items:center;background:var(--spot);color:#292823;border:1px solid #0002;border-radius:50%;width:20px;height:20px;padding:0}
+ .palette button[aria-pressed=true]{outline:1.5px solid currentColor;outline-offset:1.5px}
+ .palette button[aria-pressed=false] svg{display:none}
+ .palette svg{width:13px;height:13px;stroke-width:2.6}
+ .palette button:focus-visible{outline:2px solid #445cdb;outline-offset:2px}
+ `;
+  async function send(message) {
+    const response = await chrome.runtime.sendMessage(message);
+    if (!response?.ok)
+      throw Error(response?.error || 'Reopen Sticky Notes and try again.');
+    return response.value;
+  }
+  return { icon, palette, paint, paperCSS, send };
+})();

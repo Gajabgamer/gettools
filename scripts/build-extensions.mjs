@@ -13,6 +13,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'downloads');
 const META_OUT = path.join(ROOT, 'src', 'data', 'extensionManifestMeta.json');
 
 const EXTENSIONS = [
+  {slug:'sticky-notes',dir:'sticky-notes',zipFolder:'toolsome-sticky-notes',zipFile:'toolsome-sticky-notes-extension.zip'},
   {slug:'tables',dir:'tables',zipFolder:'toolsome-tables',zipFile:'toolsome-tables-extension.zip'},
   {
     slug: 'online-clipboard',
@@ -147,7 +148,7 @@ function addDirToZip(zip, dir, prefix) {
   }
 }
 
-async function buildOne(ext) {
+async function buildOne(ext, outDir = OUT_DIR) {
   const extDir = path.join(EXT_ROOT, ext.dir);
   const manifest = JSON.parse(
     fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8')
@@ -188,7 +189,7 @@ async function buildOne(ext) {
     compression: 'DEFLATE',
     compressionOptions: { level: 9 }
   });
-  const outPath = path.join(OUT_DIR, ext.zipFile);
+  const outPath = path.join(outDir, ext.zipFile);
   fs.writeFileSync(outPath, buf);
   const kb = (buf.byteLength / 1024).toFixed(1);
   console.log(`Built ${ext.zipFile} v${manifest.version} (${kb} KB)`);
@@ -200,6 +201,7 @@ async function buildOne(ext) {
     sizeLabel: `${kb} KB`,
     zipFile: ext.zipFile,
     downloadUrl: `/downloads/${ext.zipFile}`,
+    ...(manifest.optional_host_permissions ? {optionalHosts:manifest.optional_host_permissions} : {}),
     permissions: [
       ...(manifest.permissions || []),
       ...(manifest.host_permissions || [])
@@ -208,6 +210,32 @@ async function buildOne(ext) {
 }
 
 async function main() {
+  if(process.argv.includes('--release-sticky-notes')){
+    const meta=JSON.parse(fs.readFileSync(META_OUT,'utf8'));
+    const ext=EXTENSIONS.find(item=>item.slug==='sticky-notes');
+    meta[ext.slug]=await buildOne(ext);
+    fs.writeFileSync(META_OUT,JSON.stringify(meta,null,2)+'\n');
+    return;
+  }
+  // Isolated test builds stay out of public downloads and release metadata.
+  const preview = ['desk', 'sticky-notes'].find((slug) =>
+    process.argv.includes('--' + slug)
+  );
+  if (preview) {
+    const dir = path.join(ROOT, 'build');
+    fs.mkdirSync(dir, { recursive: true });
+    await buildOne(
+      {
+        slug: preview,
+        dir: preview,
+        zipFolder: 'toolsome-' + preview,
+        zipFile: 'toolsome-' + preview + '-extension.zip'
+      },
+      dir
+    );
+    return;
+  }
+
   fs.mkdirSync(OUT_DIR, { recursive: true });
   await buildIcons();
   await bundleQrCode();

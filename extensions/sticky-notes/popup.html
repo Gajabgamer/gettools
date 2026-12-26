@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Toolso.me Sticky Notes</title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="popup.css" />
+    <script src="common.js" defer></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img width="30" height="30" src="brand.png" alt="" />
+      <div>
+        <small>Toolso.me</small>
+        <h1>Sticky Notes</h1>
+      </div>
+      <button id="new" disabled><i data-icon="plus"></i>New</button>
+      <button id="sync" title="Manage sync">Sync</button>
+    </header>
+    <main inert>
+      <section id="paper" data-tone="0">
+        <div class="row">
+          <span id="scope"></span>
+          <button id="show" title="Show note on this page" hidden>Show</button>
+          <button
+            id="detach"
+            title="Move to quick notes"
+            aria-label="Move to quick notes"
+            hidden
+          >
+            <i data-icon="unlink"></i>
+          </button>
+          <button id="pin" aria-label="Pin note" title="Pin note">
+            <i data-icon="pin"></i>
+          </button>
+          <button id="del" aria-label="Delete note" title="Delete note">
+            <i data-icon="trash"></i>
+          </button>
+        </div>
+        <textarea
+          id="editor"
+          aria-label="Note"
+          dir="auto"
+          placeholder="Write a quick note…"
+          spellcheck="false"
+        ></textarea>
+        <div class="row bottom">
+          <div class="palette"></div>
+          <small id="saved">Saved locally</small>
+        </div>
+      </section>
+      <section id="placement" aria-label="Stick note to">
+        <b>Stick to</b>
+        <button data-kind="page" title="Stick to this page">
+          <i data-icon="page"></i>Page
+        </button>
+        <button data-kind="site" title="Stick to this website">
+          <i data-icon="site"></i>Site
+        </button>
+        <button data-kind="element" title="Pick an element">
+          <i data-icon="element"></i>Element
+        </button>
+      </section>
+      <p id="message" role="alert" hidden></p>
+      <div class="row" id="undo" hidden>Note deleted<button>Undo</button></div>
+      <div class="row" id="filters">
+        <button id="here">This page <span></span></button>
+        <button id="all">All notes <span></span></button>
+        <button
+          id="find"
+          title="Search all notes"
+          aria-label="Search all notes"
+        >
+          <i data-icon="search"></i>
+        </button>
+      </div>
+      <input
+        type="search"
+        id="query"
+        placeholder="Search notes or websites"
+        aria-label="Search notes or websites"
+        hidden
+      />
+      <div id="notes"></div>
+      <label id="auto"
+        ><span>Show on revisits to <strong></strong></span
+        ><input type="checkbox" role="switch"
+      /></label>
+    </main>
+  </body>
+</html>

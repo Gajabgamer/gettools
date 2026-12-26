@@ -1,0 +1,90 @@
+body {
+  width: min(100%, 640px);
+  margin: auto;
+  padding: 24px 16px 60px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+section {
+  border-radius: 20px;
+  background: var(--surface);
+  margin: 15px 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+}
+h2 {
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+h1 {
+  font-size: 21px;
+}
+small,
+p {
+  color: var(--muted);
+}
+button {
+  color: var(--accent);
+  font-size: 14px;
+  padding: 6px;
+  border-radius: 9px;
+}
+button.primary {
+  background: #4758cc;
+  color: white;
+  padding: 11px 18px;
+}
+button:hover {
+  opacity: 0.85;
+}
+.line,
+label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.hint {
+  font-size: 13px;
+}
+label {
+  cursor: pointer;
+  margin: 12px 0;
+}
+input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+#items {
+  max-height: 340px;
+  overflow: auto;
+}
+#items label {
+  padding: 12px;
+  border-radius: 12px;
+  margin: 6px 0;
+  background: var(--soft);
+}
+#items span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#apply {
+  margin-top: 10px;
+}
+#error {
+  color: var(--text);
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+#progress {
+  font-variant-numeric: tabular-nums;
+}

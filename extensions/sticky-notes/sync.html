@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sync Sticky Notes · Toolso.me</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="sync.css" />
+    <script src="common.js" defer></script>
+    <script src="sync-ui.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img width="38" height="38" alt="" src="brand.png" />
+      <div>
+        <small>Toolso.me Desk</small>
+        <h1>Sync Sticky Notes</h1>
+      </div>
+    </header>
+    <main>
+      <section id="welcome">
+        <h2>Take your notes with you</h2>
+        <p>
+          Sign in with a passkey to bring your Desk notes to this browser. Then
+          choose which local notes to sync. Nothing is selected by default.
+        </p>
+        <p>
+          Toolso.me needs access to its own site to connect. Use the same
+          passkey on your other devices.
+        </p>
+        <button class="primary" id="connect">Sign in to Desk</button>
+      </section>
+      <section id="connected" hidden>
+        <div class="line">
+          <h2 id="account"></h2>
+          <button id="logout">Disconnect</button>
+        </div>
+        <p id="progress" role="status"></p>
+        <div class="line">
+          <button id="manage">Manage notes in Desk ↗</button
+          ><button id="refresh">Sync now</button>
+        </div>
+      </section>
+      <p id="error" role="alert" hidden></p>
+      <section id="choose" hidden>
+        <div class="line">
+          <h2 id="count">Local notes</h2>
+          <button id="all">Select all</button>
+        </div>
+        <p>
+          Selected notes and future edits sync through Cloudflare. Toolso.me can
+          read the text, color, pin and attachment details, including the site,
+          page fingerprint and element selector. These can reveal browsing
+          context.
+        </p>
+        <div id="items"></div>
+        <label
+          ><input type="checkbox" id="plain" />Sync text only, keeping placement
+          on this device</label
+        >
+        <label
+          ><input type="checkbox" id="automatic" />Also sync new notes
+          automatically</label
+        >
+        <div class="line">
+          <button id="apply" class="primary">Save preferences</button
+          ><button id="cancel">Keep local</button>
+        </div>
+      </section>
+      <p class="hint">
+        Signing out of Desk on the web leaves this extension connected.
+        Disconnect here on a shared computer. Export a backup before changing
+        extension versions.
+      </p>
+      <button id="export">Export this device’s notes</button>
+    </main>
+  </body>
+</html>
