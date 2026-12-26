@@ -12,6 +12,8 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run build && npm run serve',
+    // The production build includes TypeScript, Vite and prerendering.
+    timeout: 240_000,
     url: 'http://localhost:4173'
   },
   projects: [
