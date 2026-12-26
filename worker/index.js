@@ -3,6 +3,8 @@ import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
 import { downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
+import { notesRoute, privateDesk } from './notes.js';
+export { NoteBook } from './notes.js';
 export { ClipStore } from './clip-store.js';
 
 const MAX_TEXT_BYTES = 100 * 1024; // 100 KB (ciphertext overhead allowed below)
@@ -88,6 +90,7 @@ function getRoomStub(env, code) {
 }
 
 const EXTENSION_ZIP_TO_SLUG = new Map([
+  ['/downloads/toolsome-sticky-notes-extension.zip', 'sticky-notes'],
   ['/downloads/toolsome-tables-extension.zip', 'tables'],
   ['/downloads/toolsome-online-clipboard-extension.zip', 'online-clipboard'],
   ['/downloads/toolsome-smarttab-extension.zip', 'smart-tab'],
@@ -138,6 +141,16 @@ export default {
       request = new Request(url, request);
     }
     const pathname = url.pathname;
+
+    if (pathname === '/api/notes') {
+      const ip = request.headers.get('CF-Connecting-IP');
+      return notesRoute(request, env, (auth) =>
+        allowRate(ip, auth ? 'notes-login' : 'notes', auth ? 20 : 180, 60000)
+      );
+    }
+    if (/^\/extensions\/desk\/?$/.test(pathname)) {
+      return privateDesk(await servePage(request, env));
+    }
 
     if (pathname === '/api/tables/plan') {
       if (

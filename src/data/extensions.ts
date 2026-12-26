@@ -8,11 +8,16 @@ export interface ExtensionMetaEntry {
   zipFile: string;
   downloadUrl: string;
   permissions: string[];
+  optionalHosts?: string[];
 }
 
 const META = metaRaw as Record<string, ExtensionMetaEntry>;
 
-export type ExtensionGroup = 'cross-device' | 'students' | 'developers';
+export type ExtensionGroup =
+  | 'desk'
+  | 'cross-device'
+  | 'students'
+  | 'developers';
 
 export const EXTENSION_GROUPS: {
   id: 'all' | ExtensionGroup;
@@ -22,7 +27,12 @@ export const EXTENSION_GROUPS: {
   {
     id: 'all',
     label: 'All',
-    subtitle: 'All 12 lightweight Manifest V3 extensions'
+    subtitle: 'All lightweight Manifest V3 extensions'
+  },
+  {
+    id: 'desk',
+    label: 'Desk',
+    subtitle: 'Notes and everyday tools for your browser'
   },
   {
     id: 'cross-device',
@@ -62,6 +72,41 @@ export interface ExtensionItem {
 }
 
 export const LIVE_EXTENSIONS: ExtensionItem[] = [
+  {
+    ...META['sticky-notes'],
+    name: 'Toolso.me Sticky Notes',
+    tagline:
+      'Pin notes to pages and elements. Keep them local or sync selected notes with Desk.',
+    icon: 'lucide:sticky-note',
+    banner: '/images/extensions/featured/sticky-notes.svg',
+    group: 'desk',
+    accentCategory: 'text',
+    badge: 'NEW',
+    offline: false,
+    networkLabel: 'Optional Desk sync',
+    features: [
+      'Quick, page, site and element notes',
+      'Search, color and pin notes',
+      'Optional passkey sign-in and sync'
+    ],
+    permissionNotes: [
+      {
+        name: 'activeTab and scripting',
+        reason: 'Place notes on the page you choose.'
+      },
+      { name: 'contextMenus', reason: 'Add a note from a right-click.' },
+      {
+        name: 'storage and alarms',
+        reason: 'Save on this device and retry pending sync.'
+      },
+      {
+        name: 'Optional site access',
+        reason:
+          'Restore notes on chosen sites and connect to Toolso.me when you enable sync.'
+      }
+    ],
+    webAppLink: { label: 'Manage notes', path: '/extensions/desk' }
+  },
   {
     slug: 'online-clipboard',
     name: 'Toolso.me Online Clipboard',

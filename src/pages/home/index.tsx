@@ -15,6 +15,7 @@ import AdSlot from '@components/ads/AdSlot';
 import { getCategoryAccent } from 'config/uiConfig';
 import { buildHomepageJsonLd, SITE_URL } from 'config/siteConfig';
 import { FEATURED_TOOLS } from 'config/featuredTools';
+import { LIVE_EXTENSIONS } from '../../data/extensions';
 
 export default function Home() {
   const theme = useTheme();
@@ -122,7 +123,7 @@ export default function Home() {
           sx={{ fontSize: '0.9rem', maxWidth: '68ch' }}
         >
           Toolsome offers {tools.length} free browser utilities, Online
-          Clipboard and 12 lightweight browser extensions.
+          Clipboard and {LIVE_EXTENSIONS.length} lightweight browser extensions.
         </Typography>
       </Box>
 
@@ -289,7 +290,10 @@ export default function Home() {
             {
               icon: 'lucide:book-open',
               title: 'Guides, extensions, and notes',
-              body: 'Pair every utility with step by step how to guides, 12 lightweight Manifest V3 browser extensions, an encrypted Online Clipboard, and practical developer articles.'
+              body:
+                'Pair every utility with step by step how to guides, ' +
+                LIVE_EXTENSIONS.length +
+                ' lightweight Manifest V3 browser extensions, an encrypted Online Clipboard, and practical developer articles.'
             }
           ].map((item) => (
             <Grid item xs={12} md={4} key={item.title}>

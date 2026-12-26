@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 300" fill="none" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <defs><filter id="sticky-shadow" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#152541" flood-opacity=".14"/></filter></defs>
+  <g filter="url(#sticky-shadow)">
+   <rect x="22" y="25" width="393" height="242" rx="14" fill="white"/>
+   <path d="M36 25H401Q415 25 415 39V58H22V39Q22 25 36 25" fill="#f6f6f4"/>
+   <g fill="#c6c8c7"><circle cx="39" cy="42" r="4"/><circle cx="52" cy="42" r="4"/><circle cx="65" cy="42" r="4"/></g>
+   <rect x="87" y="32" width="245" height="19" rx="9" fill="#e7e9e7"/>
+   <text x="210" y="46" text-anchor="middle" fill="#707773" font-size="11">field.guide / north-ridge</text>
+   <rect x="381" y="34" width="16" height="16" rx="3" fill="#f7bf36"/><path d="M385 40H393M385 44H390" stroke="#83450d" stroke-width="1.8"/>
+   <svg x="39" y="73" width="358" height="84" viewBox="0 0 358 84">
+    <rect width="358" height="84" rx="5" fill="#d5e7dd"/>
+    <circle cx="96" cy="29" r="18" fill="#fffbcd"/>
+    <path d="M0 42 41 29 99 46 151 9 220 52 281 11 358 50V84H0" fill="#a4c6b6"/>
+    <path d="M0 53 56 23 110 59 158 41 201 61 265 31 358 60V84H0" fill="#669387"/>
+    <path d="M0 43Q95 83 139 61T274 44L358 28V84H0Z" fill="#365e54"/>
+    <path d="M0 64Q70 42 165 76L358 50V84H0" fill="#20483e"/>
+    <path d="M121 84Q123 74 101 71T78 64Q81 67 106 68T137 84" fill="#f1d29a"/>
+   </svg>
+   <text x="39" y="191" font-family="Georgia,serif" font-size="24" fill="#244338">North Ridge</text>
+   <rect x="39" y="207" width="108" height="33" rx="7" fill="#f2f6fd" stroke="#5066d9" stroke-width="2"/>
+   <text x="93" y="228" text-anchor="middle" font-size="14" font-weight="600" fill="#264b3c">Trail map</text>
+  </g>
+  <path d="M147 223C179 223 174 208 211 208" fill="none" stroke="#4057c3" stroke-dasharray="4 4" stroke-width="2"/>
+  <circle cx="147" cy="223" r="5" fill="#465ad3" stroke="#fff" stroke-width="2"/>
+  <g filter="url(#sticky-shadow)" transform="rotate(-4 320 184)">
+   <rect x="202" y="112" width="254" height="143" rx="12" fill="#fff1ae"/>
+   <path d="M214 112H444Q456 112 456 124V146H202V124Q202 112 214 112" fill="#ffd063"/>
+   <text x="219" y="135" font-size="13" font-weight="600" fill="#754a0e">Attached note</text>
+   <path d="M426 129H438" stroke-width="2" stroke="#865917"/>
+   <path d="M218 181H440M218 207H440" stroke="#ebce76"/>
+   <g fill="#4a361b" font-size="17"><text x="218" y="174">Save the map before</text><text x="218" y="201">we lose signal.</text></g>
+   <circle cx="225" cy="231" r="7" fill="#f9bd39"/><circle cx="245" cy="231" r="7" fill="#70cea4"/><circle cx="265" cy="231" r="7" fill="#7db9fb"/><circle cx="285" cy="231" r="7" fill="#f69cb1"/>
+  </g>
+</svg>

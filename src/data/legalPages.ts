@@ -26,7 +26,7 @@ export interface InfoPageData {
   sections: InfoSection[];
 }
 
-export const INFO_LAST_UPDATED = 'December 24, 2026';
+export const INFO_LAST_UPDATED = 'December 26, 2026';
 
 export const INFO_PAGES: InfoPageData[] = [
   {
@@ -44,7 +44,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'What We Build',
         paragraphs: [
-          'Toolso.me brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, 12 lightweight browser extensions, and original technical articles.',
+          'Toolso.me brings together more than 130 practical online tools across 14 categories, including image editing, PDF management, video and audio conversion, text cleanup, JSON and CSV formatting, XML parsing, list utilities, number calculators, and timestamp conversion. Alongside the web tools, we publish 23 focused how to guides, an encrypted Online Clipboard, lightweight browser extensions, and original technical articles.',
           'Every utility is free to use without creating an account, installing desktop software, or waiting in a server upload queue.'
         ]
       },
@@ -52,7 +52,7 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: 'How Local Processing Works',
         paragraphs: [
           'Unlike traditional web converters that upload your documents and photos to a remote server, Toolso.me runs processing directly inside your browser using modern web standards and WebAssembly libraries. Once a tool loads, your files are read, transformed, and exported from your device memory.',
-          'Local tools keep file processing on your device. Online Clipboard and optional Groq features in Tables send the information you choose to share.'
+          'Local tools keep file processing on your device. Online Clipboard, Sticky Notes sync and optional Groq features in Tables send the information you choose to share.'
         ],
         bullets: [
           'Image resizing, compression, cropping, OCR, and background removal run locally via Canvas, WebAssembly, and browser-based inference.',
@@ -120,7 +120,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'Summary',
         paragraphs: [
-          'Toolso.me is designed so that the files, images, PDFs, audio, video, and text you process stay on your device. We do not require accounts, we do not operate a file-upload database, and we do not sell your personal information.'
+          'Local tools work without an account. Online Clipboard, optional Tables assistance and Sticky Notes sync use online services. We do not sell your personal information.'
         ]
       },
       {
@@ -139,8 +139,16 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '1b. Online Clipboard (Temporary Transfer Storage)',
         paragraphs: [
-          'Our optional Online Clipboard (/online-clipboard) is the one feature that uses temporary cloud storage (Cloudflare SQLite Durable Objects) strictly to move text, images, or small files between your devices using a 6-digit PIN or QR code.',
+          'Our optional Online Clipboard (/online-clipboard) uses temporary cloud storage (Cloudflare SQLite Durable Objects) to move text, images, or small files between your devices using a 6-digit PIN or QR code.',
           'All Online Clipboard items automatically delete themselves when the selected expiry window ends (15 minutes, 1 hour, or 24 hours), immediately after reading when Delete after reading is enabled, or immediately when you click Delete Now. When you enable Encrypt (QR / Link only), your browser encrypts text and files locally with AES-GCM 256-bit before uploading; the decryption key stays only inside your share link #fragment and QR code and is never sent to our server.'
+        ]
+      },
+      {
+        heading: '1c. Optional Sticky Notes sync',
+        paragraphs: [
+          'Desk uses a passkey, a random account ID and secure session cookies. Cloudflare Durable Objects store the passkey public credential, session records and notes created in Desk or selected for sync. Signing in by itself leaves local extension notes on your device.',
+          'Toolso.me can read synced text, color, pin, timestamps, revisions and trash status. Synced attachments may include the site origin, a page fingerprint and an element selector or label fingerprint. These can reveal browsing context. Choose text-only sync to omit placement. Notes are not end-to-end encrypted.',
+          'Active notes remain until you remove them. You can export notes, restore trash for 30 days or delete a note from active storage immediately. Provider backups can retain deleted data during their recovery window. Disconnecting a device ends its access. Offline copies may remain until it reconnects. Sign out of both Desk and the extension on shared computers.'
         ]
       },
       {

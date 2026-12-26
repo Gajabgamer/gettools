@@ -1,0 +1,144 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/*', (route) => {
+    const { hostname, pathname } = new URL(route.request().url());
+    if (hostname !== 'localhost' && hostname !== '127.0.0.1')
+      return route.abort();
+    if (pathname === '/api/stats/extensions')
+      return route.fulfill({ json: { counts: { tables: 2 } } });
+    return route.continue();
+  });
+});
+
+test('featured carousel rotates, pauses, and opens the existing details without a download', async ({
+  page
+}) => {
+  const downloads: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/downloads/')) downloads.push(req.url());
+  });
+  await page.goto('/extensions');
+  const frame = page.locator('.ext-feature');
+  const slide = frame.locator('a[aria-hidden="false"]');
+  const next = frame.getByRole('button', { name: 'Next extension' });
+  await expect(slide).toHaveAttribute('data-product', 'sticky-notes');
+  await expect(next).toHaveCSS('opacity', '0');
+  const height = await frame.evaluate((el) => el.clientHeight);
+  await expect(slide).toHaveAttribute('data-product', 'online-clipboard', {
+    timeout: 11000
+  });
+  await frame.hover();
+  await expect(frame).toHaveAttribute('data-paused', 'true');
+  await expect(next).toHaveCSS('opacity', '1');
+  await next.click();
+  await expect(slide).toHaveAttribute('data-product', 'tables');
+  expect(await frame.evaluate((el) => el.clientHeight)).toEqual(height);
+  await slide.click();
+  await expect(page).toHaveURL(/ext=tables/);
+  const details = page.getByRole('dialog');
+  await expect(details).toBeVisible();
+  await expect(details.getByRole('link', { name: /Download/ })).toHaveAttribute(
+    'href',
+    '/downloads/toolsome-tables-extension.zip'
+  );
+  expect(downloads).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await slide.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(slide).toHaveAttribute('data-product', 'online-clipboard');
+  await expect(slide).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('Online Clipboard');
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('reduced motion, category routes and the standalone note demo', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.goto('/extensions');
+  await expect(page.locator('.ext-timing i')).toHaveCSS(
+    'animation-name',
+    'none'
+  );
+  await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
+  await page.getByRole('link', { name: 'Desk', exact: true }).click();
+  await expect(page).toHaveURL(/extensions\/desk$/);
+  await expect(page.locator('.ext-feature')).toHaveCount(0);
+  await page
+    .getByRole('link', { name: /Explore Sticky Notes and try/ })
+    .click();
+  await expect(
+    page.getByRole('link', { name: /Download ZIP/ })
+  ).toHaveAttribute('href', '/downloads/toolsome-sticky-notes-extension.zip');
+  const editor = page.getByRole('textbox', { name: 'Sample sticky note' });
+  await editor.fill('Pack water');
+  await page.getByRole('button', { name: 'Mint' }).click();
+  await page.getByRole('button', { name: 'Packing list' }).click();
+  await page.getByRole('button', { name: 'Collapse note' }).click();
+  await page.getByRole('button', { name: 'Open note on Packing list' }).click();
+  await expect(editor).toHaveValue('Pack water');
+  await expect(page.getByRole('button', { name: 'Mint' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(editor).toHaveValue(/Save the map/);
+  await page.goto('/extensions?view=all');
+  await expect(
+    page.locator('main button').filter({ hasText: 'By Toolso.me' })
+  ).toHaveCount(13);
+  await page.getByRole('link', { name: /^Developers/ }).click();
+  await expect(page).toHaveURL(/view=developers/);
+  await page.goBack();
+  await expect(page).toHaveURL(/view=all/);
+});
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+  test('swiping slides never follows a link, tapping opens the selected product', async ({
+    page,
+    browserName
+  }) => {
+    test.skip(browserName !== 'chromium', 'Touch input through Chromium CDP');
+    await page.goto('/extensions');
+    const frame = page.locator('.ext-stage');
+    const active = frame.locator('a[aria-hidden="false"]');
+    await expect(frame).toBeVisible();
+    await expect(page.locator('.ext-next')).toBeHidden();
+    const rect = await frame.boundingBox();
+    if (!rect) throw new Error('Missing carousel');
+    const cdp = await page.context().newCDPSession(page);
+    const y = rect.y + rect.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 320, y }]
+    });
+    for (const x of [290, 250, 190, 110, 55]) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y }]
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    });
+    await expect(active).toHaveAttribute('data-product', 'online-clipboard');
+    await expect(page).toHaveURL(/extensions$/);
+    await active.tap();
+    await expect(page.getByRole('dialog')).toContainText('Online Clipboard');
+    await page.getByRole('button', { name: 'Close details' }).click();
+    for (const width of [320, 390, 768, 1024]) {
+      await page.setViewportSize({ width, height: 812 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+    }
+  });
+});

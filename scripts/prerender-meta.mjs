@@ -16,6 +16,7 @@ const SITE_URL = (process.env.SITE_URL || 'https://toolso.me').replace(/\/+$/, '
 const CONTACT_EMAIL = process.env.VITE_CONTACT_EMAIL || 'hello@gettools.tech';
 const ROOT = process.cwd();
 const toolTitles = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/config/toolTitles.json'), 'utf8'));
+const extensions = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/extensionManifestMeta.json'), 'utf8'));
 const DIST_DIR = path.join(ROOT, 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 const LOCALES_DIR = path.join(ROOT, 'public', 'locales', 'en');
@@ -322,7 +323,7 @@ const homeJsonLd = {
 };
 
 const homeBody = [
-  `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and 12 lightweight browser extensions.</p></header>
+  `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and ${Object.keys(extensions).length} lightweight browser extensions.</p></header>
   <nav aria-label="More utilities"><a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
@@ -436,8 +437,9 @@ count += 1;
 // 2a. /extensions hub page
 const extUrl = `${SITE_URL}/extensions`;
 const extDesc =
-  'Download 12 lightweight Manifest V3 browser extensions for Chrome, Edge, Brave, and Arc: Online Clipboard, Tables, SmartTab (TabShelf), QuickSnap, QuickResize, PlainPaste, CleanRead, QuickCite, SecretScrub, DevLens, PageLens, and MockGen.';
+  'Download '+Object.keys(extensions).length+' browser extensions for Chrome, Edge, Brave and Arc, including Sticky Notes, Online Clipboard and Tables.';
 const extList = [
+  ['Toolso.me Sticky Notes',extensions['sticky-notes'].version,extensions['sticky-notes'].downloadUrl,'Pin reminders to web pages with optional cross-device sync in Desk.'],
   ['Toolso.me Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
   ['Toolso.me Tables', '1.0.0', '/downloads/toolsome-tables-extension.zip', 'Open rendered HTML tables in the local cleanup and comparison workspace.'],
   ['Toolso.me SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
@@ -452,7 +454,7 @@ const extList = [
   ['Toolso.me MockGen', '1.0.0', '/downloads/toolsome-mockgen-extension.zip', 'Offline passwords, passphrases, bulk UUIDv4, dummy Users JSON/CSV, and Lorem Ipsum.']
 ];
 const extFaqs = [
-  ['Are Toolso.me extensions safe to install manually?', 'Yes. Every ZIP contains plain, readable Manifest V3 HTML, CSS, and JavaScript with no obfuscated bundles, no ads, and no <all_urls> permissions. Six of the twelve extensions have zero network permissions and cannot access the internet.'],
+  ['Are Toolso.me extensions safe to install manually?', 'Download only from Toolso.me and review permissions before installing. Sticky Notes requests optional site access for automatic display and optional Toolso.me access for sync.'],
   ['Why manual .zip install instead of the Chrome Web Store?', 'We are keeping everything free and iterating rapidly during beta before paying for store publishing. Unpacked installation takes under a minute in Chrome, Edge, Brave, Opera, Vivaldi, or Arc.'],
   ['Will these extensions stay free after beta?', 'Core local extensions and standard Online Clipboard limits remain free. Optional cloud upgrades such as larger file caps, longer expiry, or saved history may be added later based on real user feedback.']
 ];
@@ -505,6 +507,7 @@ const extJsonLd = {
 const extBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
   `<h1>Browser Extensions (Free During Beta)</h1>`,
+  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions?ext=online-clipboard">Online Clipboard</a> · <a href="/extensions?ext=tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
   `<p>Explore browser extensions by Toolsome. ${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
   ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
@@ -516,13 +519,26 @@ writeRouteFile(
   '/extensions',
   injectHeadAndBody(
     '/extensions',
-    '12 Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me',
+    extList.length+' Free Browser Extensions (Manifest V3 ZIPs) | Toolso.me',
     extDesc,
     extJsonLd,
     extBody
   )
 );
 count += 1;
+
+for (const [route, title, description, body] of [
+  ['/extensions/desk', 'Desk browser extensions | Toolso.me', 'Manage sticky notes, sync across devices with a passkey and explore Desk extensions.',
+   '<h1>Desk</h1><a href="/extensions/sticky-notes">Get Sticky Notes</a>'],
+  ['/extensions/sticky-notes', 'Sticky Notes browser extension | Toolso.me Desk', 'Pin sticky notes to web pages. Download the extension, write offline and optionally sync selected notes with Toolso.me Desk.',
+   '<h1>Sticky Notes</h1><p>Keep notes local or sync selected notes with <a href="/extensions/desk">Toolso.me Desk</a>.</p><a href="/downloads/toolsome-sticky-notes-extension.zip">Download Sticky Notes ZIP</a>']
+]) {
+  writeRouteFile(route, injectHeadAndBody(route, title, description, {
+    '@context': 'https://schema.org',
+    '@graph': [{ '@type': 'WebPage', name: title, description, url: SITE_URL + route }]
+  }, '<a href="/extensions">Browser Extensions</a>' + body + '<p>' + esc(description) + '</p>'));
+  count += 1;
+}
 
 // 2b. /guides hub page
 const guidesJsonLd = {

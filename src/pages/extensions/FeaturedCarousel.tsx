@@ -1,0 +1,295 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowBackIosNewRounded,
+  ArrowForwardIosRounded,
+  ArrowForwardRounded
+} from '@mui/icons-material';
+import { useMediaQuery, useTheme } from '@mui/material';
+import { LIVE_EXTENSIONS } from '../../data/extensions';
+import './featured.css';
+
+export function toolbarIcon(slug: string) {
+  const format = slug === 'tables' || slug === 'sticky-notes' ? 'svg' : 'png';
+  return `/images/extensions/icons/${slug}.${format}`;
+}
+
+// Keep editorial order independent of release order.
+const lineup = [
+  {
+    slug: 'sticky-notes',
+    name: 'Sticky Notes',
+    title: 'Leave a note right on the page.',
+    description: 'Pin a reminder to a button, an image or a whole website.',
+    summary: 'Leave reminders on web pages.',
+    path: '/extensions/sticky-notes'
+  },
+  {
+    slug: 'online-clipboard',
+    name: 'Online Clipboard',
+    title: 'From laptop to phone in seconds.',
+    description: 'Send a file, link or snippet with a six-digit PIN.',
+    summary: 'Move files between devices.'
+  },
+  {
+    slug: 'tables',
+    name: 'Tables',
+    title: 'Turn a web table into a spreadsheet.',
+    description:
+      'Capture the rows you need, clean them up and export to Excel.',
+    summary: 'Capture a table and export to Excel.'
+  }
+];
+
+const featured = lineup
+  .filter((item) => LIVE_EXTENSIONS.some((ext) => ext.slug === item.slug))
+  .map((item) => ({
+    ...item,
+    href: item.path ?? '/extensions?ext=' + item.slug
+  }));
+
+export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
+  const dark = useTheme().palette.mode === 'dark';
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const root = useRef<HTMLElement>(null);
+  const point = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [activity, setActivity] = useState({
+    visible: false,
+    hover: false,
+    focus: false,
+    touch: false,
+    paused: false
+  });
+  const [{ index, previous, direction }, setSlide] = useState({
+    index: 0,
+    previous: -1,
+    direction: 1
+  });
+  const [announcement, announce] = useState('');
+  const count = featured.length;
+  const stopped =
+    reduced ||
+    dialogOpen ||
+    !activity.visible ||
+    activity.hover ||
+    activity.focus ||
+    activity.touch ||
+    activity.paused;
+  const update = useCallback(
+    (patch: Partial<typeof activity>) =>
+      setActivity((prev) => ({ ...prev, ...patch })),
+    []
+  );
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let onScreen = true;
+    const sync = () => update({ visible: onScreen && !document.hidden });
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(el);
+    document.addEventListener('visibilitychange', sync);
+    // Avoid an inertial horizontal fling consuming the next tap on touchscreens.
+    const move = (e: TouchEvent) => {
+      const start = point.current;
+      if (!start || e.touches.length !== 1 || !e.cancelable) return;
+      const dx = Math.abs(e.touches[0].clientX - start.x);
+      const dy = Math.abs(e.touches[0].clientY - start.y);
+      if (dx > 10 && dx > dy * 1.4) e.preventDefault();
+    };
+    el.addEventListener('touchmove', move, { passive: false });
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      el.removeEventListener('touchmove', move);
+    };
+  }, [update]);
+
+  function advance(step: number, manual = true) {
+    if (count < 2) return;
+    const next = (index + step + count) % count;
+    const moveFocus = manual && document.activeElement === links.current[index];
+    setSlide({ index: next, previous: index, direction: step });
+    if (manual)
+      announce(featured[next].name + ', ' + (next + 1) + ' of ' + count);
+    if (moveFocus)
+      requestAnimationFrame(
+        () => links.current[next]?.focus({ preventScroll: true })
+      );
+  }
+
+  function endTouch(e: React.TouchEvent) {
+    const start = point.current;
+    point.current = null;
+    update({ touch: false });
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swiped.current = true;
+      advance(dx < 0 ? 1 : -1);
+    }
+  }
+
+  if (!count) return null;
+  return (
+    <section
+      className="ext-feature"
+      ref={root}
+      data-dark={dark}
+      data-paused={stopped}
+      data-direction={direction}
+      aria-roledescription="carousel"
+      aria-label="Featured extensions"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') update({ hover: true });
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') update({ hover: false });
+      }}
+      onFocus={(e) => update({ focus: e.target.matches(':focus-visible') })}
+      onBlur={() => update({ focus: false })}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          advance(e.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}
+    >
+      {count > 1 && !reduced && (
+        <button
+          type="button"
+          className="ext-rotation"
+          onClick={() => update({ paused: !activity.paused, focus: false })}
+        >
+          {activity.paused
+            ? 'Resume automatic slides'
+            : 'Pause automatic slides'}
+        </button>
+      )}
+      <div
+        className="ext-stage"
+        onPointerDown={() => {
+          swiped.current = false;
+        }}
+        onTouchStart={(e) => {
+          point.current =
+            e.touches.length === 1
+              ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+              : null;
+          update({ touch: true });
+        }}
+        onTouchCancel={() => {
+          point.current = null;
+          update({ touch: false });
+        }}
+        onTouchEnd={endTouch}
+        onClickCapture={(e) => {
+          if (swiped.current && e.detail > 0) e.preventDefault();
+        }}
+      >
+        {featured.map((item, i) => (
+          <Link
+            key={item.slug}
+            ref={(el) => {
+              links.current[i] = el;
+            }}
+            to={item.href}
+            className="ext-slide"
+            data-product={item.slug}
+            data-phase={
+              i === index
+                ? previous === -1
+                  ? 'initial'
+                  : 'in'
+                : i === previous
+                  ? 'out'
+                  : 'hidden'
+            }
+            tabIndex={i === index ? 0 : -1}
+            aria-hidden={i !== index}
+            aria-label={'Explore ' + item.name}
+            draggable={false}
+          >
+            <div className="ext-story">
+              <span className="ext-name">
+                <img
+                  width="32"
+                  height="32"
+                  alt=""
+                  src={toolbarIcon(item.slug)}
+                />
+                {item.name}
+              </span>
+              <h2>{item.title}</h2>
+              <p>{item.description}</p>
+              <strong>
+                Explore {item.name} <ArrowForwardRounded />
+              </strong>
+            </div>
+            <img
+              className="ext-scene"
+              width="470"
+              height="300"
+              draggable={false}
+              alt=""
+              src={'/images/extensions/featured/' + item.slug + '.svg'}
+            />
+          </Link>
+        ))}
+      </div>
+      {count > 1 && (
+        <>
+          <button
+            className="ext-prev"
+            type="button"
+            aria-label="Previous extension"
+            onClick={() => advance(-1)}
+          >
+            <ArrowBackIosNewRounded />
+          </button>
+          <button
+            className="ext-next"
+            type="button"
+            aria-label="Next extension"
+            onClick={() => advance(1)}
+          >
+            <ArrowForwardIosRounded />
+          </button>
+          <div className="ext-timing" aria-hidden="true">
+            {featured.map((item, i) => (
+              <span key={item.slug}>
+                {index === i && <i onAnimationEnd={() => advance(1, false)} />}
+              </span>
+            ))}
+          </div>
+          <span className="ext-live" role="status">
+            {announcement}
+          </span>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function FeaturedCards() {
+  return (
+    <div className="ext-cards">
+      {featured.map((item) => (
+        <Link key={item.slug} to={item.href}>
+          <div className="ext-name">
+            <img src={toolbarIcon(item.slug)} alt="" width="36" height="36" />
+            <h3>{item.name}</h3>
+            {item.path && <small>New</small>}
+          </div>
+          <p>{item.summary}</p>
+        </Link>
+      ))}
+    </div>
+  );
+}

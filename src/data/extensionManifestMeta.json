@@ -135,5 +135,21 @@
     "zipFile": "toolsome-tables-extension.zip",
     "downloadUrl": "/downloads/toolsome-tables-extension.zip",
     "permissions": ["activeTab", "scripting"]
+  },
+  "sticky-notes": {
+    "slug": "sticky-notes",
+    "version": "0.2.0",
+    "sizeBytes": 37575,
+    "sizeLabel": "36.7 KB",
+    "zipFile": "toolsome-sticky-notes-extension.zip",
+    "downloadUrl": "/downloads/toolsome-sticky-notes-extension.zip",
+    "optionalHosts": ["https://*/*", "http://*/*"],
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "contextMenus",
+      "alarms"
+    ]
   }
 }

@@ -12,6 +12,7 @@
   },
   "durable_objects": {
     "bindings": [
+      { "name": "NOTE_BOOKS", "class_name": "NoteBook" },
       {
         "name": "CLIP_STORE",
         "class_name": "ClipStore"
@@ -24,7 +25,8 @@
       "new_sqlite_classes": [
         "ClipStore"
       ]
-    }
+    },
+    { "tag": "v2-notes", "new_sqlite_classes": ["NoteBook"] }
   ],
   "observability": {
     "logs": {
@@ -36,6 +38,7 @@
   "previews": {
     "durable_objects": {
       "bindings": [
+        { "name": "NOTE_BOOKS", "class_name": "NoteBook" },
         {
           "name": "CLIP_STORE",
           "class_name": "ClipStore"
