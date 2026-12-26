@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="300" viewBox="0 0 470 300">
+<defs><filter id="shadow" x="-50%" width="200%" y="-50%" height="200%"><feDropShadow dx="1" dy="10" stdDeviation="10" flood-color="#06443d" flood-opacity=".19"/></filter></defs>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#123c38">
+<g transform="rotate(-5 200 145)" filter="url(#shadow)">
+<rect x="53" y="30" width="289" height="230" rx="22" fill="#fff"/>
+<text x="79" y="72" font-weight="700" font-size="23">Today</text>
+<rect x="253" y="51" rx="12" width="65" height="26" fill="#d5f7ee"/><text x="267" y="69" font-size="13" fill="#0a705d" font-weight="600">1 of 3</text>
+<path stroke="#d9e7e5" stroke-width="6" stroke-linecap="round" d="M82 92h230"/><path stroke="#24bc97" stroke-width="6" stroke-linecap="round" d="M82 92h77"/>
+<g fill="none" stroke-width="2" stroke="#9db9b4"><rect x="81" y="117" width="19" height="19" rx="6" fill="#08816a" stroke="#08816a"/><path d="m85 126 4 4 7-8" stroke="white"/><rect x="81" y="163" width="19" height="19" rx="6"/><rect x="81" y="209" width="19" height="19" rx="6"/></g>
+<g font-size="17"><text x="115" y="133" fill="#7a948f">Choose a trail</text><path d="M114 127h107" stroke="#7a948f" stroke-width="1.5"/>
+<text x="115" y="179" font-weight="600">Download the map</text><text x="115" y="225">Pack water</text></g></g>
+<g transform="rotate(7 356 184)" filter="url(#shadow)"><rect x="280" y="108" width="153" height="154" rx="29" fill="#104741"/>
+<circle cx="356" cy="185" r="59" stroke="#2a6b62" stroke-width="7" fill="none"/><path d="M356 126a59 59 0 1 1-53 85" stroke-linecap="round" fill="none" stroke="#73f1c9" stroke-width="7"/>
+<text x="356" y="170" font-size="11" letter-spacing="2" text-anchor="middle" fill="#a5e9d7">FOCUS</text><text x="356" y="199" font-size="30" font-weight="700" fill="white" text-anchor="middle">18:42</text><path stroke="white" stroke-width="4" d="M352 211v12m8-12v12"/></g></g></svg>

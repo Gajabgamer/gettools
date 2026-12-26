@@ -36,7 +36,8 @@ export function downloadEvent(request, response, slug) {
     !(
       via === 'hub' ||
       (via === 'clipboard' && slug === 'online-clipboard') ||
-      (slug === 'sticky-notes' && (via === 'product' || via === 'desk'))
+      (['sticky-notes', 'to-do'].includes(slug) &&
+        (via === 'product' || via === 'desk'))
     ) ||
     cf?.verifiedBotCategory ||
     cf?.botManagement?.verifiedBot ||

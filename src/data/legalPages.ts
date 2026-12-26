@@ -52,7 +52,7 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: 'How Local Processing Works',
         paragraphs: [
           'Unlike traditional web converters that upload your documents and photos to a remote server, Toolso.me runs processing directly inside your browser using modern web standards and WebAssembly libraries. Once a tool loads, your files are read, transformed, and exported from your device memory.',
-          'Local tools keep file processing on your device. Online Clipboard, Sticky Notes sync and optional Groq features in Tables send the information you choose to share.'
+          'Local tools keep file processing on your device. Online Clipboard, Desk sync and optional Groq features in Tables send the information you choose to share.'
         ],
         bullets: [
           'Image resizing, compression, cropping, OCR, and background removal run locally via Canvas, WebAssembly, and browser-based inference.',
@@ -120,7 +120,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: 'Summary',
         paragraphs: [
-          'Local tools work without an account. Online Clipboard, optional Tables assistance and Sticky Notes sync use online services. We do not sell your personal information.'
+          'Local tools work without an account. Online Clipboard, optional Tables assistance and Desk sync use online services. We do not sell your personal information.'
         ]
       },
       {
@@ -149,6 +149,14 @@ export const INFO_PAGES: InfoPageData[] = [
           'Desk uses a passkey, a random account ID and secure session cookies. Cloudflare Durable Objects store the passkey public credential, session records and notes created in Desk or selected for sync. Signing in by itself leaves local extension notes on your device.',
           'Toolso.me can read synced text, color, pin, timestamps, revisions and trash status. Synced attachments may include the site origin, a page fingerprint and an element selector or label fingerprint. These can reveal browsing context. Choose text-only sync to omit placement. Notes are not end-to-end encrypted.',
           'Active notes remain until you remove them. You can export notes, restore trash for 30 days or delete a note from active storage immediately. Provider backups can retain deleted data during their recovery window. Disconnecting a device ends its access. Offline copies may remain until it reconnects. Sign out of both Desk and the extension on shared computers.'
+        ]
+      },
+      {
+        heading: '1d. Optional To-Do sync',
+        paragraphs: [
+          'To-Do saves tasks locally by default. Desk uses the same passkey account as Sticky Notes. You separately approve access to tasks and choose which tasks to sync. Automatic sync of new extension tasks is optional.',
+          'Toolso.me stores tasks created on Desk and synced tasks in Cloudflare Durable Objects. We can read titles, subtasks, lists, due dates, completion and star status, timer settings, elapsed time, timestamps, revisions and trash status. Tasks do not use end-to-end encryption.',
+          'You can export your tasks or delete them. Tasks stay in trash for up to 30 days unless you permanently delete them sooner. Backups may retain deleted data during recovery windows. Offline copies and pending local changes may remain on disconnected devices. Timer notifications are optional.'
         ]
       },
       {

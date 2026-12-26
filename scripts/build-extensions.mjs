@@ -13,6 +13,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'downloads');
 const META_OUT = path.join(ROOT, 'src', 'data', 'extensionManifestMeta.json');
 
 const EXTENSIONS = [
+  {slug:'to-do',dir:'to-do',zipFolder:'toolsome-to-do',zipFile:'toolsome-to-do-extension.zip'},
   {slug:'sticky-notes',dir:'sticky-notes',zipFolder:'toolsome-sticky-notes',zipFile:'toolsome-sticky-notes-extension.zip'},
   {slug:'tables',dir:'tables',zipFolder:'toolsome-tables',zipFile:'toolsome-tables-extension.zip'},
   {
@@ -156,7 +157,19 @@ async function buildOne(ext, outDir = OUT_DIR) {
   const zip = new JSZip();
 
   // Extension-specific files (includes per-extension icons/ if present)
-  addDirToZip(zip, extDir, ext.zipFolder);
+  if (ext.slug === 'to-do') {
+    for (const name of ['manifest.json', 'popup.html', 'README.txt']) {
+      zip.file(ext.zipFolder + '/' + name, fs.readFileSync(path.join(extDir, name)));
+    }
+    addDirToZip(zip, path.join(extDir, 'icons'), ext.zipFolder + '/icons');
+    const {outputFiles} = await esbuild.build({
+      entryPoints: ['popup.tsx', 'background.js'].map(name => path.join(extDir, name)),
+      outdir: 'build/todo-bundle', bundle: true, write: false,
+      format: 'iife', platform: 'browser', target: 'chrome116', minify: true,
+      define: {'process.env.NODE_ENV':'"production"'}, legalComments: 'inline'
+    });
+    for (const file of outputFiles) zip.file(ext.zipFolder + '/' + path.basename(file.path), file.contents);
+  } else addDirToZip(zip, extDir, ext.zipFolder);
 
   // Shared theme
   zip.file(
@@ -210,15 +223,16 @@ async function buildOne(ext, outDir = OUT_DIR) {
 }
 
 async function main() {
-  if(process.argv.includes('--release-sticky-notes')){
+  const release=['sticky-notes','to-do'].find(slug=>process.argv.includes('--release-'+slug));
+  if(release){
     const meta=JSON.parse(fs.readFileSync(META_OUT,'utf8'));
-    const ext=EXTENSIONS.find(item=>item.slug==='sticky-notes');
+    const ext=EXTENSIONS.find(item=>item.slug===release);
     meta[ext.slug]=await buildOne(ext);
     fs.writeFileSync(META_OUT,JSON.stringify(meta,null,2)+'\n');
     return;
   }
   // Isolated test builds stay out of public downloads and release metadata.
-  const preview = ['desk', 'sticky-notes'].find((slug) =>
+  const preview = ['desk', 'sticky-notes', 'to-do'].find((slug) =>
     process.argv.includes('--' + slug)
   );
   if (preview) {

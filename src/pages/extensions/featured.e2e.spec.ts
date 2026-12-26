@@ -61,14 +61,14 @@ test('All is the default catalog and the icon dock opens product details', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/extensions');
   const nav = page.getByRole('navigation', { name: 'Extension categories' });
-  await expect(nav.getByRole('link', { name: 'All (13)' })).toHaveAttribute(
+  await expect(nav.getByRole('link', { name: 'All (14)' })).toHaveAttribute(
     'aria-current',
     'page'
   );
   await expect(nav.getByText('Featured')).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'All extensions' }).getByRole('button')
-  ).toHaveCount(13);
+  ).toHaveCount(14);
   await page.locator('.ext-story[aria-hidden="false"]').focus();
   await page.keyboard.press('ArrowLeft');
   const dock = page.locator('.ext-dock');
@@ -77,7 +77,7 @@ test('All is the default catalog and the icon dock opens product details', async
   await expect(page.getByRole('dialog')).toContainText('SmartTab');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await page.getByText('Browse all 13 extensions').click();
+  await page.getByText('Browse all 14 extensions').click();
   await expect(nav).toBeInViewport();
 });
 
@@ -116,7 +116,7 @@ test('reduced motion, category routes and the standalone note demo', async ({
   await page.goto('/extensions?view=all');
   await expect(
     page.locator('main button').filter({ hasText: 'By Toolso.me' })
-  ).toHaveCount(13);
+  ).toHaveCount(14);
   await page.getByRole('link', { name: /^Developers/ }).click();
   await expect(page).toHaveURL(/view=developers/);
   await page.goBack();
@@ -167,4 +167,35 @@ test.describe('phone', () => {
       ).toBe(true);
     }
   });
+});
+
+test('To-Do opens from the catalog with an isolated step and timer demo', async ({
+  page
+}) => {
+  await page.goto('/extensions');
+  await page
+    .getByRole('region', { name: 'All extensions' })
+    .getByRole('button', { name: /To-Do/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/extensions\/to-do$/);
+  await expect(
+    page.getByRole('link', { name: 'Download ZIP' })
+  ).toHaveAttribute('href', '/downloads/toolsome-to-do-extension.zip');
+  await expect(
+    page.getByRole('link', { name: /Manage my tasks/ })
+  ).toHaveAttribute('href', '/extensions/desk#tasks');
+  await page.getByText('Plan the weekend hike', { exact: true }).click();
+  await page.getByRole('button', { name: 'Focus on Download the map' }).click();
+  await page.getByLabel('Timer mode').selectOption('custom');
+  await page.getByLabel('Minutes', { exact: true }).fill('3');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByText(/Countdown · Paused/)).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Download the map' }).click();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await expect(page.getByText('2/3', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(page.getByText('1/3', { exact: true })).toBeVisible();
 });

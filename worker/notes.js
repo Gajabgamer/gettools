@@ -6,8 +6,10 @@ import {
   verifyRegistrationResponse
 } from '@simplewebauthn/server';
 import { DAY, library, sweep } from './note-library.mjs';
+import { tasks, sweepTasks } from './task-library.mjs';
 
 const EXT = 'chrome-extension://nbmaahjadljjfedhbpgjkonehinpgppj';
+const TODO = 'chrome-extension://dncfopkafgdjhifbnmabcnkhdcgmcalb';
 const site = 'https://toolso.me';
 const cookieName = '__Host-desk';
 const attempt = '__Host-desk-challenge';
@@ -78,7 +80,8 @@ function reply(result, cookies = []) {
 export async function notesRoute(request, env, allow) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
-  const ext = origin === EXT;
+  const product = url.pathname === '/api/tasks' ? 'tasks' : 'notes';
+  const ext = origin === (product === 'tasks' ? TODO : EXT);
   if (
     (url.origin !== site &&
       !(url.hostname === 'localhost' && url.protocol === 'http:')) ||
@@ -99,6 +102,19 @@ export async function notesRoute(request, env, allow) {
   const data = await request.json().catch(() => null);
   if (!data || typeof data.action !== 'string') return reply({ error: 400 });
   const { action } = data;
+  if (
+    product === 'tasks' &&
+    ![
+      'connect',
+      'exchange',
+      'refresh',
+      'logout',
+      'pull',
+      'save',
+      'purge'
+    ].includes(action)
+  )
+    return reply({ error: 400 });
   if (!allow(['begin', 'finish', 'exchange'].includes(action)))
     return reply({ error: 429 });
   const getCookie = (name) =>
@@ -175,7 +191,8 @@ export async function notesRoute(request, env, allow) {
       id,
       await hash(secret),
       ext,
-      data
+      data,
+      product
     );
     return reply(
       result,
@@ -205,7 +222,10 @@ export class NoteBook extends DurableObject {
   }
   async alarm() {
     this.kv.delete('login');
-    const next = sweep(this.kv, Date.now());
+    const next = Math.min(
+      sweep(this.kv, Date.now()),
+      sweepTasks(this.kv, Date.now())
+    );
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next);
   }
   async signIn(login, response, handle) {
@@ -251,7 +271,7 @@ export class NoteBook extends DurableObject {
     }
     return result;
   }
-  async issue(handle, ext, rotate) {
+  async issue(handle, ext, rotate, product = 'notes') {
     const id = rotate?.id || random();
     const secret = random(),
       refresh = random();
@@ -268,6 +288,7 @@ export class NoteBook extends DurableObject {
       access,
       renewal,
       ext,
+      product,
       expires: expiry,
       last: now,
       until: ext ? now + 900000 : expiry
@@ -278,13 +299,14 @@ export class NoteBook extends DurableObject {
       ...(ext ? { refresh: prefix + refresh, account: handle } : {})
     };
   }
-  async act(handle, id, proof, ext, data) {
+  async act(handle, id, proof, ext, data, product = 'notes') {
+    const pairingKey = product === 'tasks' ? 'pair:tasks' : 'pair';
     const { action } = data;
     const now = Date.now();
     if (ext && action === 'exchange') {
       if (!keyPattern.test(data.verifier)) return denied;
       const challenge = await hash(data.verifier);
-      const pair = this.kv.get('pair');
+      const pair = this.kv.get(pairingKey);
       if (
         !pair ||
         pair.id !== id ||
@@ -294,14 +316,16 @@ export class NoteBook extends DurableObject {
         !(this.kv.get('s:' + pair.web)?.expires > now)
       )
         return denied;
-      this.kv.delete('pair');
-      return this.issue(handle, true);
+      this.kv.delete(pairingKey);
+      return this.issue(handle, true, undefined, product);
     }
     const s = this.kv.get('s:' + id);
     if (!s || s.ext !== ext || s.expires <= now) return denied;
+    // Pre-existing extension sessions only have access to Sticky Notes.
+    if (ext && (s.product ?? 'notes') !== product) return denied;
     if (ext && action === 'refresh') {
       if (proof !== s.renewal) return denied;
-      return this.issue(handle, true, { ...s, id });
+      return this.issue(handle, true, { ...s, id }, product);
     }
     if (proof !== s.access || s.until <= now) return denied;
     if (now - s.last > 60000) this.kv.put('s:' + id, { ...s, last: now });
@@ -312,7 +336,7 @@ export class NoteBook extends DurableObject {
     if (!ext && action === 'connect' && keyPattern.test(data.challenge)) {
       const code = random(),
         pairId = random();
-      this.kv.put('pair', {
+      this.kv.put(pairingKey, {
         web: id,
         id: pairId,
         proof: await hash(code),
@@ -335,14 +359,17 @@ export class NoteBook extends DurableObject {
           id: a.id,
           current: id === a.id,
           extension: a.ext,
+          product: a.ext ? a.product ?? 'notes' : 'web',
           last: a.last
         }))
       };
     }
     const result = this.ctx.storage.transactionSync(() =>
-      library(this.kv, data, now)
+      product === 'tasks'
+        ? tasks(this.kv, data, now)
+        : library(this.kv, data, now)
     );
-    if (result.note?.deleted && !result.error) {
+    if ((result.note?.deleted || result.task?.deleted) && !result.error) {
       const next = now + 30 * DAY;
       const alarm = await this.ctx.storage.getAlarm();
       if (!alarm || alarm > next) await this.ctx.storage.setAlarm(next);
