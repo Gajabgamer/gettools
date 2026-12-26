@@ -404,3 +404,55 @@ test('Desk shares only public extension links and sample images', async ({
     'private test entry'
   );
 });
+
+test('Share image carries the public PNG, full caption and link on the first tap', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', {
+      value: (data: ShareData) => data.files?.length === 1
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: ShareData) => {
+        const file = data.files?.[0];
+        document.body.dataset.payload = JSON.stringify([
+          file?.name,
+          file?.type,
+          file?.size,
+          data.text
+        ]);
+      }
+    });
+  });
+  await page.goto('/extensions/timer#share');
+  const dialog = page.getByRole('dialog', { name: 'Share Timer' });
+  await dialog.getByRole('button', { name: 'Share image & message' }).click();
+  await expect(dialog).toBeHidden();
+  const [name, mime, size, caption] = JSON.parse(
+    (await page.locator('body').getAttribute('data-payload'))!
+  );
+  expect(name).toBe('toolsome-timer.png');
+  expect(mime).toBe('image/png');
+  expect(size).toBeGreaterThan(1000);
+  expect(caption).toContain('25 minutes');
+  expect(caption).toContain('https://toolso.me/extensions/timer');
+});
+
+test('WhatsApp link is explicitly text only without file support', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => false });
+    Object.defineProperty(navigator, 'share', { value: async () => {} });
+  });
+  await page.goto('/extensions/to-do#share');
+  const link = page.getByRole('link', { name: 'WhatsApp · Text only' });
+  await expect(link).toBeVisible();
+  const url = new URL((await link.getAttribute('href'))!);
+  expect(url.hostname).toBe('wa.me');
+  expect(url.searchParams.get('text')).toContain('Book the train');
+  expect(url.searchParams.get('text')).toContain(
+    'https://toolso.me/extensions/to-do'
+  );
+  await expect(page.getByRole('link', { name: 'Save image' })).toBeVisible();
+});
