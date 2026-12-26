@@ -21,6 +21,8 @@ import { unlock, customTone } from './tones';
 import './timer.css';
 
 const paths = {
+  share:
+    'M21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM21 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8.6 10.5l6.8-4m-6.8 7 6.8 4',
   bell: 'M18 8a6 6 0 1 0-12 0c0 6-3 6-3 9h18c0-3-3-3-3-9M10 21q2 2 4 0',
   off: 'M3 3l18 18M9 3a6 6 0 0 1 9 5l1 5M6 7c0 7-3 7-3 10h14M10 21q2 2 4 0',
   tune: 'M3 6h7m4 0h7M3 18h11m4 0h3M3 12h2m4 0h12M10 4v4m-5 2v4m9 2v4',
@@ -625,6 +627,20 @@ export default function Timer({
                 >
                   <Glyph name="cloud" />
                   {data.shared ? 'Disconnect Desk' : 'Connect to Desk'}
+                </button>
+              )}
+              {extension && (
+                <button
+                  className="tm-secondary"
+                  onClick={() =>
+                    window.open(
+                      'https://toolso.me/extensions/timer#share',
+                      '_blank',
+                      'noopener,noreferrer'
+                    )
+                  }
+                >
+                  <Glyph name="share" /> Share Timer extension
                 </button>
               )}
               {connection && !data.shared && (

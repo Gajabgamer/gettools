@@ -92,6 +92,18 @@ small {
   color: var(--muted);
   font-weight: 500;
 }
+.share-extension {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.share-extension:hover {
+  background: var(--soft);
+  color: var(--text);
+}
 #new {
   margin-left: auto;
   background: var(--text);

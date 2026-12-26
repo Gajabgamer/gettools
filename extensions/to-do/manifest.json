@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Toolso.me To-Do",
   "description": "Capture tasks, break them into steps and focus with a timer. Work offline and optionally sync your tasks with Desk.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzJURSwf1122dwSyaAy4DVLPwsipeTKSqeZhVZQ4Fis4B3grjfFR0FIl+c7cm3tBTaHQNMGzHLUU/qWv+JfZDaiKfkL2uCM/KJA7+927+hSoADJja1phvBB/dErjTZm7mcAam4UZ0kEmh6tAEE5Htz177mSqXuh9JUoMkga76PE8xLPR3olwWxFXWGe7WlbDfaP58hUzENztqgLmNv2Wdgj52asNAMiIBsYLNDVXlUwqoCXoHfI1mmE+y+j03ovA3rBMVoEYGJn0Ktxnjqz29UZXximjsimHbZQzP1GMgRAKBBEGbh09HkbmtwRMrRibRo0ejt/9H68CYXqNDICd8mwIDAQAB",
   "permissions": ["storage", "alarms"],

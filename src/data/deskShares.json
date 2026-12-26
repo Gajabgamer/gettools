@@ -1,0 +1,20 @@
+{
+  "sticky-notes": {
+    "name": "Sticky Notes",
+    "headline": "Pin a reminder right where you need it.",
+    "description": "Stick a note to a page, a whole site or a specific spot. Drag it into place and find it again when you return.",
+    "alt": "Sticky Notes demo with a reminder to save the trail map on the North Ridge page."
+  },
+  "to-do": {
+    "name": "To-Do",
+    "headline": "Turn a task into small steps.",
+    "description": "Break a task into subtasks, set a due date and run a focus timer on the step you’re working on.",
+    "alt": "To-Do demo showing a weekend hike checklist with one of three steps complete."
+  },
+  "timer": {
+    "name": "Timer",
+    "headline": "Set your pace, right from the toolbar.",
+    "description": "Start a Pomodoro, set a countdown or time laps with a stopwatch. Choose a sound or a floating banner for the finish.",
+    "alt": "Timer showing a 25-minute focus session and the countdown and stopwatch controls."
+  }
+}
