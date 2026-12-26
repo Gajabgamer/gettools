@@ -55,11 +55,74 @@ test('featured carousel rotates, pauses, and opens the existing details without 
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('Desk keeps its heading and actions readable at phone and desktop widths', async ({
+  page
+}) => {
+  await page.goto('/extensions/desk');
+  const title = page.getByRole('heading', { name: 'Desk', exact: true });
+  const actions = page.getByRole('group', { name: 'Desk actions' });
+  const launch = actions.getByRole('link', { name: 'Open app' });
+  const install = actions.getByRole('button', { name: 'Install Desk' });
+  const share = actions.getByRole('button', { name: 'Share Toolso.me Desk' });
+  await expect(launch).toHaveAttribute('href', '/extensions/desk?app=1#tasks');
+  for (const width of [1280, 639, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(actions).toBeInViewport({ ratio: 1 });
+    const [heading, ...buttons] = await Promise.all(
+      [title, launch, install, share].map((item) =>
+        item.evaluate((el) => el.getBoundingClientRect().toJSON())
+      )
+    );
+    expect(heading.height).toBeLessThan(50);
+    for (const button of buttons) {
+      expect(button.height).toBeGreaterThanOrEqual(40);
+      expect(button.height).toEqual(buttons[0].height);
+      expect(button.top).toEqual(buttons[0].top);
+    }
+    if (width < 640) expect(buttons[0].top).toBeGreaterThan(heading.bottom);
+  }
+  await share.click();
+  await expect(page.getByText('Ready-to-share message')).toBeVisible();
+});
+
+test('mobile category menu keeps the current route selected and restores focus', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto('/extensions/desk');
+  const nav = page.getByRole('navigation', { name: 'Extension categories' });
+  const trigger = nav.getByRole('button', { name: /Category/ });
+  const menu = page.getByRole('menu', { name: 'Choose category' });
+  await expect(nav.getByRole('link')).toHaveCount(0);
+  await expect(trigger).toContainText('Desk');
+  await trigger.click();
+  await expect(menu.getByRole('menuitem')).toHaveCount(5);
+  await expect(menu.getByRole('menuitem', { name: 'Desk' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await menu.getByRole('menuitem', { name: /Cross-Device/ }).click();
+  await expect(page).toHaveURL(/extensions\?view=cross-device$/);
+  await expect(page.getByRole('link', { name: 'My notes' })).toHaveCount(0);
+  await expect(trigger).toContainText('Cross-Device');
+  await trigger.click();
+  await menu.getByRole('menuitem', { name: 'Desk' }).click();
+  await expect(page).toHaveURL(/extensions\/desk$/);
+  await expect(trigger).toContainText('Desk');
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await expect(trigger).toBeHidden();
+  await expect(nav.getByRole('link')).toHaveCount(5);
+});
+
 test('All is the default catalog and the icon dock opens product details', async ({
   page
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/extensions');
+  await expect(page.getByRole('link', { name: 'My notes' })).toHaveCount(0);
   const nav = page.getByRole('navigation', { name: 'Extension categories' });
   await expect(nav.getByRole('link', { name: 'All (14)' })).toHaveAttribute(
     'aria-current',
