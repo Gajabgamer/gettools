@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { Box, Button, Stack, Typography, useTheme } from '@mui/material';
-import { DownloadRounded, ReplayRounded } from '@mui/icons-material';
+import {
+  ArrowForwardRounded,
+  DownloadRounded,
+  ReplayRounded
+} from '@mui/icons-material';
 import { Helmet } from 'react-helmet';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import { buildCanonicalUrl } from 'config/siteConfig';
@@ -85,9 +89,10 @@ export default function TodoPage() {
         </Typography>
         <Button
           href="/extensions/desk#tasks"
+          endIcon={<ArrowForwardRounded />}
           sx={{ textTransform: 'none', ml: 'auto' }}
         >
-          Manage my tasks →
+          Manage my tasks
         </Button>
       </Stack>
       <Typography color="text.secondary" mt={1}>

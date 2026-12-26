@@ -87,8 +87,10 @@ try {
   await button(popup, 'Pack for hike').click();
   await enter(popup, 'Add a subtask', 'Water');
   await enter(popup, 'Add a subtask', 'Map');
+  await button(popup, 'Subtask options for Map').click();
   await button(popup, 'Move subtask up').click();
   await expect(popup.locator('.td-step').first()).toContainText('Map');
+  await button(popup, 'Subtask options for Map').click();
   await button(popup, 'Focus on Map').click();
   await popup.getByLabel('Timer mode').selectOption('stopwatch');
   await button(popup, 'Start').click();
@@ -99,7 +101,7 @@ try {
   await expect(popup.getByRole('timer')).not.toHaveText('00:00');
   await button(popup, 'Pause').click();
   await button(popup, 'Resume').click();
-  await button(popup, 'Task details').first().click();
+  await popup.getByText('Pack for hike', { exact: true }).first().click();
   await popup.locator('main').screenshot({ path: 'build/todo-popup.png' });
   await button(popup, 'Stop').click();
   await expect
@@ -109,6 +111,8 @@ try {
           .steps[0].spent
     )
     .toBeGreaterThan(0);
+  const packMenu = button(popup, 'Options for Pack for hike');
+  if (await packMenu.isVisible()) await packMenu.click();
   await button(popup, 'Focus on Pack for hike').click();
   await button(popup, 'Start').click();
   await expect(popup.getByRole('timer')).toBeVisible();
@@ -175,7 +179,7 @@ try {
   await button(phone, 'Sign in').click();
   await button(phone, 'Pause').click();
   await expect(button(phone, 'Resume')).toBeVisible();
-  await button(phone, 'Task details').click();
+  await phone.locator('.td-task .td-title').first().click();
   await phone.getByRole('checkbox', { name: 'Water' }).click();
   await expect(phone.getByRole('checkbox', { name: 'Water' })).toHaveAttribute(
     'aria-checked',
@@ -221,6 +225,8 @@ try {
   const forecast = popup
     .locator('.td-task')
     .filter({ hasText: 'Check forecast' });
+  if (await button(forecast, 'Options for Check forecast').isVisible())
+    await button(forecast, 'Options for Check forecast').click();
   await button(forecast, 'Star').click();
   await expect
     .poll(async () => (await state(worker)).status)
@@ -233,10 +239,17 @@ try {
     .poll(async () => (await state(worker)).items.some((t) => t.cloud?.op))
     .toBe(false);
   await button(phone, 'Refresh tasks').click();
-  await expect(button(phone, 'Unstar')).toBeVisible();
-  await button(forecast, 'Task details').click();
+  await expect(
+    phone
+      .locator('.td-task')
+      .filter({ hasText: 'Check forecast' })
+      .locator('.td-star[aria-pressed=true]:visible,.td-flag:visible')
+  ).toBeVisible();
+  if (await button(forecast, 'Options for Check forecast').isVisible())
+    await button(forecast, 'Options for Check forecast').click();
   await button(forecast, 'Trash').click();
-  await button(popup.locator('.td-tabs'), 'Trash').click();
+  await button(popup, 'Task view').click();
+  await popup.getByRole('menuitemradio', { name: 'Trash' }).click();
   popup.once('dialog', (dialog) => dialog.accept());
   await button(forecast, 'Delete forever').click();
   await expect
@@ -246,7 +259,8 @@ try {
     .toBe(false);
   await button(phone, 'Refresh tasks').click();
   await expect(phone.locator('.td-task')).toHaveCount(1);
-  await button(phone.locator('.td-tabs'), 'Trash').click();
+  await button(phone, 'Task view').click();
+  await phone.getByRole('menuitemradio', { name: 'Trash' }).click();
   await expect(phone.locator('.td-task')).toHaveCount(0);
   console.log('Passed offline retry and permanent deletion with pending edits');
   await button(page, 'Devices').click();

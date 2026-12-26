@@ -24,6 +24,7 @@ import {
 } from 'react-router-dom';
 import meta from '../../data/extensionManifestMeta.json';
 import {
+  ArrowForwardRounded,
   CloseRounded,
   DownloadRounded,
   InfoOutlined
@@ -31,6 +32,7 @@ import {
 import { FeaturedCarousel, toolbarIcon } from './FeaturedCarousel';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import DeskNotes from './DeskNotes';
+import InstallDesk from './mobile/InstallDesk';
 import ShareButton, {
   buildExtensionShareMessage
 } from '@components/ShareButton';
@@ -504,12 +506,26 @@ export default function ExtensionsPage() {
               My notes
             </Button>
           )}
-          <ShareButton
-            path={desk ? '/extensions/desk' : '/extensions'}
-            title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
-            message={description}
-            variant="outlined"
-          />
+          {desk && (
+            <>
+              <Button
+                href="/extensions/desk?app=1#tasks"
+                endIcon={<ArrowForwardRounded />}
+                sx={{ textTransform: 'none' }}
+              >
+                Open app view
+              </Button>
+              <InstallDesk />
+            </>
+          )}
+          <Box sx={{ display: desk ? { xs: 'none', sm: 'block' } : 'block' }}>
+            <ShareButton
+              path={desk ? '/extensions/desk' : '/extensions'}
+              title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
+              message={description}
+              variant="outlined"
+            />
+          </Box>
         </Stack>
       </Stack>
 
@@ -560,89 +576,57 @@ export default function ExtensionsPage() {
         <Box component="section">
           <div data-todo-dark={isDark}>
             <DeskNotes />
-          </div>
-          <div className="desk-preview">
-            <div>
-              <div className="ext-name">
-                <img
-                  alt=""
-                  width="36"
-                  height="36"
-                  src={toolbarIcon('sticky-notes')}
-                />
-                <h2>Sticky Notes</h2>
-              </div>
-              <p>
-                Write a quick note or attach it to a specific spot on a page.
-              </p>
-              <Stack
-                direction="row"
-                alignItems="center"
-                gap={2}
-                flexWrap="wrap"
-              >
-                <Button
-                  variant="contained"
-                  href={sticky.downloadUrl}
-                  download={sticky.zipFile}
-                  onClick={(e) => markDownload(e, 'desk')}
-                  startIcon={<DownloadRounded />}
-                  sx={{ textTransform: 'none', boxShadow: 'none' }}
-                >
-                  Download ZIP
-                </Button>
-                <Link
-                  to="/extensions/sticky-notes"
-                  style={{ color: 'inherit' }}
-                >
-                  <strong>Explore Sticky Notes and try the demo →</strong>
-                </Link>
-              </Stack>
-            </div>
-            <img
-              src="/images/extensions/featured/sticky-notes.svg"
-              width="470"
-              height="300"
-              alt=""
-            />
-          </div>
-          <div className="desk-preview" style={{ marginTop: 20 }}>
-            <div>
-              <div className="ext-name">
-                <img alt="" width="36" height="36" src={toolbarIcon('to-do')} />
-                <h2>To-Do</h2>
-              </div>
-              <p>
-                Break a task into steps and start a focus timer on any one of
-                them.
-              </p>
-              <Stack
-                direction="row"
-                gap={2}
-                flexWrap="wrap"
-                alignItems="center"
-              >
-                <Button
-                  variant="contained"
-                  href={meta['to-do'].downloadUrl}
-                  download={meta['to-do'].zipFile}
-                  onClick={(e) => markDownload(e, 'desk')}
-                  startIcon={<DownloadRounded />}
-                  sx={{ textTransform: 'none', boxShadow: 'none' }}
-                >
-                  Download ZIP
-                </Button>
-                <Link to="/extensions/to-do" style={{ color: 'inherit' }}>
-                  <strong>Explore To-Do and try the demo →</strong>
-                </Link>
-              </Stack>
-            </div>
-            <img
-              src="/images/extensions/featured/to-do.svg"
-              width="470"
-              height="300"
-              alt=""
-            />
+            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} mb={3}>
+              {(['sticky-notes', 'to-do'] as const).map((slug) => {
+                const title = slug === 'to-do' ? 'To-Do' : 'Sticky Notes';
+                const ext = slug === 'to-do' ? meta['to-do'] : sticky;
+                return (
+                  <Stack
+                    key={slug}
+                    direction="row"
+                    alignItems="center"
+                    gap={1}
+                    sx={{
+                      flex: 1,
+                      p: 1.5,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 3,
+                      bgcolor: 'background.paper'
+                    }}
+                  >
+                    <img
+                      alt=""
+                      width="30"
+                      height="30"
+                      src={toolbarIcon(slug)}
+                    />
+                    <Button
+                      component={Link}
+                      to={'/extensions/' + slug}
+                      aria-label={'Explore ' + title + ' and try the demo'}
+                      sx={{
+                        mr: 'auto',
+                        textTransform: 'none',
+                        color: 'text.primary'
+                      }}
+                      endIcon={<ArrowForwardRounded />}
+                    >
+                      {title}
+                    </Button>
+                    <IconButton
+                      href={ext.downloadUrl}
+                      download={ext.zipFile}
+                      title={'Download ' + title + ' ZIP'}
+                      aria-label={'Download ' + title + ' ZIP'}
+                      onClick={(ev) => markDownload(ev, 'desk')}
+                    >
+                      <DownloadRounded />
+                    </IconButton>
+                  </Stack>
+                );
+              })}
+            </Stack>
           </div>
         </Box>
       )}

@@ -20,7 +20,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: { main: 'index.html', owner: 'owner.html' },
+      input: { main: 'index.html', owner: 'owner.html', desk: 'desk-app.html' },
       output: {
         assetFileNames: (asset) =>
           asset.name === 'eng.traineddata.gz'

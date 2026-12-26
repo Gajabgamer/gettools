@@ -28,14 +28,23 @@ import {
   SyncRounded
 } from '@mui/icons-material';
 import './desk-notes.css';
-import TaskBoard from './todo/TaskBoard';
+import TaskBoard, { Icon } from './todo/TaskBoard';
+import { createPortal } from 'react-dom';
+import { deviceId, deviceRequest } from './mobile/device';
+import { CloudOffOutlined, LogoutRounded } from '@mui/icons-material';
 import {
   Change,
   Task,
   Feed as TaskFeed,
+  fields as taskFields,
   mergeFeed,
   exportTasks
 } from './todo/model';
+export const DeskMenu = React.createContext<HTMLElement | null>(null);
+function DeskTools({ children }: { children: React.ReactNode }) {
+  const menu = React.useContext(DeskMenu);
+  return menu ? createPortal(children, menu) : <>{children}</>;
+}
 const todoId = 'dncfopkafgdjhifbnmabcnkhdcgmcalb';
 
 type Note = {
@@ -74,6 +83,7 @@ class Failure extends Error {
           401: 'Sign in again to continue.',
           409: 'This note changed on another device. Review the latest version before saving.',
           422: 'Your Desk holds up to 300 notes. Empty some trash to add more.',
+          507: 'Could not save on this device. Check browser storage and available space.',
           429: 'Too many requests. Try again in a minute.'
         } as Record<number, string>
       )[status] || 'Could not reach Desk. Check your connection and try again.'
@@ -85,6 +95,16 @@ async function request<T>(
   fields: object = {},
   endpoint = '/api/notes'
 ): Promise<T> {
+  if ('account' in fields && fields.account === deviceId) {
+    let result;
+    try {
+      result = await deviceRequest(endpoint, { action, ...fields });
+    } catch {
+      throw new Failure(507);
+    }
+    if (result.error) throw new Failure(result.error);
+    return result as T;
+  }
   const res = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
@@ -128,7 +148,24 @@ async function bridge(payload: object, id = extId) {
   return result;
 }
 
-export default function DeskNotes() {
+export default function DeskNotes({ app = false }: { app?: boolean }) {
+  const [local, setLocal] = useState(() => app && !navigator.onLine);
+  const [offline, setOffline] = useState(!navigator.onLine);
+
+  const [reload, refresh] = useState(0);
+  useEffect(() => {
+    if (!app) return;
+    function check() {
+      setOffline(!navigator.onLine);
+      if (navigator.onLine) refresh((n) => n + 1);
+    }
+    window.addEventListener('online', check);
+    window.addEventListener('offline', check);
+    return () => {
+      window.removeEventListener('online', check);
+      window.removeEventListener('offline', check);
+    };
+  }, [app]);
   const mode = () => ['#tasks', '#connect-todo'].includes(location.hash);
   const [todo, setMode] = useState(mode);
   useEffect(() => {
@@ -148,17 +185,29 @@ export default function DeskNotes() {
   useEffect(() => {
     if (!protectedPage) return;
     let live = true;
-    request<Session>('session')
-      .then((s) => {
-        if (live) setSession(s);
-      })
-      .catch((e) => {
-        if (live && e.status !== 401)
-          setError('Desk is unavailable. Try again in a moment.');
-      })
-      .finally(() => {
-        if (live) setBusy(false);
-      });
+    if (app && !navigator.onLine) {
+      setBusy(false);
+      setLocal(true);
+    } else
+      request<Session>('session')
+        .then((s) => {
+          if (live) {
+            setSession(s);
+            setError('');
+          }
+        })
+        .catch((e) => {
+          if (!live) return;
+          if (e.status === 401) setSession(null);
+          if (app && !reload) setLocal(true);
+          if (e.status !== 401)
+            setError(
+              'Desk is unavailable. Check your connection and try again.'
+            );
+        })
+        .finally(() => {
+          if (live) setBusy(false);
+        });
     const clear = () => {
       setSession(null);
       setBusy(false);
@@ -173,7 +222,7 @@ export default function DeskNotes() {
       window.removeEventListener('pagehide', clear);
       window.removeEventListener('pageshow', restore);
     };
-  }, []);
+  }, [app, reload]);
   async function login(register: boolean) {
     setCreate(false);
     setBusy(true);
@@ -200,6 +249,8 @@ export default function DeskNotes() {
       setBusy(false);
     }
   }
+  const onDevice = app && local;
+  const current = onDevice ? { account: deviceId, devices: [] } : session;
   return (
     <section
       id={todo ? 'tasks' : 'notes'}
@@ -213,22 +264,79 @@ export default function DeskNotes() {
         gap={1}
         mb={2.5}
       >
-        {['Notes', 'To-Do'].map((title, i) => (
+        {(app ? ['To-Do', 'Notes'] : ['Notes', 'To-Do']).map((title) => (
           <Button
             key={title}
-            href={i ? '#tasks' : '#notes'}
-            aria-current={todo === !!i ? 'page' : undefined}
-            variant={todo === !!i ? 'contained' : 'outlined'}
+            startIcon={<Icon name={title === 'To-Do' ? 'todo' : 'note'} />}
+            href={title === 'To-Do' ? '#tasks' : '#notes'}
+            aria-current={todo === (title === 'To-Do') ? 'page' : undefined}
+            variant="text"
           >
             {title}
           </Button>
         ))}
       </Stack>
-      {session ? (
+      {app && (
+        <>
+          <footer className="desk-status">
+            <button
+              onClick={() => {
+                setLocal(!onDevice);
+                if (onDevice && navigator.onLine) refresh((n) => n + 1);
+              }}
+              aria-label={
+                onDevice ? 'Switch to synced Desk' : 'Switch to this device'
+              }
+            >
+              <Icon name={onDevice ? 'device' : 'cloud'} />
+              {onDevice ? 'On this device' : 'Synced Desk'}
+              <Icon name="down" />
+            </button>
+            {onDevice && session && !offline ? (
+              <CopyToDesk
+                key={session.account + todo}
+                account={session.account}
+                todo={todo}
+                expired={() => setSession(null)}
+              />
+            ) : onDevice && offline ? (
+              <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.75}
+                color="text.secondary"
+                fontSize={13}
+              >
+                <CloudOffOutlined fontSize="small" />
+                Offline
+              </Stack>
+            ) : onDevice ? (
+              <button
+                aria-label="Sign in to sync"
+                onClick={() => {
+                  setLocal(false);
+                  refresh((n) => n + 1);
+                }}
+              >
+                <Icon name="cloud" /> Sync
+              </button>
+            ) : session ? (
+              <span>{label(session.account)}</span>
+            ) : null}
+          </footer>
+          {offline && !onDevice && (
+            <Alert severity="info">
+              Synced Desk needs a connection. Switch to this device to work
+              offline.
+            </Alert>
+          )}
+        </>
+      )}
+      {current ? (
         <Library
-          key={session.account + todo}
+          key={current.account + todo}
           todo={todo}
-          session={session}
+          session={current}
           update={setSession}
         />
       ) : (
@@ -237,9 +345,8 @@ export default function DeskNotes() {
             <div>
               <h2>{todo ? 'My tasks' : 'My notes'}</h2>
               <p>
-                {todo
-                  ? 'Plan tasks, track steps and run a focus timer on any device. Sign in with your Desk passkey.'
-                  : 'Write on your laptop. Pick up on your phone. Use the same passkey on both devices.'}
+                Use your passkey to sync {todo ? 'tasks' : 'notes'} across
+                devices.
               </p>
             </div>
             {protectedPage ? (
@@ -296,6 +403,11 @@ export default function DeskNotes() {
           </Dialog>
         </>
       )}
+      {onDevice && (
+        <DeskTools>
+          <small>Local items stay in this browser after sign-out.</small>
+        </DeskTools>
+      )}
     </section>
   );
 }
@@ -310,6 +422,7 @@ function Library({
   update: (s: Session | null) => void;
 }) {
   const { account } = session;
+  const local = account === deviceId;
   const [notes, setNotes] = useState<Note[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Connecting…');
@@ -320,7 +433,7 @@ function Library({
   const [draft, edit] = useState<Note | null>(null);
   const [conflict, setConflict] = useState(false);
   const [linking, link] = useState(
-    location.hash === (todo ? '#connect-todo' : '#connect')
+    !local && location.hash === (todo ? '#connect-todo' : '#connect')
   );
   const [linked, connected] = useState(false);
   const cursor = useRef<number>();
@@ -362,11 +475,14 @@ function Library({
         result.notes.forEach((n) => map.set(n.id, n));
         return Array.from(map.values());
       });
-      setStatus('Synced');
+      setStatus(account === deviceId ? 'Saved locally' : 'Synced');
     } catch (e) {
       if (turn !== seq.current) return;
       if (e instanceof Failure && e.status === 401) update(null);
-      else setStatus('Offline · retrying');
+      else
+        setStatus(
+          account === deviceId ? 'Storage unavailable' : 'Offline · retrying'
+        );
     }
   }, [account, update, invalidate]);
   useEffect(() => {
@@ -375,7 +491,7 @@ function Library({
       if (!document.hidden) void pull();
     };
     check();
-    const interval = setInterval(check, 15000);
+    const interval = local ? undefined : setInterval(check, 15000);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);
     return () => {
@@ -384,7 +500,7 @@ function Library({
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('online', check);
     };
-  }, [pull, invalidate, todo]);
+  }, [pull, invalidate, todo, local]);
 
   function change(n: Note, patch: Partial<Note>, permanent = false) {
     const command = {
@@ -473,60 +589,82 @@ function Library({
   ) : null;
   return (
     <>
-      <div className="dn-top">
-        <div>
-          <h2>{todo ? 'My tasks' : 'My notes'}</h2>
-          <small>
-            {label(account)}
-            {!todo && ' · ' + status}
-          </small>
-        </div>
-        <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap">
-          {!todo && (
-            <>
-              <IconButton
-                title="Refresh notes"
-                aria-label="Refresh notes"
-                onClick={() => void pull()}
-              >
-                <SyncRounded />
-              </IconButton>
-              <IconButton
-                title="Export notes"
-                aria-label="Export notes"
-                disabled={!notes.length}
-                onClick={exportNotes}
-              >
-                <DownloadRounded />
-              </IconButton>
-            </>
-          )}
-          <IconButton
-            title="Devices"
-            aria-label="Devices"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                update(await request<Session>('session'));
-                showDevices(true);
-              })
-            }
-          >
-            <DevicesRounded />
-          </IconButton>
-          <Button
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                await request('logout', { account });
-                update(null);
-              })
-            }
-          >
-            Sign out
-          </Button>
-        </Stack>
-      </div>
+      {!todo &&
+        ['Storage unavailable', 'Offline · retrying'].includes(status) && (
+          <Alert severity="warning">{status}</Alert>
+        )}
+      {!(local && todo) && (
+        <DeskTools>
+          <div className="dn-top">
+            <div>
+              <h2>{todo ? 'My tasks' : 'My notes'}</h2>
+              {!local ? (
+                <small>
+                  {label(account)}
+                  {!todo && ' · ' + status}
+                </small>
+              ) : status !== 'Saved locally' ? (
+                <small>{status}</small>
+              ) : null}
+            </div>
+            <Stack
+              direction="row"
+              alignItems="center"
+              gap={0.5}
+              flexWrap="wrap"
+            >
+              {!todo && (
+                <>
+                  <IconButton
+                    title="Refresh notes"
+                    aria-label="Refresh notes"
+                    onClick={() => void pull()}
+                  >
+                    <SyncRounded />
+                  </IconButton>
+                  <IconButton
+                    title="Export notes"
+                    aria-label="Export notes"
+                    disabled={!notes.length}
+                    onClick={exportNotes}
+                  >
+                    <DownloadRounded />
+                  </IconButton>
+                </>
+              )}
+              {!local && (
+                <>
+                  <IconButton
+                    title="Devices"
+                    aria-label="Devices"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        update(await request<Session>('session'));
+                        showDevices(true);
+                      })
+                    }
+                  >
+                    <DevicesRounded />
+                  </IconButton>
+                  <Button
+                    startIcon={<LogoutRounded />}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await request('logout', { account });
+                        update(null);
+                      })
+                    }
+                  >
+                    Sign out
+                  </Button>
+                </>
+              )}
+            </Stack>
+          </div>
+        </DeskTools>
+      )}
       {linking && (
         <Alert
           severity="info"
@@ -637,7 +775,9 @@ function Library({
                         onClick={() => {
                           if (
                             confirm(
-                              'Permanently delete this note on all devices?'
+                              local
+                                ? 'Permanently delete this local note?'
+                                : 'Permanently delete this note on all devices?'
                             )
                           )
                             change(n, {}, true);
@@ -649,8 +789,12 @@ function Library({
                       <IconButton
                         disabled={busy}
                         size="small"
-                        title="Move to trash everywhere"
-                        aria-label="Move to trash everywhere"
+                        title={
+                          local ? 'Move to trash' : 'Move to trash everywhere'
+                        }
+                        aria-label={
+                          local ? 'Move to trash' : 'Move to trash everywhere'
+                        }
                         onClick={() => change(n, { deleted: true })}
                       >
                         <DeleteOutlineRounded />
@@ -665,7 +809,9 @@ function Library({
               {query
                 ? 'No matching notes.'
                 : view === 'All'
-                  ? 'Create a note here, or open Sync in Sticky Notes on the device with your local notes.'
+                  ? local
+                    ? 'Create a note to keep on this device.'
+                    : 'Create a note here, or open Sync in Sticky Notes on the device with your local notes.'
                   : view === 'Pinned'
                     ? 'Pin a note to keep it here.'
                     : 'Trash is empty.'}
@@ -869,11 +1015,14 @@ function DeskTasks({
       if (turn !== seq.current) return;
       cursor.current = result.cursor;
       setItems((current) => mergeFeed(current, result));
-      setStatus('Synced');
+      setStatus(account === deviceId ? 'Saved locally' : 'Synced');
     } catch (e) {
       if (turn !== seq.current) return;
       if (e instanceof Failure && e.status === 401) update(null);
-      else setStatus('Offline · retrying');
+      else
+        setStatus(
+          account === deviceId ? 'Storage unavailable' : 'Offline · retrying'
+        );
     }
   }, [account, update, invalidate]);
   useEffect(() => {
@@ -881,7 +1030,7 @@ function DeskTasks({
       if (!document.hidden) void pull();
     };
     check();
-    const id = setInterval(check, 10000);
+    const id = account === deviceId ? undefined : setInterval(check, 10000);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);
     return () => {
@@ -890,7 +1039,7 @@ function DeskTasks({
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('online', check);
     };
-  }, [pull, invalidate]);
+  }, [pull, invalidate, account]);
   async function save({ task, patch, purge }: Change) {
     seq.current++;
     setStatus('Saving…');
@@ -911,7 +1060,7 @@ function DeskTasks({
         const rest = rows.filter((t) => t.id !== task.id);
         return result.task ? [result.task, ...rest] : rest;
       });
-      setStatus('Synced');
+      setStatus(account === deviceId ? 'Saved locally' : 'Synced');
     } catch (e) {
       if (e instanceof Failure && e.status === 401) update(null);
       else void pull();
@@ -920,25 +1069,206 @@ function DeskTasks({
   }
   return (
     <div style={{ maxWidth: 780, margin: '0 auto' }}>
-      <Stack direction="row" gap={0.5} alignItems="center" mb={1}>
-        <small style={{ flex: 1, color: 'var(--hub-muted)' }}>{status}</small>
-        <IconButton
-          title="Refresh tasks"
-          aria-label="Refresh tasks"
-          onClick={() => void pull()}
+      <DeskTools>
+        <Stack
+          direction="row"
+          gap={0.5}
+          alignItems="center"
+          mt={account === deviceId ? 1.5 : 0}
+          mb={1}
         >
-          <SyncRounded />
-        </IconButton>
-        <IconButton
-          title="Export tasks"
-          aria-label="Export tasks"
-          disabled={!items.length}
-          onClick={() => exportTasks(items)}
-        >
-          <DownloadRounded />
-        </IconButton>
-      </Stack>
+          {account === deviceId ? (
+            <div style={{ flex: 1 }}>
+              <h2>My tasks</h2>
+              {status !== 'Saved locally' && (
+                <small role="status">{status}</small>
+              )}
+            </div>
+          ) : (
+            <small style={{ flex: 1, color: 'var(--hub-muted)' }}>
+              {status}
+            </small>
+          )}
+          <IconButton
+            title="Refresh tasks"
+            aria-label="Refresh tasks"
+            onClick={() => void pull()}
+          >
+            <SyncRounded />
+          </IconButton>
+          <IconButton
+            title="Export tasks"
+            aria-label="Export tasks"
+            disabled={!items.length}
+            onClick={() => exportTasks(items)}
+          >
+            <DownloadRounded />
+          </IconButton>
+        </Stack>
+      </DeskTools>
+      {['Storage unavailable', 'Offline · retrying'].includes(status) && (
+        <Alert severity="warning">{status}</Alert>
+      )}
       <TaskBoard tasks={items} change={save} />
     </div>
+  );
+}
+
+function CopyToDesk({
+  account,
+  todo,
+  expired
+}: {
+  account: string;
+  todo: boolean;
+  expired: () => void;
+}) {
+  const [open, show] = useState(false),
+    [busy, lock] = useState(false);
+  const [rows, setRows] = useState<
+    Array<{ id: string; title: string; patch: object }>
+  >([]);
+  const [ids, pick] = useState<string[]>([]),
+    [message, describe] = useState('');
+  const endpoint = todo ? '/api/tasks' : '/api/notes';
+  async function start() {
+    show(true);
+    lock(true);
+    setRows([]);
+    pick([]);
+    describe('');
+    try {
+      const data = await request<TaskFeed & Feed>(
+        'pull',
+        { account: deviceId },
+        endpoint
+      );
+      if (todo)
+        setRows(
+          data.tasks
+            .filter((t) => !t.deleted && !t.timer)
+            .map((t) => ({ id: t.id, title: t.title, patch: taskFields(t) }))
+        );
+      else
+        setRows(
+          data.notes
+            .filter((n) => !n.deleted)
+            .map(({ id, text, tone, pinned }) => ({
+              id,
+              title: text,
+              patch: { text, tone, pinned }
+            }))
+        );
+    } catch {
+      describe('Device storage unavailable.');
+    } finally {
+      lock(false);
+    }
+  }
+  async function copy() {
+    lock(true);
+    let count = 0;
+    try {
+      for (const { id, patch } of rows) {
+        if (!ids.includes(id)) continue;
+        await request(
+          'save',
+          {
+            account,
+            id: crypto.randomUUID(),
+            op: crypto.randomUUID(),
+            base: 0,
+            patch
+          },
+          endpoint
+        );
+        count++;
+        pick((old) => old.filter((key) => key !== id));
+        setRows((old) => old.filter((row) => row.id !== id));
+      }
+      describe(
+        'Copied ' + count + ' to your Desk. The originals stay on this device.'
+      );
+    } catch (e) {
+      if (e instanceof Failure && e.status === 401) expired();
+      else
+        describe(
+          'Copied ' +
+            count +
+            '. Check your connection and Desk capacity before retrying.'
+        );
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <>
+      <Button size="small" variant="outlined" onClick={() => void start()}>
+        Copy to Desk
+      </Button>
+      <Dialog
+        fullWidth
+        maxWidth="xs"
+        open={open}
+        onClose={() => {
+          if (!busy) show(false);
+        }}
+      >
+        <DialogTitle>
+          Copy {todo ? 'tasks' : 'notes'} to {label(account)}
+        </DialogTitle>
+        <DialogContent>
+          <p>
+            Selected items become separate copies on your synced Desk.{' '}
+            {todo
+              ? 'Stop any timers first. Subtasks and time spent are included.'
+              : ''}
+          </p>
+          {rows.map((row) => (
+            <label
+              key={row.id}
+              style={{
+                display: 'flex',
+                gap: 12,
+                padding: '12px 0',
+                alignItems: 'center',
+                overflowWrap: 'anywhere'
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={ids.includes(row.id)}
+                disabled={busy}
+                onChange={(e) =>
+                  pick(
+                    e.target.checked
+                      ? [...ids, row.id]
+                      : ids.filter((id) => id !== row.id)
+                  )
+                }
+              />
+              {row.title.slice(0, 100)}
+              {row.title.length > 100 ? '…' : ''}
+            </label>
+          ))}
+          {!busy && !message && !rows.length && (
+            <p>No items available to copy.</p>
+          )}
+          {message && <div role="status">{message}</div>}
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={busy} onClick={() => show(false)}>
+            Close
+          </Button>
+          <Button
+            variant="contained"
+            disabled={busy || !ids.length}
+            onClick={() => void copy()}
+          >
+            Copy selected ({ids.length})
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }

@@ -162,7 +162,9 @@ async function buildOne(ext, outDir = OUT_DIR) {
       zip.file(ext.zipFolder + '/' + name, fs.readFileSync(path.join(extDir, name)));
     }
     addDirToZip(zip, path.join(extDir, 'icons'), ext.zipFolder + '/icons');
+    zip.file(ext.zipFolder + '/dm-sans-LICENSE.txt', fs.readFileSync(path.join(ROOT, 'public/extensions/dm-sans-LICENSE.txt')));
     const {outputFiles} = await esbuild.build({
+      loader: { '.woff2': 'file' },
       entryPoints: ['popup.tsx', 'background.js'].map(name => path.join(extDir, name)),
       outdir: 'build/todo-bundle', bundle: true, write: false,
       format: 'iife', platform: 'browser', target: 'chrome116', minify: true,
@@ -223,7 +225,7 @@ async function buildOne(ext, outDir = OUT_DIR) {
 }
 
 async function main() {
-  const release=['sticky-notes','to-do'].find(slug=>process.argv.includes('--release-'+slug));
+  const release=['sticky-notes','to-do','online-clipboard'].find(slug=>process.argv.includes('--release-'+slug));
   if(release){
     const meta=JSON.parse(fs.readFileSync(META_OUT,'utf8'));
     const ext=EXTENSIONS.find(item=>item.slug===release);

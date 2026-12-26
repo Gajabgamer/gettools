@@ -22,46 +22,57 @@ body {
   }
 }
 .popup {
-  width: 366px;
-  padding: 14px;
+  box-sizing: border-box;
+  width: 364px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.popup .td-board {
+  /* Keep all five view choices reachable even with a single task. */
+  min-height: 260px;
+  --row: 37px;
+  --hit: 30px;
+  --check: 16px;
+  font-size: 13px;
+  padding: 12px 0;
+}
+.popup .td-board:has(.td-clockbar) {
+  min-height: 318px;
+}
+.popup .td-compose {
+  padding: 3px 4px 3px 12px;
+}
+.popup .td-board .td-title {
+  padding-left: 1px;
+}
+.popup .td-task > .td-row > .td-actions {
+  margin-right: -2px;
+}
+.popup .desk-brand,
+.popup .desk-status {
+  margin-inline: -14px;
+  padding-inline: 13px;
+  background: var(--hub-surface);
+}
+.popup .desk-brand {
+  border-bottom: 1px solid var(--hub-border);
+}
+.popup [role='alert'] {
+  padding: 6px 10px;
 }
 .settings {
   max-width: 570px;
   margin: 36px auto;
   padding: 16px;
 }
-header,
-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.settings footer {
+  margin-top: 16px;
+  padding: 0 12px;
 }
-header {
-  margin-bottom: 16px;
-}
-header small {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--hub-muted);
-}
-h1,
 h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   line-height: 1.25;
-}
-header button,
-footer a {
-  margin-left: auto;
-}
-footer {
-  margin-top: 16px;
-  border-top: 1px solid var(--hub-border);
-  padding-top: 12px;
-  color: var(--hub-muted);
-  font-size: 12px;
 }
 a,
 button {

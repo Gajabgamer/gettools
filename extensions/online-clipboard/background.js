@@ -6,22 +6,22 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'gt-send-selection',
-      title: 'Send selection to Toolsome Clipboard',
+      title: 'Send selection to Toolso.me Clipboard',
       contexts: ['selection']
     });
     chrome.contextMenus.create({
       id: 'gt-send-link',
-      title: 'Send link to Toolsome Clipboard',
+      title: 'Send link to Toolso.me Clipboard',
       contexts: ['link']
     });
     chrome.contextMenus.create({
       id: 'gt-send-image',
-      title: 'Send image to Toolsome Clipboard',
+      title: 'Send image to Toolso.me Clipboard',
       contexts: ['image']
     });
     chrome.contextMenus.create({
       id: 'gt-send-page',
-      title: 'Send current page URL to Toolsome Clipboard',
+      title: 'Send current page URL to Toolso.me Clipboard',
       contexts: ['page']
     });
   });

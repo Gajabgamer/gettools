@@ -16,6 +16,14 @@ import {
 import './tasks.css';
 
 const glyphs = {
+  left: 'm15 5-7 7 7 7',
+  right: 'm9 5 7 7-7 7',
+  subtask: 'M4 5h16M4 11h10M4 17h5m7-4v8m-4-4h8',
+  today: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 14h3v3H9z',
+  calendar: 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5h8m-3-3 3 3-3 3',
+  complete: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12l3 3 5-6',
+  folder:
+    'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   plus: 'M5 12h14M12 5v14',
   check: 'm5 12 4 4L19 6',
   star: 'm12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z',
@@ -29,15 +37,29 @@ const glyphs = {
   trash: 'M3 6h18M10 3h4M6 6l1 15h10l1-15M10 10v7m4-7v7',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
   edit: 'm4 16 12-12 4 4-12 12-5 1zm10-10 4 4',
-  grip: 'M9 6h.1M9 12h.1M9 18h.1M15 6h.1M15 12h.1M15 18h.1'
+  grip: 'M9 6h.1M9 12h.1M9 18h.1M15 6h.1M15 12h.1M15 18h.1',
+  external:
+    'M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5',
+  todo: 'm3 6 2 2 4-5m-6 10 2 2 4-5M13 6h8m-8 7h8M3 20h18',
+  note: 'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2zM14 21v-5a1 1 0 0 1 1-1h5M8 8h8M8 12h4',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  device:
+    'M7 2.5h10a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1ZM11 18.5h2',
+  laptop: 'M4 17V5h16v12M2 19h20',
+  cloud: 'M6 18a4 4 0 0 1-1-7.9A7 7 0 0 1 18.5 9 4.6 4.6 0 0 1 18 18H6',
+  sliders:
+    'M3 7h5m4 0h9M3 17h9m4 0h5M8 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0Zm4 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0Z',
+  moon: 'M21 13A9 9 0 1 1 11 3a7.4 7.4 0 0 0 10 10Z',
+  sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  receive: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'
 };
-function Icon({ name }: { name: keyof typeof glyphs }) {
+export function Icon({ name }: { name: keyof typeof glyphs }) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === 'grip' ? 3 : 1.8}
+      strokeWidth={['grip', 'more', 'pause'].includes(name) ? 3.4 : 1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -46,6 +68,259 @@ function Icon({ name }: { name: keyof typeof glyphs }) {
     </svg>
   );
 }
+export function Actions({
+  persistent = false,
+  label,
+  children
+}: {
+  label: string;
+  persistent?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    // Listen after React dispatches the action, including controls rendered through a portal.
+    const select = (e: MouseEvent) => {
+      if (
+        root.current &&
+        e.composedPath().includes(root.current) &&
+        (e.target as Element).closest('button,a') !== toggle.current
+      ) {
+        setOpen(false);
+        if (root.current.contains(document.activeElement))
+          toggle.current?.focus();
+      }
+    };
+    document.addEventListener('click', select);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('click', select);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  return (
+    <div className="td-actions" ref={root}>
+      <button
+        type="button"
+        className="td-icon"
+        aria-label={label}
+        title={label}
+        ref={toggle}
+        aria-expanded={open}
+        onClick={() => {
+          if (!open && toggle.current) {
+            const box = toggle.current.getBoundingClientRect();
+            const above =
+              innerHeight - box.bottom < 200 &&
+              box.top > innerHeight - box.bottom;
+            root.current!.dataset.above = String(above);
+            root.current!.style.setProperty(
+              '--space',
+              Math.max(90, (above ? box.top : innerHeight - box.bottom) - 6) +
+                'px'
+            );
+          }
+          setOpen(!open);
+        }}
+      >
+        <Icon name="more" />
+      </button>
+      {(open || persistent) && (
+        <div hidden={!open} className="td-menu">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type FilterChoice = { value: string; label: string; icon: keyof typeof glyphs };
+const taskViews: FilterChoice[] = [
+  { value: 'All', label: 'All tasks', icon: 'todo' },
+  { value: 'Today', label: 'Today', icon: 'today' },
+  { value: 'Upcoming', label: 'Upcoming', icon: 'calendar' },
+  { value: 'Done', label: 'Done', icon: 'complete' },
+  { value: 'Trash', label: 'Trash', icon: 'trash' }
+];
+
+function FilterMenu({
+  label,
+  value,
+  choices,
+  onChange,
+  children,
+  title
+}: {
+  label: string;
+  value: string;
+  choices: FilterChoice[];
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+  title: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = React.useId();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const selected = choices.findIndex((choice) => choice.value === value);
+  const current = choices[selected]?.label || value;
+  const isView = label === 'Task view';
+  const firstFocus = useRef(0);
+  function show(index: number) {
+    firstFocus.current = index;
+    setOpen(true);
+  }
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const menu = panel.current!;
+    const button = trigger.current!;
+    const position = () => {
+      const rect = button.getBoundingClientRect();
+      const footer = document.querySelector('.desk-app .desk-status');
+      const bottom = footer?.getBoundingClientRect().top ?? window.innerHeight;
+      const below = bottom - rect.bottom - 12;
+      const above = rect.top - 12;
+      const flip =
+        below < Math.min(menu.scrollHeight + 2, 330) && above > below;
+      menu.dataset.above = String(flip);
+      menu.style.maxHeight =
+        Math.max(88, Math.min(330, flip ? above : below)) + 'px';
+    };
+    position();
+    const item = menu.children[firstFocus.current] as HTMLButtonElement;
+    item?.focus({ preventScroll: true });
+    if (item)
+      menu.scrollTop =
+        item.offsetTop - (menu.clientHeight - item.offsetHeight) / 2;
+    const outside = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
+  }, [open]);
+  function navigate(e: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = choices.length;
+    let next = index;
+    switch (e.key) {
+      case 'Escape':
+        e.preventDefault();
+        close();
+        return;
+      case 'ArrowUp':
+        next = (index + count - 1) % count;
+        break;
+      case 'ArrowDown':
+        next = (index + 1) % count;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = count - 1;
+        break;
+      default:
+        if (
+          e.key.length !== 1 ||
+          e.key === ' ' ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey
+        )
+          return;
+        for (let i = 1; i <= count; i++) {
+          const n = (index + i) % count;
+          if (choices[n].label.toLowerCase().startsWith(e.key.toLowerCase())) {
+            next = n;
+            break;
+          }
+        }
+    }
+    e.preventDefault();
+    (panel.current?.children[next] as HTMLButtonElement)?.focus();
+  }
+  return (
+    <div ref={root} className={isView ? 'td-view' : 'td-lists'}>
+      <button
+        ref={trigger}
+        type="button"
+        className="td-trigger"
+        aria-label={label}
+        title={title}
+        aria-description={current}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => (open ? close() : show(Math.max(0, selected)))}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            show(e.key === 'ArrowUp' ? choices.length - 1 : 0);
+          }
+        }}
+      >
+        {children}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          id={id}
+          ref={panel}
+          className="td-picker"
+          aria-label={label}
+        >
+          {choices.map(({ value: key, label: name, icon }, index) => (
+            <button
+              type="button"
+              key={key}
+              role="menuitemradio"
+              aria-checked={value === key}
+              tabIndex={-1}
+              onKeyDown={(e) => navigate(e, index)}
+              onClick={() => {
+                if (value !== key) onChange(key);
+                close();
+              }}
+            >
+              <Icon name={icon} />
+              <span dir="auto">{name}</span>
+              {value === key && <Icon name="check" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Action({
   name,
   label,
@@ -122,23 +397,36 @@ function Timer({
           ? 'Countdown'
           : 'Stopwatch';
   return (
-    <section className="td-clockbar" aria-label="Focus timer">
-      <div className="td-readout">
-        <div>
-          <small>
-            {label} · {ended ? 'Finished' : c.started ? 'Running' : 'Paused'}
-          </small>
-          <strong>
-            {task.steps.find((s) => s.id === c.target)?.title || task.title}
-          </strong>
-        </div>
-        <b role="timer">
-          {clockText(
-            c.duration ? Math.ceil((c.duration - used) / 1000) * 1000 : used
-          )}
-        </b>
-      </div>
-      {!!c.duration && <progress max={c.duration} value={used} />}
+    <section
+      className="td-clockbar"
+      aria-label="Focus timer"
+      title={
+        label + ' · ' + (ended ? 'Finished' : c.started ? 'Running' : 'Paused')
+      }
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="td-ring">
+        <circle cx="12" cy="12" r="9" opacity=".27" />
+        <circle
+          cx="12"
+          cy="12"
+          r="9"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeDashoffset={
+            c.duration ? Math.min(100, (used / c.duration) * 100) : 25
+          }
+        />
+      </svg>
+      <b role="timer">
+        {clockText(
+          c.duration ? Math.ceil((c.duration - used) / 1000) * 1000 : used
+        )}
+      </b>
+      <strong>
+        {c.mode === 'break'
+          ? 'Break'
+          : task.steps.find((s) => s.id === c.target)?.title || task.title}
+      </strong>
       <div className="td-tools">
         {ended && c.mode === 'focus' && (
           <button
@@ -156,6 +444,8 @@ function Timer({
         )}
         {!ended && (
           <button
+            aria-label={c.started ? 'Pause' : 'Resume'}
+            title={c.started ? 'Pause' : 'Resume'}
             onClick={() =>
               save({
                 timer: {
@@ -167,12 +457,14 @@ function Timer({
             }
           >
             <Icon name={c.started ? 'pause' : 'play'} />
-            {c.started ? 'Pause' : 'Resume'}
           </button>
         )}
-        <button onClick={() => save(finish(task))}>
+        <button
+          aria-label={ended ? 'Done' : 'Stop'}
+          title={ended ? 'Done' : 'Stop'}
+          onClick={() => save(finish(task))}
+        >
           <Icon name={ended ? 'check' : 'stop'} />
-          {ended ? 'Done' : 'Stop'}
         </button>
       </div>
     </section>
@@ -231,6 +523,53 @@ type Props = {
   autoFocus?: boolean;
   localIds?: Set<string>;
 };
+// Measure every row at its natural width in one layout pass. Titles, metadata
+// and translated dates all compete with the controls for the same space.
+function useTaskLayout(
+  tasks: Task[],
+  view: string,
+  list: string,
+  query: string,
+  editing: string,
+  date: string,
+  localIds?: Set<string>
+) {
+  const board = useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const root = board.current!;
+    const measure = () => {
+      if (!root.isConnected) return;
+      const rows = Array.from(
+        root.querySelectorAll<HTMLElement>('.td-main-row')
+      );
+      root.dataset.measuring = 'true';
+      const fits = rows.map((row) => row.scrollWidth <= row.clientWidth);
+      delete root.dataset.measuring;
+      rows.forEach((row, i) => {
+        row.dataset.inline = String(fits[i]);
+      });
+    };
+    measure();
+    let width = root.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width !== root.clientWidth) {
+        width = root.clientWidth;
+        measure();
+      }
+    });
+    observer.observe(root);
+    document.fonts.addEventListener('loadingdone', measure);
+    const mobile = matchMedia('(max-width:760px)');
+    mobile.addEventListener('change', measure);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener('loadingdone', measure);
+      mobile.removeEventListener('change', measure);
+    };
+  }, [tasks, view, list, query, editing, date, localIds]);
+  return board;
+}
+
 export default function TaskBoard({
   tasks,
   change,
@@ -241,6 +580,7 @@ export default function TaskBoard({
 }: Props) {
   const [entry, setEntry] = useState(draft),
     [open, expand] = useState(''),
+    [editingId, edit] = useState(''),
     [query, search] = useState(''),
     [showSearch, show] = useState(false);
   const [view, filter] = useState('All'),
@@ -359,9 +699,19 @@ export default function TaskBoard({
           ([k, v]) => JSON.stringify(t[k as keyof Fields]) === JSON.stringify(v)
         )
     );
+  const board = useTaskLayout(
+    tasks,
+    view,
+    list,
+    query,
+    editingId,
+    date,
+    localIds
+  );
+  const newStep = useRef<HTMLInputElement>(null);
   const done = tasks.filter((t) => t.done && !t.deleted).length;
   return (
-    <div className="td-board" aria-busy={busy}>
+    <div ref={board} className="td-board" aria-busy={busy}>
       <div ref={timerRef}>
         {tasks
           .filter((t) => t.timer)
@@ -380,14 +730,13 @@ export default function TaskBoard({
           void add();
         }}
       >
-        <Icon name="plus" />
         <input
           type="text"
           autoComplete="off"
           aria-label="Add a task"
           ref={draftRef}
           autoFocus={autoFocus}
-          placeholder="Add a task…"
+          placeholder="Add a task"
           value={entry}
           maxLength={350}
           onChange={(e) => {
@@ -395,39 +744,31 @@ export default function TaskBoard({
             saveDraft?.(e.target.value);
           }}
         />
-        <button className="td-primary" disabled={!entry.trim() || busy}>
-          Add
+        <button
+          className="td-primary"
+          aria-label="Add"
+          title="Add task"
+          disabled={!entry.trim() || busy}
+        >
+          <Icon name="plus" />
         </button>
       </form>
-      <div className="td-tabs">
-        {['All', 'Today', 'Upcoming', 'Done', 'Trash'].map((v) => (
-          <button
-            key={v}
-            aria-pressed={view === v}
-            onClick={() => {
-              filter(v);
-              choose(null);
-              expand('');
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
       <div className="td-filter">
-        <select
-          aria-label="Filter by list"
-          value={list}
-          onChange={(e) => pick(e.target.value)}
+        <FilterMenu
+          label="Task view"
+          choices={taskViews}
+          value={view}
+          title={active.length + ' open · ' + done + ' done'}
+          onChange={(next) => {
+            filter(next);
+            choose(null);
+            expand('');
+            edit('');
+          }}
         >
-          <option value="">All lists</option>
-          {lists.map((l) => (
-            <option key={l}>{l}</option>
-          ))}
-        </select>
-        <small>
-          {active.length} open · {done} done
-        </small>
+          {view === 'All' ? 'All tasks' : view}
+          <Icon name="down" />
+        </FilterMenu>
         <Action
           name={showSearch ? 'close' : 'find'}
           label={showSearch ? 'Close search' : 'Search tasks'}
@@ -436,6 +777,23 @@ export default function TaskBoard({
             search('');
           }}
         />
+        <FilterMenu
+          label="Filter by list"
+          value={list}
+          title={list || 'Filter by list'}
+          onChange={pick}
+          choices={[
+            { value: '', label: 'All lists', icon: 'sliders' },
+            ...lists.map((l) => ({
+              value: l,
+              label: l,
+              icon: 'folder' as const
+            }))
+          ]}
+        >
+          <span>{list}</span>
+          <Icon name="sliders" />
+        </FilterMenu>
       </div>
       {showSearch && (
         <input
@@ -485,17 +843,48 @@ export default function TaskBoard({
                     ? 'No completed tasks yet'
                     : view === 'Trash'
                       ? 'Trash is empty'
-                      : 'What’s next?'}
+                      : 'No tasks yet'}
           </strong>
-          {view === 'All' && !query && !list && (
-            <small>Add a task, then open it to plan steps or set a date.</small>
-          )}
         </div>
       )}
       {visible.map((t) => {
         const count = t.steps.filter((s) => s.done).length,
           expanded = open === t.id;
         const save = (patch: Partial<Fields>) => commit(t, patch);
+        const remove = async () => {
+          if (
+            await save({
+              deleted: true,
+              ...(t.timer ? finish(t) : {})
+            })
+          )
+            offer({
+              id: t.id,
+              label: 'Moved to trash',
+              expected: { deleted: true },
+              patch: { deleted: false }
+            });
+        };
+        const details = () => {
+          edit('');
+          expand(expanded ? '' : t.id);
+          choose(null);
+        };
+        const editing = expanded && editingId === t.id;
+        const changeTitle = () => {
+          edit(t.id);
+          expand(t.id);
+          choose(null);
+        };
+        const addStep = () => {
+          edit('');
+          expand(t.id);
+          choose(null);
+          requestAnimationFrame(() => newStep.current?.focus());
+        };
+        const star = () => void save({ starred: !t.starred });
+        const canAdd = !t.done && t.steps.length < 50;
+        const canFocus = !t.done && !running;
         const toggle = async () => {
           if (
             !t.done &&
@@ -526,92 +915,138 @@ export default function TaskBoard({
             className="td-task"
             data-expanded={expanded}
             data-done={t.done}
+            data-editing={editing}
           >
-            <div className="td-row">
-              {!t.deleted && (
-                <Box
-                  title={t.title}
-                  done={t.done}
-                  toggle={() => void toggle()}
-                />
-              )}
-              <button
-                className="td-title"
-                aria-expanded={expanded}
-                onClick={() => {
-                  expand(expanded ? '' : t.id);
-                  choose(null);
-                }}
-              >
-                <strong dir="auto">{t.title}</strong>
-                <span className="td-meta">
-                  {t.steps.length > 0 && (
-                    <span>
-                      <progress max={t.steps.length} value={count} />
-                      {count}/{t.steps.length}
-                    </span>
-                  )}
-                  {t.due && (
-                    <span data-late={t.due < date && !t.done}>
-                      {t.due === date
-                        ? 'Today'
-                        : t.due === today(1)
-                          ? 'Tomorrow'
-                          : new Date(t.due + 'T12:00').toLocaleDateString(
-                              undefined,
-                              { month: 'short', day: 'numeric' }
-                            )}
-                    </span>
-                  )}
-                  {t.list && <span>{t.list}</span>}
-                  {t.spent > 0 && <span>{clockText(t.spent)}</span>}
-                  {localIds?.has(t.id) && <span>Local</span>}
-                </span>
-              </button>
-              {t.deleted ? (
-                <>
-                  <button onClick={() => void save({ deleted: false })}>
-                    Restore
-                  </button>
-                  <Action
-                    name="trash"
-                    label="Delete forever"
-                    click={() => {
-                      if (
-                        confirm(
-                          'Permanently delete this task and its subtasks?'
-                        )
-                      )
-                        void commit(t, {}, true);
-                    }}
+            {!editing && (
+              <div className={t.deleted ? 'td-row' : 'td-row td-main-row'}>
+                {!t.deleted && (
+                  <Box
+                    title={t.title}
+                    done={t.done}
+                    toggle={() => void toggle()}
                   />
-                </>
-              ) : (
-                <>
-                  {!t.done && !running && (
+                )}
+                <button
+                  className="td-title"
+                  aria-expanded={expanded}
+                  onClick={details}
+                >
+                  <strong dir="auto">{t.title}</strong>
+                  <span className="td-meta">
+                    {t.steps.length > 0 && (
+                      <span>
+                        <progress max={t.steps.length} value={count} />
+                        {count}/{t.steps.length}
+                      </span>
+                    )}
+                    {t.due && (
+                      <span data-late={t.due < date && !t.done}>
+                        {t.due === date
+                          ? 'Today'
+                          : t.due === today(1)
+                            ? 'Tomorrow'
+                            : new Date(t.due + 'T12:00').toLocaleDateString(
+                                undefined,
+                                { month: 'short', day: 'numeric' }
+                              )}
+                      </span>
+                    )}
+                    {t.list && <span>{t.list}</span>}
+                    {t.spent > 0 && <span>{clockText(t.spent)}</span>}
+                    {localIds?.has(t.id) && <span>Local</span>}
+                  </span>
+                </button>
+                {t.deleted ? (
+                  <>
+                    <button onClick={() => void save({ deleted: false })}>
+                      Restore
+                    </button>
                     <Action
-                      name="play"
-                      label={'Focus on ' + t.title}
-                      click={() => play(t, null)}
+                      name="trash"
+                      label="Delete forever"
+                      click={() => {
+                        if (
+                          confirm(
+                            'Permanently delete this task and its subtasks?'
+                          )
+                        )
+                          void commit(t, {}, true);
+                      }}
                     />
-                  )}
-                  <Action
-                    name="star"
-                    label={t.starred ? 'Unstar' : 'Star'}
-                    pressed={t.starred}
-                    click={() => void save({ starred: !t.starred })}
-                  />
-                  <Action
-                    name={expanded ? 'up' : 'down'}
-                    label={expanded ? 'Collapse task' : 'Task details'}
-                    click={() => {
-                      expand(expanded ? '' : t.id);
-                      choose(null);
-                    }}
-                  />
-                </>
-              )}
-            </div>
+                  </>
+                ) : (
+                  <>
+                    {t.timer && !t.timer.target && <Icon name="clock" />}
+                    <div className="td-quick">
+                      <Action
+                        name="edit"
+                        label="Edit task"
+                        click={changeTitle}
+                      />
+                      {canAdd && (
+                        <Action
+                          name="subtask"
+                          label="Add subtask"
+                          click={addStep}
+                        />
+                      )}
+                      {canFocus && (
+                        <Action
+                          name="play"
+                          label={'Focus on ' + t.title}
+                          click={() => play(t, null)}
+                        />
+                      )}
+                      <Action
+                        name="star"
+                        label={t.starred ? 'Unstar' : 'Star'}
+                        pressed={t.starred}
+                        click={star}
+                      />
+                      <Action name="trash" label="Trash" click={remove} />
+                    </div>
+                    {t.starred && (
+                      <span className="td-star td-flag" title="Starred">
+                        <Icon name="star" />
+                      </span>
+                    )}
+                    <Actions label={'Options for ' + t.title}>
+                      {canFocus && (
+                        <button
+                          aria-label={'Focus on ' + t.title}
+                          onClick={() => play(t, null)}
+                        >
+                          <Icon name="play" />
+                          Start timer
+                        </button>
+                      )}
+                      <button onClick={details}>
+                        <Icon name="todo" />
+                        {expanded ? 'Collapse task' : 'Task details'}
+                      </button>
+                      {canAdd && (
+                        <button onClick={addStep}>
+                          <Icon name="subtask" />
+                          Add subtask
+                        </button>
+                      )}
+                      <button onClick={changeTitle}>
+                        <Icon name="edit" />
+                        Edit task
+                      </button>
+                      <button onClick={star}>
+                        <Icon name="star" />
+                        {t.starred ? 'Unstar' : 'Star'}
+                      </button>
+                      <button onClick={remove}>
+                        <Icon name="trash" />
+                        Trash
+                      </button>
+                    </Actions>
+                  </>
+                )}
+              </div>
+            )}
             {starter(t, null)}
             {expanded &&
               (t.deleted ? (
@@ -627,20 +1062,9 @@ export default function TaskBoard({
                   lists={lists}
                   play={running ? undefined : play}
                   starter={starter}
-                  remove={async () => {
-                    if (
-                      await save({
-                        deleted: true,
-                        ...(t.timer ? finish(t) : {})
-                      })
-                    )
-                      offer({
-                        id: t.id,
-                        label: 'Moved to trash',
-                        expected: { deleted: true },
-                        patch: { deleted: false }
-                      });
-                  }}
+                  editing={editing}
+                  inputRef={newStep}
+                  cancel={() => edit('')}
                 />
               ))}
           </article>
@@ -650,23 +1074,284 @@ export default function TaskBoard({
   );
 }
 
+function EditList({
+  value,
+  lists,
+  change
+}: {
+  value: string;
+  lists: string[];
+  change: (name: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState(-1);
+  const root = useRef<HTMLDivElement>(null);
+  const id = React.useId();
+  const options = lists.filter(
+    (l) =>
+      !value ||
+      lists.includes(value) ||
+      l.toLowerCase().includes(value.toLowerCase())
+  );
+  const expanded = open && options.length > 0;
+  React.useLayoutEffect(() => {
+    if (!expanded || !root.current) return;
+    const picker = root.current.querySelector<HTMLElement>('[role=listbox]')!;
+    const bounds = root.current.getBoundingClientRect();
+    const bottom =
+      document.querySelector('.desk-app .desk-status')?.getBoundingClientRect()
+        .top ?? innerHeight;
+    const space = bottom - bounds.bottom;
+    picker.dataset.above = String(
+      space < picker.offsetHeight + 8 && bounds.top > space
+    );
+  }, [expanded, options.length]);
+  function select(name: string) {
+    change(name);
+    setCursor(-1);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  return (
+    <div
+      ref={root}
+      className="td-edit-list"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <div className="td-field">
+        <Icon name="folder" />
+        <input
+          aria-label="List"
+          role="combobox"
+          aria-autocomplete="list"
+          autoComplete="off"
+          aria-expanded={expanded}
+          aria-controls={expanded ? id : undefined}
+          aria-activedescendant={
+            expanded && cursor >= 0 ? id + '-' + cursor : undefined
+          }
+          placeholder="List"
+          value={value}
+          maxLength={48}
+          onClick={() => setOpen(true)}
+          onChange={(e) => {
+            change(e.target.value);
+            setOpen(true);
+            setCursor(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && open) {
+              e.stopPropagation();
+              setOpen(false);
+            }
+            if (e.key === 'Enter' && expanded && cursor >= 0) {
+              e.preventDefault();
+              select(options[cursor]);
+            }
+            if (
+              (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
+              options.length
+            ) {
+              e.preventDefault();
+              setOpen(true);
+              const next =
+                e.key === 'ArrowDown'
+                  ? (cursor + 1) % options.length
+                  : cursor <= 0
+                    ? options.length - 1
+                    : cursor - 1;
+              setCursor(next);
+              requestAnimationFrame(
+                () =>
+                  document
+                    .getElementById(id + '-' + next)
+                    ?.scrollIntoView({ block: 'nearest' })
+              );
+            }
+          }}
+        />
+        <Action
+          name={expanded ? 'up' : 'down'}
+          label="Choose list"
+          click={() => {
+            setCursor(-1);
+            setOpen(!open);
+            root.current?.querySelector('input')?.focus();
+          }}
+        />
+      </div>
+      {expanded && (
+        <div
+          className="td-picker"
+          role="listbox"
+          id={id}
+          aria-label="Task lists"
+        >
+          {options.map((l, i) => (
+            <button
+              type="button"
+              key={l}
+              role="option"
+              aria-selected={value === l}
+              id={id + '-' + i}
+              tabIndex={-1}
+              data-active={cursor === i}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => select(l)}
+            >
+              <Icon name="folder" />
+              <span>{l}</span>
+              {value === l && <Icon name="check" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditDate({
+  value,
+  change
+}: {
+  value: string;
+  change: (date: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [month, setMonth] = useState(
+    () => new Date((value || today()) + 'T12:00')
+  );
+  const y = month.getFullYear(),
+    m = month.getMonth();
+  const first = (new Date(y, m, 1).getDay() + 6) % 7;
+  const length = new Date(y, m + 1, 0).getDate();
+  function select(date: string) {
+    change(date);
+    dialog.current?.close();
+  }
+  const formatted =
+    value &&
+    new Date(value + 'T12:00').toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  return (
+    <>
+      <button
+        className="td-field"
+        type="button"
+        aria-label="Due date"
+        aria-description={formatted || 'No due date'}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setMonth(new Date((value || today()) + 'T12:00'));
+          dialog.current?.showModal();
+        }}
+      >
+        <Icon name="today" />
+        <span>{formatted || 'Due date'}</span>
+        <Icon name="down" />
+      </button>
+      <dialog
+        ref={dialog}
+        className="td-calendar"
+        aria-label="Choose due date"
+        onKeyDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current?.close();
+        }}
+      >
+        <div>
+          <div className="td-month">
+            <Action
+              name="left"
+              label="Previous month"
+              click={() => setMonth(new Date(y, m - 1, 1))}
+            />
+            <strong aria-live="polite">
+              {month.toLocaleDateString(undefined, {
+                month: 'long',
+                year: 'numeric'
+              })}
+            </strong>
+            <Action
+              name="right"
+              label="Next month"
+              click={() => setMonth(new Date(y, m + 1, 1))}
+            />
+          </div>
+          <div className="td-days">
+            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+              <small key={d}>{d}</small>
+            ))}
+            {Array.from({ length }, (_, i) => {
+              const iso = [
+                y,
+                String(m + 1).padStart(2, '0'),
+                String(i + 1).padStart(2, '0')
+              ].join('-');
+              return (
+                <button
+                  type="button"
+                  key={iso}
+                  style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
+                  aria-label={iso}
+                  aria-pressed={iso === value}
+                  aria-current={iso === today() ? 'date' : undefined}
+                  onClick={() => select(iso)}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+          <div className="td-month">
+            <button type="button" onClick={() => select(today())}>
+              Today
+            </button>
+            <button type="button" onClick={() => select('')}>
+              Clear
+            </button>
+            <button type="button" onClick={() => dialog.current?.close()}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 function Details({
   task: t,
   save,
   lists,
   play,
   starter,
-  remove
+  editing,
+  inputRef,
+  cancel
 }: {
   task: Task;
   save: (patch: Partial<Fields>) => Promise<boolean>;
   lists: string[];
   play?: (t: Task, id: string) => void;
   starter: (t: Task, id: string) => React.ReactNode;
-  remove: () => void;
+  editing: boolean;
+  inputRef: React.RefObject<HTMLInputElement>;
+  cancel: () => void;
 }) {
-  const [step, setStep] = useState(''),
-    [editing, setEditing] = useState(false);
+  const [step, setStep] = useState('');
   const [name, rename] = useState(t.title),
     [due, date] = useState(t.due),
     [list, assign] = useState(t.list);
@@ -674,6 +1359,14 @@ function Details({
     [stepTitle, setStepTitle] = useState('');
   const original = useRef(t),
     originalStep = useRef('');
+  useEffect(() => {
+    if (!editing) {
+      original.current = t;
+      rename(t.title);
+      date(t.due);
+      assign(t.list);
+    }
+  }, [editing, t]);
   const changed =
     original.current.title !== t.title ||
     original.current.list !== t.list ||
@@ -705,27 +1398,12 @@ function Details({
   }
   return (
     <div className="td-details">
-      <div className="td-actions">
-        <button
-          onClick={() => {
-            original.current = t;
-            rename(t.title);
-            date(t.due);
-            assign(t.list);
-            setEditing(!editing);
-          }}
-        >
-          <Icon name="edit" />
-          Edit task
-        </button>
-        <button onClick={remove}>
-          <Icon name="trash" />
-          Trash
-        </button>
-      </div>
       {editing && (
         <form
           className="td-edit"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') cancel();
+          }}
           onSubmit={async (e) => {
             e.preventDefault();
             if (
@@ -733,54 +1411,44 @@ function Details({
               name.trim() &&
               (await save({ title: name.trim(), due, list: list.trim() }))
             )
-              setEditing(false);
+              cancel();
           }}
         >
-          <input
-            aria-label="Task title"
-            autoFocus
-            value={name}
-            required
-            maxLength={350}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <label>
-            Due date
+          <div className="td-edit-heading">
+            <Icon name="edit" />
             <input
-              aria-label="Due date"
-              type="date"
-              value={due}
-              onChange={(e) => date(e.target.value)}
+              autoComplete="off"
+              aria-label="Task title"
+              autoFocus
+              value={name}
+              required
+              maxLength={350}
+              onChange={(e) => rename(e.target.value)}
             />
-          </label>
-          <label>
-            List
-            <input
-              list="td-lists"
-              aria-label="List"
-              placeholder="Personal"
-              value={list}
-              maxLength={48}
-              onChange={(e) => assign(e.target.value)}
-            />
-          </label>
-          <datalist id="td-lists">
-            {lists.map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
+          </div>
+          <div className="td-fields">
+            <EditDate value={due} change={date} />
+            <EditList value={list} lists={lists} change={assign} />
+          </div>
           {changed && (
             <small role="alert">
               This task changed elsewhere. Copy your edits and reopen it to
               review.
             </small>
           )}
-          <button className="td-primary" disabled={changed}>
-            Save task
-          </button>
-          <button type="button" onClick={() => setEditing(false)}>
-            Cancel
-          </button>
+          <div className="td-edit-footer">
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
+            <button
+              className="td-primary"
+              aria-label="Save task"
+              disabled={changed || !name.trim()}
+            >
+              <Icon name="check" />
+              Save
+            </button>
+          </div>
         </form>
       )}
       {t.steps.map((s, i) => (
@@ -854,34 +1522,37 @@ function Details({
                   {s.title}
                   {s.spent > 0 && <small> · {clockText(s.spent)}</small>}
                 </button>
-                {play && !s.done && !t.done && (
+                {t.timer?.target === s.id && <Icon name="clock" />}
+                <Actions label={'Subtask options for ' + s.title}>
+                  {play && !s.done && !t.done && (
+                    <Action
+                      name="play"
+                      label={'Focus on ' + s.title}
+                      click={() => play(t, s.id)}
+                    />
+                  )}
+                  {i > 0 && (
+                    <Action
+                      name="up"
+                      label="Move subtask up"
+                      click={() => reorder(i, i - 1)}
+                    />
+                  )}
+                  {i < t.steps.length - 1 && (
+                    <Action
+                      name="down"
+                      label="Move subtask down"
+                      click={() => reorder(i, i + 1)}
+                    />
+                  )}
                   <Action
-                    name="play"
-                    label={'Focus on ' + s.title}
-                    click={() => play(t, s.id)}
+                    name="close"
+                    label={'Remove ' + s.title}
+                    click={() => {
+                      if (confirm('Remove this subtask?')) void update(s, null);
+                    }}
                   />
-                )}
-                {i > 0 && (
-                  <Action
-                    name="up"
-                    label="Move subtask up"
-                    click={() => reorder(i, i - 1)}
-                  />
-                )}
-                {i < t.steps.length - 1 && (
-                  <Action
-                    name="down"
-                    label="Move subtask down"
-                    click={() => reorder(i, i + 1)}
-                  />
-                )}
-                <Action
-                  name="close"
-                  label={'Remove ' + s.title}
-                  click={() => {
-                    if (confirm('Remove this subtask?')) void update(s, null);
-                  }}
-                />
+                </Actions>
               </>
             )}
           </div>
@@ -910,14 +1581,20 @@ function Details({
               setStep((current) => (current === step ? '' : current));
           }}
         >
+          <Icon name="plus" />
           <input
+            ref={inputRef}
             aria-label="Add a subtask"
-            placeholder="Add a subtask…"
+            placeholder="Add subtask"
             value={step}
             maxLength={200}
             onChange={(e) => setStep(e.target.value)}
           />
-          <button disabled={!step.trim()}>Add step</button>
+          {step.trim() && (
+            <button aria-label="Add step" title="Add step">
+              <Icon name="check" />
+            </button>
+          )}
         </form>
       )}
     </div>

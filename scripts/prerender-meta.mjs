@@ -441,7 +441,7 @@ const extDesc =
 const extList = [
   ['Toolso.me To-Do',extensions['to-do'].version,extensions['to-do'].downloadUrl,'Organize tasks and subtasks with a timer and optional Desk sync.'],
   ['Toolso.me Sticky Notes',extensions['sticky-notes'].version,extensions['sticky-notes'].downloadUrl,'Pin reminders to web pages with optional cross-device sync in Desk.'],
-  ['Toolso.me Online Clipboard', '1.1.0', '/downloads/toolsome-online-clipboard-extension.zip', 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
+  ['Toolso.me Online Clipboard', extensions['online-clipboard'].version, extensions['online-clipboard'].downloadUrl, 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
   ['Toolso.me Tables', '1.0.0', '/downloads/toolsome-tables-extension.zip', 'Open rendered HTML tables in the local cleanup and comparison workspace.'],
   ['Toolso.me SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
   ['Toolso.me QuickSnap', '1.0.0', '/downloads/toolsome-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
