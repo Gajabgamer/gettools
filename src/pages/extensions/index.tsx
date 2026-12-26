@@ -28,11 +28,7 @@ import {
   DownloadRounded,
   InfoOutlined
 } from '@mui/icons-material';
-import {
-  FeaturedCarousel,
-  FeaturedCards,
-  toolbarIcon
-} from './FeaturedCarousel';
+import { FeaturedCarousel, toolbarIcon } from './FeaturedCarousel';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import DeskNotes from './DeskNotes';
 import ShareButton, {
@@ -293,7 +289,8 @@ export default function ExtensionsPage() {
   const view = searchParams.get('view');
   const group = desk
     ? 'desk'
-    : EXTENSION_GROUPS.find((g) => g.id === view)?.id ?? 'featured';
+    : EXTENSION_GROUPS.find((g) => g.id === view && g.id !== 'desk')?.id ??
+      'all';
   const sticky = meta['sticky-notes'];
   const product = searchParams.get('ext') === 'sticky-notes';
   useEffect(() => {
@@ -334,21 +331,16 @@ export default function ExtensionsPage() {
     };
   }, [statsRevision]);
 
-  const sections = EXTENSION_GROUPS.filter(
-    (g) =>
-      !desk &&
-      g.id !== 'all' &&
-      (group === 'all' || (g.id !== 'desk' && g.id === group))
-  ).map((g) => ({
-    ...g,
-    items: LIVE_EXTENSIONS.filter((e) => e.group === g.id)
-  }));
+  const items =
+    group === 'all'
+      ? LIVE_EXTENSIONS
+      : LIVE_EXTENSIONS.filter((e) => e.group === group);
+  const category = EXTENSION_GROUPS.find((g) => g.id === group);
   const filters = [
-    { id: 'featured', label: 'Featured', to: '/extensions' },
     {
       id: 'all',
       label: 'All (' + LIVE_EXTENSIONS.length + ')',
-      to: '/extensions?view=all'
+      to: '/extensions'
     },
     { id: 'desk', label: 'Desk', to: '/extensions/desk' },
     ...EXTENSION_GROUPS.filter((g) => g.id !== 'all' && g.id !== 'desk').map(
@@ -520,13 +512,13 @@ export default function ExtensionsPage() {
         </Stack>
       </Stack>
 
-      {group === 'featured' && (
-        <FeaturedCarousel dialogOpen={Boolean(selected)} />
-      )}
+      {group === 'all' && <FeaturedCarousel dialogOpen={Boolean(selected)} />}
       <Stack
         component="nav"
+        id="extension-catalog"
         aria-label="Extension categories"
         sx={{
+          scrollMarginTop: '80px',
           '@container (max-width: 480px)': {
             '& .MuiButton-root': { fontSize: '0.75rem', px: 1.25 },
             '& [data-filter-count]': { display: 'none' }
@@ -563,37 +555,6 @@ export default function ExtensionsPage() {
         ))}
       </Stack>
 
-      {group === 'featured' && (
-        <Box component="section" mb={4}>
-          <Stack
-            direction="row"
-            gap={1}
-            alignItems="center"
-            justifyContent="space-between"
-            mb={1.5}
-          >
-            <Typography
-              component="h2"
-              sx={{
-                fontSize: 'clamp(1.2rem,2.2cqw,1.45rem)',
-                fontWeight: 700,
-                letterSpacing: '-.025em'
-              }}
-            >
-              Featured extensions
-            </Typography>
-            <Button
-              size="small"
-              component={Link}
-              to="/extensions?view=all"
-              sx={{ textTransform: 'none', flexShrink: 0 }}
-            >
-              View all
-            </Button>
-          </Stack>
-          <FeaturedCards />
-        </Box>
-      )}
       {desk && (
         <Box component="section">
           <DeskNotes />
@@ -655,75 +616,47 @@ export default function ExtensionsPage() {
         </Box>
       )}
 
-      {/* Chrome Web Store Grouped Sections */}
-      <Stack spacing={4.5} mb={5}>
-        {sections.map((section) => (
-          <Box component="section" key={section.id}>
-            <Stack
-              direction="row"
-              justifyContent="space-between"
-              alignItems="flex-end"
-              mb={2}
-              gap={2}
-            >
-              <Box>
-                <Typography
-                  variant="h2"
-                  sx={{
-                    fontSize: 'clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem)',
-                    fontWeight: 700,
-                    color: 'text.primary',
-                    lineHeight: 1.25
-                  }}
-                >
-                  {section.label}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ fontSize: '0.88rem', mt: 0.35 }}
-                >
-                  {section.subtitle}
-                </Typography>
-              </Box>
-              {group === 'all' && (
-                <Button
-                  size="small"
-                  variant="text"
-                  component={Link}
-                  reloadDocument={section.id === 'desk'}
-                  to={
-                    section.id === 'desk'
-                      ? '/extensions/desk'
-                      : '/extensions?view=' + section.id
-                  }
-                  sx={{
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0
-                  }}
-                >
-                  See all ({section.items.length})
-                </Button>
-              )}
-            </Stack>
-
-            <Grid container spacing={2.25}>
-              {section.items.map((ext) => (
-                <Grid item xs={12} sm={6} md={4} key={ext.slug}>
-                  <ExtensionStoreCard
-                    ext={ext}
-                    dlCount={counts ? counts[ext.slug] ?? 0 : null}
-                    isDark={isDark}
-                    onSelect={openDetails}
-                  />
-                </Grid>
-              ))}
-            </Grid>
-          </Box>
-        ))}
-      </Stack>
+      {!desk && (
+        <Box
+          component="section"
+          mb={5}
+          aria-label={group === 'all' ? 'All extensions' : category?.label}
+        >
+          {group !== 'all' && category && (
+            <Box mb={2}>
+              <Typography
+                variant="h2"
+                sx={{
+                  fontSize: 'clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem)',
+                  fontWeight: 700,
+                  letterSpacing: '-0.025em'
+                }}
+              >
+                {category.label}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ fontSize: '0.88rem', mt: 0.35 }}
+              >
+                {category.subtitle}
+              </Typography>
+            </Box>
+          )}
+          <Grid container spacing={2.25}>
+            {items.map((ext) => (
+              <Grid item xs={12} sm={6} md={4} key={ext.slug}>
+                <ExtensionStoreCard
+                  ext={ext}
+                  dlCount={counts ? counts[ext.slug] ?? 0 : null}
+                  isDark={isDark}
+                  onSelect={openDetails}
+                />
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+      )}
 
       <Box sx={{ mt: 3, mb: 4, textAlign: 'center' }}>
         <Button

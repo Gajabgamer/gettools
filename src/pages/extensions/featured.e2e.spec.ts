@@ -55,6 +55,32 @@ test('featured carousel rotates, pauses, and opens the existing details without 
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('All is the default catalog and the icon dock opens product details', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/extensions');
+  const nav = page.getByRole('navigation', { name: 'Extension categories' });
+  await expect(nav.getByRole('link', { name: 'All (13)' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  await expect(nav.getByText('Featured')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'All extensions' }).getByRole('button')
+  ).toHaveCount(13);
+  await page.locator('.ext-story[aria-hidden="false"]').focus();
+  await page.keyboard.press('ArrowLeft');
+  const dock = page.locator('.ext-dock');
+  await expect(dock.getByRole('link')).toHaveCount(12);
+  await dock.getByRole('link', { name: /SmartTab/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('SmartTab');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByText('Browse all 13 extensions').click();
+  await expect(nav).toBeInViewport();
+});
+
 test('reduced motion, category routes and the standalone note demo', async ({
   page
 }) => {

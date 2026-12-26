@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowBackIosNewRounded,
   ArrowForwardIosRounded,
+  ExtensionRounded,
   ArrowForwardRounded
 } from '@mui/icons-material';
 import { useMediaQuery, useTheme } from '@mui/material';
@@ -21,32 +22,37 @@ const lineup = [
     name: 'Sticky Notes',
     title: 'Leave a note right on the page.',
     description: 'Pin a reminder to a button, an image or a whole website.',
-    summary: 'Leave reminders on web pages.',
     path: '/extensions/sticky-notes'
   },
   {
     slug: 'online-clipboard',
     name: 'Online Clipboard',
     title: 'From laptop to phone in seconds.',
-    description: 'Send a file, link or snippet with a six-digit PIN.',
-    summary: 'Move files between devices.'
+    description: 'Send a file, link or snippet with a six-digit PIN.'
   },
   {
     slug: 'tables',
     name: 'Tables',
     title: 'Turn a web table into a spreadsheet.',
-    description:
-      'Capture the rows you need, clean them up and export to Excel.',
-    summary: 'Capture a table and export to Excel.'
+    description: 'Capture the rows you need, clean them up and export to Excel.'
   }
 ];
 
+const dock = LIVE_EXTENSIONS.filter((item) => item.slug !== 'sticky-notes');
 const featured = lineup
   .filter((item) => LIVE_EXTENSIONS.some((ext) => ext.slug === item.slug))
   .map((item) => ({
     ...item,
     href: item.path ?? '/extensions?ext=' + item.slug
-  }));
+  }))
+  .concat({
+    slug: 'catalog',
+    name: 'Browser Extensions',
+    title: 'More tools for your toolbar.',
+    description:
+      'Capture screenshots, organize tabs or clean up text. Pick an icon to explore a tool.',
+    href: '#extension-catalog'
+  });
 
 export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
   const dark = useTheme().palette.mode === 'dark';
@@ -113,7 +119,7 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
   function advance(step: number, manual = true) {
     if (count < 2) return;
     const next = (index + step + count) % count;
-    const moveFocus = manual && document.activeElement === links.current[index];
+    const moveFocus = manual && document.activeElement?.closest('.ext-stage');
     setSlide({ index: next, previous: index, direction: step });
     if (manual)
       announce(featured[next].name + ', ' + (next + 1) + ' of ' + count);
@@ -194,12 +200,8 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
         }}
       >
         {featured.map((item, i) => (
-          <Link
+          <div
             key={item.slug}
-            ref={(el) => {
-              links.current[i] = el;
-            }}
-            to={item.href}
             className="ext-slide"
             data-product={item.slug}
             data-phase={
@@ -211,36 +213,93 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
                   ? 'out'
                   : 'hidden'
             }
-            tabIndex={i === index ? 0 : -1}
             aria-hidden={i !== index}
-            aria-label={'Explore ' + item.name}
-            draggable={false}
           >
-            <div className="ext-story">
-              <span className="ext-name">
+            {item.slug === 'catalog' ? (
+              <>
+                <a
+                  className="ext-story"
+                  href={item.href}
+                  data-product={item.slug}
+                  ref={(el) => {
+                    links.current[i] = el;
+                  }}
+                  tabIndex={i === index ? 0 : -1}
+                  aria-hidden={i !== index}
+                  draggable={false}
+                >
+                  <span className="ext-name">
+                    <ExtensionRounded />
+                    {item.name}
+                  </span>
+                  <h2>{item.title}</h2>
+                  <p>{item.description}</p>
+                  <strong>
+                    Browse all {LIVE_EXTENSIONS.length} extensions{' '}
+                    <ArrowForwardRounded />
+                  </strong>
+                </a>
+                <div className="ext-dock">
+                  {dock.map((ext) => (
+                    <Link
+                      key={ext.slug}
+                      to={'/extensions?ext=' + ext.slug}
+                      tabIndex={i === index ? 0 : -1}
+                      draggable={false}
+                      title={ext.name}
+                      aria-label={'Explore ' + ext.name}
+                    >
+                      <img
+                        alt=""
+                        width="60"
+                        height="60"
+                        draggable={false}
+                        src={toolbarIcon(ext.slug)}
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link
+                  className="ext-story"
+                  to={item.href}
+                  ref={(el) => {
+                    links.current[i] = el;
+                  }}
+                  tabIndex={i === index ? 0 : -1}
+                  aria-hidden={i !== index}
+                  data-product={item.slug}
+                  aria-label={'Explore ' + item.name}
+                  draggable={false}
+                >
+                  <span className="ext-name">
+                    <img
+                      width="32"
+                      height="32"
+                      alt=""
+                      src={toolbarIcon(item.slug)}
+                    />
+                    {item.name}
+                  </span>
+                  <h2>{item.title}</h2>
+                  <p>{item.description}</p>
+                  <strong>
+                    Explore {item.name} <ArrowForwardRounded />
+                  </strong>
+                </Link>
                 <img
-                  width="32"
-                  height="32"
+                  className="ext-scene"
+                  width="470"
+                  height="300"
+                  draggable={false}
                   alt=""
-                  src={toolbarIcon(item.slug)}
+                  src={'/images/extensions/featured/' + item.slug + '.svg'}
                 />
-                {item.name}
-              </span>
-              <h2>{item.title}</h2>
-              <p>{item.description}</p>
-              <strong>
-                Explore {item.name} <ArrowForwardRounded />
-              </strong>
-            </div>
-            <img
-              className="ext-scene"
-              width="470"
-              height="300"
-              draggable={false}
-              alt=""
-              src={'/images/extensions/featured/' + item.slug + '.svg'}
-            />
-          </Link>
+              </>
+            )}
+          </div>
         ))}
       </div>
       {count > 1 && (
@@ -274,22 +333,5 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
         </>
       )}
     </section>
-  );
-}
-
-export function FeaturedCards() {
-  return (
-    <div className="ext-cards">
-      {featured.map((item) => (
-        <Link key={item.slug} to={item.href}>
-          <div className="ext-name">
-            <img src={toolbarIcon(item.slug)} alt="" width="36" height="36" />
-            <h3>{item.name}</h3>
-            {item.path && <small>New</small>}
-          </div>
-          <p>{item.summary}</p>
-        </Link>
-      ))}
-    </div>
   );
 }
