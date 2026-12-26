@@ -124,6 +124,10 @@
   --check: 18px;
 }
 @container (max-width:730px) {
+  .demo-links .MuiIconButton-root {
+    height: 44px;
+    width: 44px;
+  }
   .demo-intro {
     flex-direction: column;
     align-items: stretch;
@@ -167,8 +171,7 @@
 }
 @container (max-width:355px) {
   .demo-links .MuiButton-startIcon {
-    margin-right: 4px;
-    margin-left: 0;
+    display: none;
   }
   .demo-links .MuiButton-root {
     font-size: 12px;

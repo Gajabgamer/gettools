@@ -17,6 +17,7 @@ const CONTACT_EMAIL = process.env.VITE_CONTACT_EMAIL || 'hello@gettools.tech';
 const ROOT = process.cwd();
 const toolTitles = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/config/toolTitles.json'), 'utf8'));
 const extensions = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/extensionManifestMeta.json'), 'utf8'));
+const deskShares = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/deskShares.json'), 'utf8'));
 const DIST_DIR = path.join(ROOT, 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 const LOCALES_DIR = path.join(ROOT, 'public', 'locales', 'en');
@@ -539,10 +540,28 @@ for (const [route, title, description, body] of [
   ['/extensions/sticky-notes', 'Sticky Notes browser extension | Toolso.me Desk', 'Pin sticky notes to web pages. Download the extension, write offline and optionally sync selected notes with Toolso.me Desk.',
    '<h1>Sticky Notes</h1><p>Keep notes local or sync selected notes with <a href="/extensions/desk">Toolso.me Desk</a>.</p><a href="/downloads/toolsome-sticky-notes-extension.zip">Download Sticky Notes ZIP</a>']
 ]) {
-  writeRouteFile(route, injectHeadAndBody(route, title, description, {
+  const slug = route.split('/').pop();
+  const card = deskShares[slug];
+  const summary = card?.description || description;
+  const image = '/images/extensions/share/' + slug + '.png';
+  let page = injectHeadAndBody(route, title, summary, {
     '@context': 'https://schema.org',
-    '@graph': [{ '@type': 'WebPage', name: title, description, url: SITE_URL + route }]
-  }, '<a href="/extensions">Browser Extensions</a>' + body + '<p>' + esc(description) + '</p>'));
+    '@graph': [{ '@type': 'WebPage', name: title, description: summary, url: SITE_URL + route, ...(card && {image:SITE_URL + image}) }]
+  }, '<a href="/extensions">Browser Extensions</a>' + body + '<p>' + esc(summary) + '</p>');
+  if (card) {
+    if (!fs.existsSync(path.join(ROOT,'dist',image))) throw Error('Missing share preview '+image);
+    const shareTitle = 'Toolso.me ' + card.name;
+    const tags = {
+      'og:url': SITE_URL + route, 'og:image': SITE_URL + image, 'og:image:alt': card.alt,
+      'og:image:width': '1200', 'og:image:height': '630', 'og:image:type':'image/png',
+      'twitter:card': 'summary_large_image', 'twitter:title': shareTitle,
+      'twitter:description': summary, 'twitter:image': SITE_URL + image, 'twitter:image:alt': card.alt
+    };
+    page = page.replace('</head>', Object.entries(tags).map(([key, value]) =>
+        '<meta data-react-helmet="true" ' + (key.startsWith('og:')?'property':'name') +
+        '="' + key + '" content="' + esc(value) + '" />').join('\n') + '</head>');
+  }
+  writeRouteFile(route,page);
   count += 1;
 }
 

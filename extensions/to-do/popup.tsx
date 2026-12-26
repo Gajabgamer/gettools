@@ -100,6 +100,14 @@ function App() {
               <Icon name="receive" />
               Export tasks
             </button>
+            <button
+              onClick={() =>
+                chrome.tabs.create({ url: site + '/extensions/to-do#share' })
+              }
+            >
+              <Icon name="share" />
+              Share To-Do extension
+            </button>
           </Actions>
         )}
       </header>

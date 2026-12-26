@@ -35,6 +35,7 @@ import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import DeskNotes from './DeskNotes';
 import ExtensionCategories from './ExtensionCategories';
 import InstallDesk from './mobile/InstallDesk';
+import DeskShare from './DeskShare';
 import ShareButton, {
   buildExtensionShareMessage
 } from '@components/ShareButton';
@@ -543,7 +544,7 @@ export default function ExtensionsPage() {
         <Box component="section">
           <div data-todo-dark={isDark}>
             <DeskNotes />
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} mb={3}>
+            <Stack direction={{ xs: 'column', md: 'row' }} gap={1.5} mb={3}>
               {(['sticky-notes', 'to-do', 'timer'] as const).map((slug) => {
                 const title =
                   slug === 'timer'
@@ -557,7 +558,7 @@ export default function ExtensionsPage() {
                     key={slug}
                     direction="row"
                     alignItems="center"
-                    gap={1}
+                    gap={0.5}
                     sx={{
                       flex: 1,
                       p: 1.5,
@@ -579,6 +580,9 @@ export default function ExtensionsPage() {
                       aria-label={'Explore ' + title + ' and try the demo'}
                       sx={{
                         mr: 'auto',
+                        px: 1,
+                        whiteSpace: 'nowrap',
+                        '& .MuiButton-endIcon': { ml: 0.5 },
                         textTransform: 'none',
                         color: 'text.primary'
                       }}
@@ -586,6 +590,7 @@ export default function ExtensionsPage() {
                     >
                       {title}
                     </Button>
+                    <DeskShare slug={slug} />
                     <IconButton
                       href={ext.downloadUrl}
                       download={ext.zipFile}

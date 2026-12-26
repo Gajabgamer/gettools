@@ -347,3 +347,60 @@ test('Timer demo keeps the active Desk countdown separate', async ({
   await expect(button('Resume')).toBeVisible();
   await expect(page.getByRole('timer')).toHaveText(previous!);
 });
+
+test('Desk shares only public extension links and sample images', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.copied = value;
+        }
+      }
+    });
+  });
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/extensions/desk#tasks');
+  for (const [slug, name] of [
+    ['sticky-notes', 'Sticky Notes'],
+    ['to-do', 'To-Do'],
+    ['timer', 'Timer']
+  ]) {
+    const url = 'https://toolso.me/extensions/' + slug;
+    await page
+      .getByRole('button', { name: 'Share ' + name, exact: true })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Share ' + name });
+    await expect(dialog.getByRole('img')).toHaveAttribute(
+      'src',
+      '/images/extensions/share/' + slug + '.png'
+    );
+    await dialog.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', url);
+    await dialog.getByRole('button', { name: 'Copy message' }).click();
+    const message = await page.locator('body').getAttribute('data-copied');
+    expect(message?.startsWith('Toolso.me ' + name)).toBe(true);
+    expect(message?.endsWith('\n' + url)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+  await page.goto('/extensions/sticky-notes#share');
+  await page.getByRole('button', { name: 'Close share options' }).click();
+  await expect(page).toHaveURL(/extensions\/sticky-notes$/);
+  await page
+    .getByRole('textbox', { name: 'Sample sticky note' })
+    .fill('private test entry');
+  await page
+    .getByRole('button', { name: 'Share Sticky Notes', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Copy message' }).click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-copied',
+    /Toolso.me Sticky Notes/
+  );
+  expect(await page.locator('body').getAttribute('data-copied')).not.toContain(
+    'private test entry'
+  );
+});

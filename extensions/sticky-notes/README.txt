@@ -1,4 +1,4 @@
-Toolso.me Sticky Notes • Beta 0.2.0
+Toolso.me Sticky Notes • Beta 0.2.1
 
 To install, extract the ZIP to a folder you plan to keep. Open
 chrome://extensions or edge://extensions, turn on Developer mode and choose
@@ -44,3 +44,5 @@ Uninstalling clears its storage. To update, replace files in the same
 folder and click Reload on the extensions page. The private 0.1 preview
 has a different ID. Keep that preview intact and copy any needed notes
 before removing it.
+
+Share opens the public extension preview with sample data. It never includes your Desk content.

@@ -14,6 +14,7 @@ import {
 import { Helmet } from 'react-helmet';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import { buildCanonicalUrl } from 'config/siteConfig';
+import DeskShare, { shareInfo } from './DeskShare';
 import { markDownload } from 'lib/extensionDownload';
 import meta from '../../data/extensionManifestMeta.json';
 import './extension-demo.css';
@@ -28,7 +29,8 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
   const { palette } = useTheme();
   const todo = slug === 'to-do';
   const timer = slug === 'timer';
-  const product = timer ? 'Timer' : todo ? 'To-Do' : 'Sticky Notes';
+  const card = shareInfo(slug);
+  const product = card.name;
   const section = timer ? 'timer' : todo ? 'tasks' : 'notes';
   const zip = meta[slug];
   const description = timer
@@ -192,16 +194,24 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
     >
       <Helmet>
         <title>{product + ' browser extension | Toolso.me Desk'}</title>
-        <link rel="canonical" href={buildCanonicalUrl('/extensions/' + slug)} />
+        <link rel="canonical" href={card.url} />
         <meta
-          name="description"
-          content={
-            description +
-            ' Work offline or sync selected ' +
-            section +
-            ' with Toolso.me Desk.'
-          }
+          property="og:title"
+          content={product + ' browser extension | Toolso.me Desk'}
         />
+        <meta property="og:url" content={card.url} />
+        <meta property="og:type" content="website" />
+        <meta property="og:description" content={card.description} />
+        <meta property="og:image" content={buildCanonicalUrl(card.image)} />
+        <meta property="og:image:alt" content={card.alt} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={card.title} />
+        <meta name="twitter:description" content={card.description} />
+        <meta name="twitter:image" content={buildCanonicalUrl(card.image)} />
+        <meta name="twitter:image:alt" content={card.alt} />
+        <meta name="description" content={card.description} />
       </Helmet>
       <ToolBreadcrumb
         items={[
@@ -244,6 +254,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           >
             Open Desk
           </Button>
+          <DeskShare key={slug} slug={slug} productPage />
         </div>
       </div>
       <section className="demo-stage" aria-label={product + ' demo'}>
