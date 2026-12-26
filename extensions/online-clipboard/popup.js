@@ -46,9 +46,7 @@ function flashButton(btn, tempText) {
 }
 
 function updateSendButtonLabel() {
-  el('btn-send').textContent = pendingImageFile
-    ? '↑ Send Image'
-    : '↑ Send Text';
+  el('send-label').textContent = pendingImageFile ? 'Send image' : 'Send';
 }
 
 function clearPendingImage() {
@@ -279,7 +277,9 @@ async function handleSend() {
 
   showError('');
   btn.disabled = true;
-  btn.textContent = pendingImageFile ? 'Uploading image...' : 'Sending...';
+  el('send-label').textContent = pendingImageFile
+    ? 'Uploading image...'
+    : 'Sending...';
 
   try {
     let cryptoKey = null;
@@ -427,7 +427,7 @@ async function handleRetrieve() {
     el('retrieve-key').value
   );
   if (code.length !== 6) {
-    showError('Enter a valid 6-digit PIN or full Toolsome share link.');
+    showError('Enter a valid 6-digit PIN or full Toolso.me share link.');
     return;
   }
 
@@ -435,7 +435,7 @@ async function handleRetrieve() {
   showError('');
   el('retrieve-result').classList.add('hidden');
   btn.disabled = true;
-  btn.textContent = 'Loading...';
+  el('retrieve-label').textContent = 'Loading...';
 
   try {
     const res = await fetch(`${API_BASE}/api/clip/${code}`);
@@ -519,7 +519,7 @@ async function handleRetrieve() {
     showError(err instanceof Error ? err.message : 'Could not retrieve clip.');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Retrieve';
+    el('retrieve-label').textContent = 'Retrieve';
   }
 }
 
@@ -536,13 +536,22 @@ el('tab-send').addEventListener('click', () => switchTab('send'));
 el('tab-retrieve').addEventListener('click', () => switchTab('retrieve'));
 el('tab-recent').addEventListener('click', () => switchTab('recent'));
 
-document.querySelectorAll('.ttl-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    selectedTtl = btn.dataset.ttl;
-    document.querySelectorAll('.ttl-btn').forEach((b) => {
-      b.classList.toggle('active', b === btn);
-    });
-  });
+el('expiry').addEventListener('change', () => {
+  selectedTtl = el('expiry').value;
+});
+el('btn-attach').addEventListener('click', () =>
+  el('image-file-input').click()
+);
+const options = el('options');
+document.addEventListener('click', (e) => {
+  if (!options.contains(e.target) || e.target.closest('a'))
+    options.open = false;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && options.open) {
+    options.open = false;
+    options.querySelector('summary').focus();
+  }
 });
 
 // Ctrl+V screenshot paste anywhere inside Send panel

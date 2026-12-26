@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import TaskBoard from '../../src/pages/extensions/todo/TaskBoard';
+import TaskBoard, {
+  Icon,
+  Actions
+} from '../../src/pages/extensions/todo/TaskBoard';
 import { exportTasks, Task } from '../../src/pages/extensions/todo/model';
 import './style.css';
 
@@ -59,6 +62,8 @@ function App() {
       warn(e.message);
     }
   }
+  const openSettings = () =>
+    chrome.tabs.create({ url: chrome.runtime.getURL('popup.html#sync') });
   const account = state?.account;
   const status = account
     ? state.pending
@@ -67,23 +72,35 @@ function App() {
     : 'Local only';
   return (
     <main className={settings ? 'settings' : 'popup'} data-todo-dark={dark}>
-      <header>
-        <img src="icons/icon-48.png" width="32" height="32" alt="" />
-        <div>
-          <small>TOOLSO.ME DESK</small>
-          <h1>{settings ? 'To-Do settings' : 'To-Do'}</h1>
-        </div>
+      <header className="desk-brand">
+        <img src="icons/icon-48.png" width="26" height="26" alt="" />
+        <b>
+          Tool<span>so.me</span>
+        </b>
+        <h1>{settings ? 'To-Do settings' : 'To-Do'}</h1>
+        <a
+          href={site + '/extensions/desk#tasks'}
+          target="_blank"
+          rel="noreferrer"
+          title="Open Desk"
+          aria-label="Open Desk"
+        >
+          <Icon name="external" />
+        </a>
         {!settings && (
-          <button
-            className="link"
-            onClick={() =>
-              chrome.tabs.create({
-                url: chrome.runtime.getURL('popup.html#sync')
-              })
-            }
-          >
-            Sync & settings
-          </button>
+          <Actions label="To-Do options">
+            <button onClick={openSettings}>
+              <Icon name="cloud" />
+              Sync &amp; settings
+            </button>
+            <button
+              disabled={!state?.tasks.length}
+              onClick={() => state && exportTasks(state.tasks)}
+            >
+              <Icon name="receive" />
+              Export tasks
+            </button>
+          </Actions>
         )}
       </header>
       {(alert || state?.warning) && (
@@ -160,16 +177,26 @@ function App() {
             change={(command) => send('change', { command, account })}
           />
         ))}
-      <footer>
-        <span>{status}</span>
-        {account && <button onClick={() => send('refresh')}>Sync now</button>}
-        <a
-          href={site + '/extensions/desk#tasks'}
-          target="_blank"
-          rel="noreferrer"
+      <footer className="desk-status">
+        <button
+          onClick={
+            settings ? () => location.assign('popup.html') : openSettings
+          }
         >
-          Open Desk ↗
-        </a>
+          <Icon name="laptop" />
+          {settings ? 'Back to tasks' : status}
+          <Icon name="down" />
+        </button>
+        {(!settings || account) && (
+          <button
+            onClick={
+              account ? () => control(() => send('refresh')) : openSettings
+            }
+          >
+            <Icon name="cloud" />
+            {account ? 'Sync now' : 'Sync'}
+          </button>
+        )}
       </footer>
     </main>
   );

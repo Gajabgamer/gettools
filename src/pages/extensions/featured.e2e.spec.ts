@@ -185,14 +185,36 @@ test('To-Do opens from the catalog with an isolated step and timer demo', async 
   await expect(
     page.getByRole('link', { name: /Manage my tasks/ })
   ).toHaveAttribute('href', '/extensions/desk#tasks');
+  const view = page.getByRole('button', { name: 'Task view' });
+  await view.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Task view' });
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(5);
+  await expect(
+    menu.getByRole('menuitemradio', { name: 'All tasks' })
+  ).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(
+    menu.getByRole('menuitemradio', { name: 'Trash' })
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(view).toBeFocused();
+  await view.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(view).toHaveText('Today');
+  await view.click();
+  await menu.getByRole('menuitemradio', { name: 'All tasks' }).click();
   await page.getByText('Plan the weekend hike', { exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Subtask options for Download the map' })
+    .click();
   await page.getByRole('button', { name: 'Focus on Download the map' }).click();
   await page.getByLabel('Timer mode').selectOption('custom');
   await page.getByLabel('Minutes', { exact: true }).fill('3');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('timer')).toBeVisible();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.getByText(/Countdown · Paused/)).toBeVisible();
+  await expect(page.getByTitle(/Countdown · Paused/)).toBeVisible();
   await page.getByRole('checkbox', { name: 'Download the map' }).click();
   await expect(page.getByRole('timer')).toHaveCount(0);
   await expect(page.getByText('2/3', { exact: true })).toBeVisible();

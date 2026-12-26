@@ -1,3 +1,4 @@
+import { deskHeaders } from './desk-policy.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import {
   generateAuthenticationOptions,
@@ -57,13 +58,8 @@ export function privateDesk(response) {
       }
     })
     .transform(response);
-  page.headers.set(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
-  );
-  page.headers.set('Referrer-Policy', 'same-origin');
-  page.headers.set('Cache-Control', 'private, no-store');
-  page.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  for (const [name, value] of Object.entries(deskHeaders))
+    page.headers.set(name, value);
   return page;
 }
 

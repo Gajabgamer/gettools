@@ -1,9 +1,9 @@
 {
   "online-clipboard": {
     "slug": "online-clipboard",
-    "version": "1.1.0",
-    "sizeBytes": 39263,
-    "sizeLabel": "38.3 KB",
+    "version": "1.1.1",
+    "sizeBytes": 42350,
+    "sizeLabel": "41.4 KB",
     "zipFile": "toolsome-online-clipboard-extension.zip",
     "downloadUrl": "/downloads/toolsome-online-clipboard-extension.zip",
     "permissions": [
@@ -154,9 +154,9 @@
   },
   "to-do": {
     "slug": "to-do",
-    "version": "0.1.0",
-    "sizeBytes": 76515,
-    "sizeLabel": "74.7 KB",
+    "version": "0.1.1",
+    "sizeBytes": 119744,
+    "sizeLabel": "116.9 KB",
     "zipFile": "toolsome-to-do-extension.zip",
     "downloadUrl": "/downloads/toolsome-to-do-extension.zip",
     "optionalHosts": ["https://toolso.me/*"],

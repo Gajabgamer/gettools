@@ -149,6 +149,31 @@ export default {
         allowRate(ip, auth ? 'notes-login' : 'notes', auth ? 20 : 180, 60000)
       );
     }
+    if (/^\/desk-app(?:\.html|\/)?$/.test(pathname)) {
+      return Response.redirect(
+        url.origin + '/extensions/desk?app=1#tasks',
+        302
+      );
+    }
+    if (
+      pathname === '/extensions/desk' &&
+      url.searchParams.get('app') === '1' &&
+      ['GET', 'HEAD'].includes(request.method)
+    ) {
+      if (
+        ['gettools.tech', 'www.gettools.tech', 'www.toolso.me'].includes(
+          url.hostname
+        )
+      )
+        return Response.redirect(
+          'https://toolso.me/extensions/desk?app=1',
+          301
+        );
+      const app = await env.ASSETS.fetch(
+        new Request(new URL('/desk-app', url), request)
+      );
+      return privateDesk(app);
+    }
     if (/^\/extensions\/desk\/?$/.test(pathname)) {
       return privateDesk(await servePage(request, env));
     }

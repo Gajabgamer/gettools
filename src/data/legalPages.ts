@@ -146,7 +146,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '1c. Optional Sticky Notes sync',
         paragraphs: [
-          'Desk uses a passkey, a random account ID and secure session cookies. Cloudflare Durable Objects store the passkey public credential, session records and notes created in Desk or selected for sync. Signing in by itself leaves local extension notes on your device.',
+          'Desk uses a passkey, a random account ID and secure session cookies. Cloudflare Durable Objects store the passkey public credential, session records and notes created in synced Desk or selected for sync. Signing in by itself leaves local extension notes on your device.',
           'Toolso.me can read synced text, color, pin, timestamps, revisions and trash status. Synced attachments may include the site origin, a page fingerprint and an element selector or label fingerprint. These can reveal browsing context. Choose text-only sync to omit placement. Notes are not end-to-end encrypted.',
           'Active notes remain until you remove them. You can export notes, restore trash for 30 days or delete a note from active storage immediately. Provider backups can retain deleted data during their recovery window. Disconnecting a device ends its access. Offline copies may remain until it reconnects. Sign out of both Desk and the extension on shared computers.'
         ]
@@ -155,8 +155,16 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: '1d. Optional To-Do sync',
         paragraphs: [
           'To-Do saves tasks locally by default. Desk uses the same passkey account as Sticky Notes. You separately approve access to tasks and choose which tasks to sync. Automatic sync of new extension tasks is optional.',
-          'Toolso.me stores tasks created on Desk and synced tasks in Cloudflare Durable Objects. We can read titles, subtasks, lists, due dates, completion and star status, timer settings, elapsed time, timestamps, revisions and trash status. Tasks do not use end-to-end encryption.',
+          'Toolso.me stores tasks created in synced Desk and synced tasks in Cloudflare Durable Objects. We can read titles, subtasks, lists, due dates, completion and star status, timer settings, elapsed time, timestamps, revisions and trash status. Tasks do not use end-to-end encryption.',
           'You can export your tasks or delete them. Tasks stay in trash for up to 30 days unless you permanently delete them sooner. Backups may retain deleted data during recovery windows. Offline copies and pending local changes may remain on disconnected devices. Timer notifications are optional.'
+        ]
+      },
+      {
+        heading: '1e. Desk on your home screen',
+        paragraphs: [
+          'Desk can save public app files in your browser for offline use. Its service worker leaves account sessions and private responses out of this cache.',
+          'Items you create under On this device stay in this browser’s IndexedDB, including after you sign out. Anyone with access to this browser profile may see them. Clearing site data can erase them. Use export to keep a backup.',
+          'Copy to Desk sends the items you select to your signed-in account. Copies are independent of the local originals. Synced Desk needs an internet connection.'
         ]
       },
       {
