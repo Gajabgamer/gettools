@@ -101,8 +101,8 @@
   mask-image: linear-gradient(90deg, transparent, #000 90%);
   pointer-events: none;
 }
-.ext-slide:focus-visible,
-.ext-cards a:focus-visible,
+.ext-slide:has(.ext-story:focus-visible),
+.ext-dock a:focus-visible,
 .ext-feature button:focus-visible {
   outline: 3px solid var(--hub-primary);
   outline-offset: -4px;
@@ -143,8 +143,15 @@
   animation: ext-exit 0.58s cubic-bezier(0.38, 0.02, 0.15, 1);
 }
 .ext-story {
-  position: relative;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
   min-width: 0;
+}
+.ext-story::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .ext-name {
   display: flex;
@@ -191,6 +198,7 @@
   transform: translateX(4px);
 }
 .ext-scene {
+  pointer-events: none;
   width: 100%;
   height: auto;
   position: relative;
@@ -299,43 +307,53 @@
 .ext-hub {
   container-type: inline-size;
 }
-.ext-cards {
+.ext-slide[data-product='catalog'] {
+  --accent: #4343ad;
+  --title: #20224e;
+  --body: #44467d;
+  --tint: #f5f6ff;
+  --base: #e4e4ff;
+  --glow: #b2abff;
+}
+.ext-dock {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.4cqw, 16px);
+  width: min(100%, 31cqw, 352px);
+  justify-self: center;
+  align-self: center;
+  padding: clamp(14px, 1.8cqw, 22px);
+  border: 1px solid #ffffffa8;
+  border-radius: 24px;
+  background: #ffffffba;
+  box-shadow: 0 14px 32px #4d61da24;
 }
-.ext-cards a {
-  padding: 20px;
-  border: 1px solid var(--hub-border);
-  background: var(--hub-surface);
-  border-radius: 16px;
+.ext-feature[data-dark='true'] .ext-dock {
+  border-color: #ffffff1f;
+  background: #10131999;
+  box-shadow: 0 14px 32px #0004;
+}
+.ext-dock a {
   display: block;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.2s;
+  border-radius: 22%;
+  box-shadow: 0 4px 12px #0f172a26;
+  transition: transform 0.16s ease;
 }
-.ext-cards a:hover {
-  border-color: var(--hub-primary);
+.ext-dock a:focus-visible {
+  outline-offset: 3px;
+  border-radius: 22%;
 }
-.ext-cards h3 {
-  line-height: 1.35;
-  font-size: 1.05rem;
-  margin: 0;
-  font-weight: 700;
+.ext-dock img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
 }
-.ext-cards small {
-  background: #ffebae;
-  color: #6d470b;
-  font-size: 0.68rem;
-  letter-spacing: 0;
-  border-radius: 6px;
-  padding: 2px 6px;
-}
-.ext-cards p {
-  margin: 12px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.52;
-  color: var(--hub-muted);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ext-dock a:hover {
+    transform: translateY(-2px) scale(1.07);
+  }
 }
 @container (max-width:850px) {
   .ext-slide {
@@ -346,33 +364,17 @@
   .ext-timing {
     left: 7.7%;
   }
-  .ext-cards a {
-    padding: 15px;
-  }
-  .ext-cards .ext-name {
-    gap: 7px;
-  }
-  .ext-cards .ext-name img {
-    width: 28px;
-    height: 28px;
-  }
-  .ext-cards h3 {
-    font-size: 0.94rem;
-  }
-}
-@container (max-width:760px) {
-  .ext-cards {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .ext-cards a {
-    padding: 14px 17px;
-  }
-  .ext-cards p {
-    margin-top: 6px;
+  .ext-dock {
+    width: min(100%, 35cqw);
   }
 }
 @container (max-width:675px) {
+  .ext-dock {
+    width: min(100%, 71cqw, 282px);
+    padding: 12px;
+    gap: 10px;
+    border-radius: 18px;
+  }
   .ext-slide {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -461,6 +463,7 @@
     );
   color: var(--tint);
 }
+.ext-feature[data-dark='true'] .ext-story,
 .ext-feature[data-dark='true'] .ext-story strong {
   color: var(--tint);
 }
