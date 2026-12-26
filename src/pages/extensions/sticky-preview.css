@@ -108,7 +108,32 @@
 .demo-float > * {
   pointer-events: auto;
 }
+.demo-title {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: #ffffff80;
+}
+.demo-grip span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-paper footer .demo-style {
+  width: 32px;
+  font-size: 15px;
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  font-weight: 650;
+  border-radius: 5px;
+}
 .demo-grip {
+  min-width: 0;
   display: flex;
   flex: 1;
   align-items: center;
@@ -172,7 +197,10 @@
 }
 .demo-paper textarea {
   display: block;
-  background: repeating-linear-gradient(transparent 0 26px, #52411724 26px 27px)
+  background: repeating-linear-gradient(
+      transparent 0 calc(var(--rule) - 1px),
+      #52411724 calc(var(--rule) - 1px) var(--rule)
+    )
     local;
   border: none;
   font-family: inherit;

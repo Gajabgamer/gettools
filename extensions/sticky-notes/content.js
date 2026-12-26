@@ -22,8 +22,15 @@
  header{background:linear-gradient(#fff2,#fff2),var(--spot);cursor:grab;user-select:none;touch-action:none;font-weight:600}
  header svg{flex:none}
  header:active{cursor:grabbing}
- header span{flex:1}
- textarea{display:block;resize:vertical;background:repeating-linear-gradient(transparent 0 25px,#3d230f16 25px 26px) local;margin:7px 13px 4px;width:calc(100% - 26px);height:104px;min-height:52px;max-height:45vh;font:15px/26px "Segoe UI",system-ui,sans-serif;color:inherit;outline:none;border:0;padding:0;scrollbar-width:thin}
+ header span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text}
+ header input{flex:1;min-width:0;border:0;border-radius:4px;padding:3px 5px;font:inherit;background:#ffffff91;color:#28251e}
+ header .pick{width:auto;padding:0 6px;display:flex;font-size:11px}
+ footer .style{font-weight:650;font-size:14px}
+ footer span{margin-left:auto}
+ .nt-sheet button{display:flex}
+ .nt-sheet{touch-action:auto;user-select:text}
+ .nt-sheet input{accent-color:#4658c9}
+ textarea{display:block;resize:vertical;background:repeating-linear-gradient(transparent 0 calc(var(--rule,26px) - 1px),#3d230f16 calc(var(--rule,26px) - 1px) var(--rule,26px)) local;margin:7px 13px 4px;width:calc(100% - 26px);height:104px;min-height:52px;max-height:45vh;font:15px/26px "Segoe UI",system-ui,sans-serif;color:inherit;outline:none;border:0;padding:0;scrollbar-width:thin}
  textarea::placeholder{color:#645d50}
  footer{padding:8px 13px 12px;justify-content:space-between}
  .palette button{min-width:20px}
@@ -97,6 +104,30 @@
       parts.unshift(CSS.escape(n.localName) + ':nth-of-type(' + index + ')');
     }
     return { selector: 'html > ' + parts.join(' > '), label: label(el) };
+  }
+  function elementLabel(el) {
+    if (
+      el.closest('[contenteditable],input,textarea,select,[aria-hidden=true]')
+    )
+      return '';
+    const heading = el
+      .closest('section,article,main,fieldset')
+      ?.querySelector('h1,h2,h3,legend');
+    const short = el.innerText?.trim();
+    if (
+      short &&
+      short.length < 55 &&
+      /\p{L}/u.test(short) &&
+      !el.querySelector('input,textarea,[contenteditable]')
+    )
+      return short;
+    if (
+      heading &&
+      heading.getClientRects().length &&
+      !heading.closest('[contenteditable],[aria-hidden=true]')
+    )
+      return heading.innerText?.trim().slice(0, 60);
+    return '';
   }
   function resolve(target) {
     const el = unique(target.selector);
@@ -176,7 +207,11 @@
           tone: message.tone,
           key: message.key,
           create: message.create,
-          target: identify(el)
+          target: identify(el),
+          font: message.font,
+          size: message.size,
+          exact: message.exact,
+          label: elementLabel(el)
         }).catch(() => notice('Page changed. Open Sticky Notes to try again.'));
       });
     }
@@ -211,15 +246,14 @@
           r.right < 0);
       el.hidden = !!offscreen && !el.matches(':focus-within');
       if (el.hidden) continue;
-      const title = missing
-        ? 'Target missing · pick again in toolbar'
-        : { site: 'Website note', page: 'Page note', element: 'Attached note' }[
-            note.link.kind
-          ];
-      el.querySelector('header span').textContent = title;
+      const title = noteTools.name(note);
+      const heading = el.querySelector('header span');
+      heading.textContent = title;
+      heading.title = title + ' · Rename';
+      el.querySelector('.pick').hidden = !missing;
       el.querySelector('.marker').title = missing
-        ? title
-        : note.text.slice(0, 65) || title;
+        ? 'Target missing · ' + title
+        : title;
       if (r) {
         const rank = stack.get(anchor) || 0;
         stack.set(anchor, rank + 1);
@@ -257,17 +291,19 @@
       '</button>' +
       '<header>' +
       icon('drag') +
-      '<span></span><button title="Collapse" aria-label="Collapse note">' +
+      '<span role="button" tabindex="0" aria-label="Rename note" dir="auto"></span><input maxlength="120" aria-label="Note title" dir="auto" hidden><button class="pick" hidden title="Target missing">Pick again</button><button class="more" aria-label="Note options">' +
+      icon('more') +
+      '</button><button class="collapse" title="Collapse" aria-label="Collapse note">' +
       icon('collapse') +
       '</button></header>' +
       '<textarea aria-label="Sticky note" dir="auto" placeholder="Write a note…" spellcheck="false"></textarea>' +
-      '<footer><div class="palette"></div><span>Saved locally</span></footer>';
+      '<footer><div class="palette"></div><button class="style" aria-label="Text style">Aa</button><span>Saved locally</span></footer>';
     const editor = el.querySelector('textarea');
     const bar = el.querySelector('header');
     const saved = el.querySelector('footer span');
     const card = { el, note, editor };
     let pending = 0;
-    async function change(patch, before) {
+    async function change(patch, before, asDefault = false) {
       const edit = ++pending;
       saved.textContent = 'Saving…';
       try {
@@ -275,6 +311,7 @@
           type: 'patch',
           id: note.id,
           patch,
+          asDefault,
           before
         });
         if (edit === pending)
@@ -290,6 +327,81 @@
         );
       }
     }
+    const heading = bar.querySelector('span'),
+      title = bar.querySelector('input');
+    function rename() {
+      heading.hidden = true;
+      title.hidden = false;
+      title.value = card.note.title || '';
+      title.placeholder = noteTools.autoName(card.note);
+      title.focus();
+      title.select();
+    }
+    heading.onclick = () => {
+      if (!card.moved) rename();
+    };
+    heading.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        rename();
+      }
+    };
+    title.onkeydown = (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        title.value = card.note.title || '';
+        editor.focus();
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        editor.focus();
+      }
+    };
+    title.onblur = () => {
+      heading.hidden = false;
+      title.hidden = true;
+      const value = title.value.trim();
+      if (value !== (card.note.title || '')) {
+        card.note.title = value;
+        change({ title: value });
+        layout();
+      }
+    };
+    bar.querySelector('.pick').onclick = () =>
+      call({ type: 'repick', id: note.id }).catch(() =>
+        notice('Reopen the note in the toolbar.')
+      );
+    bar.querySelector('.more').onclick = (e) => {
+      const items = [
+        [
+          'Share note',
+          () =>
+            call({ type: 'share', id: note.id }).catch(() =>
+              notice('Reopen Sticky Notes to share.')
+            )
+        ]
+      ];
+      if (card.note.title)
+        items.push([
+          'Use automatic title',
+          () => {
+            card.note.title = '';
+            change({ title: '' });
+            layout();
+          }
+        ]);
+      noteTools.menu(e.currentTarget, items);
+    };
+    el.querySelector('.style').onclick = async (e) => {
+      const at = e.currentTarget;
+      const defaults = await call({ type: 'defaults', id: note.id });
+      noteTools.chooseStyle(at, card.note, defaults, (style, save) => {
+        Object.assign(card.note, style);
+        noteTools.styleEditor(editor, card.note);
+        change(style, undefined, save);
+      });
+    };
     palette(el.querySelector('.palette'), (tone) => {
       card.note.tone = tone;
       paint(el, tone);
@@ -299,6 +411,7 @@
       const before = card.note.text;
       card.note.text = editor.value;
       change({ text: editor.value }, before);
+      invalidate();
     };
     for (const type of [
       'keydown',
@@ -312,12 +425,47 @@
       el.addEventListener(type, (e) => e.stopPropagation());
     }
     el.onpointerdown = () => (el.style.zIndex = ++top);
-    card.open = () => {
+    card.open = (reveal = false) => {
       el.classList.remove('compact');
       el.style.zIndex = ++top;
       const target = card.note.link.target;
       const anchor = target && resolve(target);
-      if (anchor && el.hidden)
+      if (reveal === true && target) {
+        const start = Date.now();
+        const revealTarget = () => {
+          if (!el.isConnected || el.classList.contains('compact')) return;
+          const found = resolve(target);
+          if (!found) {
+            if (Date.now() - start < 3000) setTimeout(revealTarget, 200);
+            return;
+          }
+          const rect = found.getBoundingClientRect();
+          if (
+            rect.top < 0 ||
+            rect.bottom > innerHeight ||
+            rect.left < 0 ||
+            rect.right > innerWidth
+          )
+            found.scrollIntoView({
+              block: 'center',
+              inline: 'nearest',
+              behavior: 'instant'
+            });
+          const box = found.getBoundingClientRect(),
+            outline = document.createElement('div');
+          outline.className = 'outline';
+          Object.assign(outline.style, {
+            left: box.left + 'px',
+            top: box.top + 'px',
+            width: box.width + 'px',
+            height: box.height + 'px'
+          });
+          root.append(outline);
+          setTimeout(() => outline.remove(), 1050);
+          layout();
+        };
+        revealTarget();
+      } else if (anchor && el.hidden)
         anchor.scrollIntoView({ block: 'center', inline: 'nearest' });
       layout();
       editor.focus({ preventScroll: true });
@@ -329,26 +477,34 @@
       el.querySelector('.marker').focus({ preventScroll: true });
     }
     el.querySelector('.marker').onclick = card.open;
-    bar.querySelector('button').onclick = close;
+    bar.querySelector('.collapse').onclick = close;
     el.onkeydown = (e) => {
       if (e.key === 'Escape') close();
     };
     bar.onpointerdown = (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (e.button !== 0 || e.target.closest('button,input')) return;
+      card.moved = false;
+      card.down = { x: e.clientX, y: e.clientY };
       e.preventDefault();
-      bar.setPointerCapture(e.pointerId);
+      e.target.setPointerCapture(e.pointerId);
       card.dragging = {
         x: e.clientX - el.offsetLeft,
         y: e.clientY - el.offsetTop
       };
     };
     bar.onpointermove = (e) => {
-      if (card.dragging)
+      if (
+        card.dragging &&
+        Math.hypot(e.clientX - card.down.x, e.clientY - card.down.y) > 3
+      ) {
+        card.moved = true;
         move(card, e.clientX - card.dragging.x, e.clientY - card.dragging.y);
+      }
     };
     bar.onlostpointercapture = () => {
       if (!card.dragging) return;
       card.dragging = null;
+      if (!card.moved) return;
       const link = card.note.link;
       const bounds =
         link.target && resolve(link.target)?.getBoundingClientRect();
@@ -363,10 +519,22 @@
   }
 
   const observer = new MutationObserver(invalidate);
+  let pendingOpen,
+    pendingVisit,
+    blocked = false,
+    arrival = true;
   async function refresh(open) {
+    if (blocked) return;
+    if (open) pendingOpen = open;
     const serial = ++request;
     const url = location.href;
-    const notes = await call({ type: 'read' });
+    const first = arrival;
+    arrival = false;
+    const data = await call({ type: 'read', arrival: first });
+    if (blocked || location.href !== url) return;
+    if (data.visit) pendingVisit = data.visit;
+    const notes = data.notes;
+    if (data.open) pendingOpen = data.open;
     if (serial !== request || location.href !== url) return;
     observer.disconnect();
     for (const [id, card] of cards) {
@@ -392,6 +560,7 @@
           ? 'Synced'
           : 'Saved locally';
       paint(card.el, n.tone);
+      noteTools.styleEditor(card.editor, n);
     }
     if (notes.some((n) => n.link.target))
       observer.observe(document.documentElement, {
@@ -400,17 +569,42 @@
         characterData: true
       });
     layout();
-    if (open) cards.get(open)?.open();
+    if (pendingOpen) {
+      for (const card of cards.values()) card.el.classList.add('compact');
+      const card = cards.get(pendingOpen);
+      card?.open(true);
+      if (card && pendingVisit === pendingOpen && !card.el.hidden)
+        call({ type: 'revealed', id: pendingOpen }).catch(() => {});
+      pendingVisit = pendingOpen = null;
+      layout();
+    }
   }
   function navigate() {
     if (location.href === currentURL) return;
     currentURL = location.href;
+    arrival = true;
+    pendingOpen = pendingVisit = null;
     cancelPick?.();
     for (const card of cards.values()) card.el.remove();
     cards.clear();
     refresh().catch(() => {});
   }
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
+    if (m.type === 'resume') {
+      blocked = false;
+      refresh().catch(() => {});
+    }
+    if (m.type === 'hide') {
+      blocked = true;
+      request++;
+      pendingOpen = null;
+      cancelPick?.();
+      observer.disconnect();
+      cards.clear();
+      root.replaceChildren(style);
+      host.remove();
+    }
+    if (m.type === 'pick' || m.open) blocked = false;
     if (m.type === 'pick') pick(m);
     if (m.type === 'refresh')
       refresh(m.open).catch(() =>

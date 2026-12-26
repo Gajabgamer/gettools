@@ -36,7 +36,9 @@ async function start() {
 
 // Toolbar popups are separate browser targets, outside context.pages().
 async function popup() {
-  await worker.evaluate(() => chrome.action.openPopup());
+  await expect(async () => {
+    await worker.evaluate(() => chrome.action.openPopup());
+  }).toPass({ timeout: 4000 });
   const targets = await session.send('Target.getTargets');
   const target = targets.targetInfos.find((t) => t.url.endsWith('/popup.html'));
   const { sessionId } = await session.send('Target.attachToTarget', {
@@ -198,7 +200,7 @@ try {
   );
   assert.equal(await run("document.querySelectorAll('.item').length"), 1);
   await run(
-    "document.querySelector('.item').click(); document.querySelector('#detach').click(); document.querySelector('#del').click()"
+    "document.querySelector('.edit').click(); document.querySelector('#detach').click(); document.querySelector('#del').click()"
   );
   await expect.poll(async () => (await notes()).length).toBe(2);
   await run("document.querySelector('#undo button').click()");
@@ -208,6 +210,194 @@ try {
     )
     .toBe(true);
   assert(!JSON.stringify(await notes()).includes('?route='));
+  await run('window.close()');
+  await closed();
+  const extensionUrl = worker.url().replace('background.js', '');
+  const editor = await context.newPage();
+  await editor.setViewportSize({ width: 390, height: 600 });
+  await editor.goto(extensionUrl + 'popup.html');
+  assert.deepEqual(
+    await editor.evaluate(() =>
+      [
+        '- Passport\\n- Charger\\n- Boarding pass',
+        'Remember to never delete this file',
+        'https://sample.test/secret',
+        '你好，明天开会',
+        'I need to call the dentist tomorrow'
+      ].map((s) => noteTools.quickTitle(s.replaceAll('\\n', '\n')))
+    ),
+    [
+      'Passport · Charger · Boarding pass',
+      'Never delete this file',
+      'Quick note',
+      '你好，明天开会',
+      'Call the dentist'
+    ]
+  );
+  await editor.locator('#new').click();
+  await editor
+    .locator('#editor')
+    .fill('Hey, just a reminder to send Maya the revised logo before Friday.');
+  await expect(editor.locator('#title')).toHaveAttribute(
+    'placeholder',
+    'Send Maya the revised logo'
+  );
+  await editor.locator('#title').fill('Design review');
+  await editor.locator('#title').press('Enter');
+  await editor.locator('#style').click();
+  await editor.getByText('Handwritten', { exact: true }).click();
+  await editor.getByText('Large', { exact: true }).click();
+  await editor.getByText('Apply', { exact: true }).click();
+  await expect
+    .poll(async () =>
+      (await notes()).some(
+        (n) =>
+          n.title === 'Design review' && n.font === 'hand' && n.size === 'large'
+      )
+    )
+    .toBe(true);
+  await editor.reload();
+  await expect(editor.locator('#title')).toHaveValue('Design review');
+  await editor.screenshot({ path: 'build/sticky-popup.png' });
+  await editor.locator('#style').click();
+  await editor.screenshot({ path: 'build/sticky-style.png' });
+  await editor.keyboard.press('Escape');
+  await editor.evaluate(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: async (data) => {
+        window.payload = {
+          text: data.text,
+          bytes: data.files?.[0]?.size,
+          type: data.files?.[0]?.type
+        };
+      }
+    });
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+  });
+  async function preview() {
+    await editor.locator('#more').click();
+    await editor.getByText('Share note', { exact: true }).click();
+    await editor.locator('canvas').waitFor();
+  }
+  await preview();
+  await editor.getByText('Share image', { exact: true }).waitFor();
+  await editor.screenshot({ path: 'build/sticky-share.png' });
+  await editor.getByText('Share image', { exact: true }).click();
+  assert(
+    await editor.evaluate(
+      () => window.payload.type === 'image/png' && window.payload.bytes > 3000
+    )
+  );
+  await preview();
+  await editor.getByText('Share text', { exact: true }).click();
+  assert.equal(
+    await editor.evaluate(() => window.payload.text),
+    'Design review\n\nHey, just a reminder to send Maya the revised logo before Friday.'
+  );
+  await editor.goto(extensionUrl + 'sync.html');
+  await editor.locator('#remember').check();
+  await editor.screenshot({ path: 'build/sticky-settings.png' });
+  await editor.close();
+  await page.goto(site + '/guide');
+  run = await popup();
+  await run(
+    "document.querySelector('#new').click();" +
+      text('Bring water') +
+      ";document.querySelector('[data-kind=element]').click()"
+  );
+  await closed();
+  await page.locator('#map').click();
+  await expect
+    .poll(async () => (await notes()).some((n) => n.href === site + '/guide'))
+    .toBe(true);
+  await page.goto(site + '/elsewhere');
+  run = await popup();
+  const opened = context.waitForEvent('page');
+  await run(
+    "document.querySelector('#all').click();Array.from(document.querySelectorAll('.item')).find(b=>b.textContent.includes('Open map')).click()"
+  );
+  const dest = await opened;
+  await expect(dest).toHaveURL(site + '/guide');
+  await expect
+    .poll(() => dest.evaluate(() => document.activeElement.tagName))
+    .toBe('DIV');
+  await dest.screenshot({ path: 'build/sticky-return.png' });
+  await closed();
+  await dest.bringToFront();
+  session = await context.newCDPSession(dest);
+  run = await popup();
+  await run(
+    "document.querySelector('#more').click();Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='Show on next visit').click()"
+  );
+  await expect
+    .poll(
+      async () =>
+        (await notes()).includes(true) &&
+        (await worker.evaluate(async () =>
+          Object.keys(await chrome.storage.local.get(null)).some((k) =>
+            k.startsWith('visit:')
+          )
+        ))
+    )
+    .toBe(true);
+  await run('window.close()');
+  await closed();
+  await dest.reload();
+  await expect
+    .poll(() => dest.evaluate(() => document.activeElement.tagName))
+    .toBe('DIV');
+  await expect
+    .poll(() =>
+      worker.evaluate(async () =>
+        Object.keys(await chrome.storage.local.get(null)).some((k) =>
+          k.startsWith('visit:')
+        )
+      )
+    )
+    .toBe(false);
+  await dest.reload();
+  await expect
+    .poll(() =>
+      dest.evaluate(() => document.elementFromPoint(265, 155)?.tagName)
+    )
+    .toBe('DIV');
+  assert.equal(
+    await dest.evaluate(() => document.activeElement.tagName),
+    'BODY'
+  );
+  const placed = (await notes()).find((n) => n.text === 'Bring water');
+  const share = await context.newPage();
+  await share.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: async (data) => {
+        window.shared = data.text;
+        throw new DOMException('cancel', 'AbortError');
+      }
+    });
+  });
+  await share.goto(extensionUrl + 'share.html#' + placed.id);
+  await share.getByText('Share text', { exact: true }).click();
+  assert.equal(await share.evaluate(() => window.shared), 'Bring water');
+  await share.getByLabel(/Include website/).check();
+  await expect(share.getByText('Save image', { exact: true })).toBeVisible({
+    timeout: 15000
+  });
+  await share.getByText('Share text', { exact: true }).click();
+  assert.equal(
+    await share.evaluate(() => window.shared),
+    'Bring water\n\n' + site
+  );
+  await share.goto(extensionUrl + 'sync.html');
+  const download = share.waitForEvent('download');
+  await share.locator('#export').click();
+  const exported = await readFile(await (await download).path(), 'utf8');
+  assert(!exported.includes('/guide') && !exported.includes('"suggestion"'));
+  assert(exported.includes('Design review'));
+  console.log('No automatic disclosure of return path or placement name');
+  console.log('Next visit reminder expanded once');
+  console.log(
+    'Automatic name, rename, style persistence, private PNG and text, return to an element passed'
+  );
   console.log(
     'Sticky Notes passed: ZIP, popup, restart, pins, placement, editing, drag, marker, route matching, search, detach, delete and undo.'
   );

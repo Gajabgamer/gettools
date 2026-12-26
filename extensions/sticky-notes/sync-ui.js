@@ -1,7 +1,11 @@
 const { send } = stickyUI;
 const el = (id) => document.getElementById(id);
 const site = 'https://toolso.me';
-let current, shown, initialized;
+const syncHost = new URL(site).protocol + '//' + new URL(site).hostname + '/*';
+let current,
+  shown,
+  initialized,
+  scrolled = false;
 function message(text) {
   el('error').textContent = text;
   el('error').hidden = !text;
@@ -34,6 +38,12 @@ async function render() {
   current = data;
   el('welcome').hidden = !!data.account;
   el('connected').hidden = el('choose').hidden = !data.account;
+  if (!scrolled && location.hash === '#sync') {
+    scrolled = true;
+    el(data.account ? 'connected' : 'welcome').scrollIntoView({
+      block: 'start'
+    });
+  }
   if (!data.account) {
     initialized = null;
     shown = null;
@@ -73,7 +83,8 @@ async function render() {
     text.textContent =
       (n.review ? 'Needs review · local copy · ' : '') +
       (n.link ? new URL(n.link.origin).host + ' · ' : '') +
-      (n.text.trim() || 'Untitled note');
+      (n.title ? n.title + ' · ' : '') +
+      (n.text.trim() || noteTools.name(n));
     label.append(box, text);
     el('items').append(label);
   }
@@ -82,7 +93,7 @@ async function render() {
 action('connect', async () => {
   if (
     !(await chrome.permissions.request({
-      origins: [new URL(site).origin + '/*']
+      origins: [syncHost]
     }))
   )
     throw Error('Site access is needed to connect to Desk.');
@@ -126,7 +137,7 @@ action('apply', async () => {
 action('export', async () => {
   const notes = Object.values(await chrome.storage.local.get(null))
     .filter((n) => n?.id && typeof n.text === 'string')
-    .map(({ cloud, ...n }) => n);
+    .map(({ cloud, suggestion, ...n }) => n);
   const a = document.createElement('a');
   a.download = 'Toolsome-device-notes.json';
   a.href = URL.createObjectURL(
@@ -143,3 +154,85 @@ function refresh() {
 chrome.storage.onChanged.addListener(refresh);
 window.addEventListener('focus', refresh);
 refresh();
+
+const wildcard = ['https://*/*', 'http://*/*'];
+let broad = [],
+  defaults = {};
+async function refreshAccess() {
+  const { origins = [] } = await chrome.permissions.getAll();
+  const data = await chrome.storage.local.get(null);
+  defaults = data.noteDefaults || {};
+  noteTools.styleEditor(el('preview'), defaults);
+  el('remember').checked = !!data.remember;
+  el('forget').hidden = !Object.keys(data).some((key) =>
+    key.startsWith('return:')
+  );
+  broad = wildcard.filter((p) => origins.includes(p));
+  const sites = origins.filter(
+    (o) => o !== syncHost && /^https?:\/\/[^*]+\/\*$/.test(o)
+  );
+  el('grant').textContent = broad.length
+    ? 'Stop all-sites access'
+    : 'Allow all sites';
+  el('mode').textContent = broad.length
+    ? 'Automatic on approved sites with saved notes. Stopping keeps individual approvals.'
+    : sites.length
+      ? 'Selected sites · Use the toolbar to add a site.'
+      : 'On click · Turn on “Show on revisits” in the toolbar to allow a site.';
+  el('allowed').replaceChildren();
+  for (const origin of sites) {
+    const row = document.createElement('div');
+    row.className = 'line';
+    const label = document.createElement('span');
+    label.textContent = new URL(origin).origin;
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove';
+    remove.disabled = !!broad.length;
+    remove.onclick = () => changeAccess([origin], false);
+    row.append(label, remove);
+    el('allowed').append(row);
+  }
+}
+async function changeAccess(origins, enable) {
+  try {
+    el('siteError').hidden = true;
+    if (enable) {
+      if (!(await chrome.permissions.request({ origins })))
+        throw Error('Access was not granted.');
+    } else await chrome.permissions.remove({ origins });
+    await send({ type: 'access' });
+  } catch (e) {
+    el('siteError').hidden = false;
+    el('siteError').textContent = e.message;
+  }
+  await refreshAccess();
+}
+el('grant').onclick = () =>
+  changeAccess(broad.length ? broad : wildcard, !broad.length);
+el('remember').onchange = () =>
+  chrome.storage.local.set({ remember: el('remember').checked });
+el('forget').onclick = async () => {
+  if (
+    confirm('Forget all saved page links? Your notes and markers will stay.')
+  ) {
+    const data = await chrome.storage.local.get(null);
+    await chrome.storage.local.remove(
+      Object.keys(data).filter((key) => key.startsWith('return:'))
+    );
+  }
+};
+el('appearance').onclick = (e) =>
+  noteTools.chooseStyle(
+    e.currentTarget,
+    { ...defaults, text: el('preview').textContent, tone: 0 },
+    {},
+    (style) => chrome.storage.local.set({ noteDefaults: style }),
+    true
+  );
+chrome.permissions.onAdded.addListener(refreshAccess);
+chrome.permissions.onRemoved.addListener(refreshAccess);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local') refreshAccess();
+});
+window.addEventListener('focus', refreshAccess);
+refreshAccess();

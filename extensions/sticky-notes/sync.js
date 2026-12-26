@@ -13,6 +13,13 @@ async function records() {
 function displayNote({ cloud, ...n }) {
   return cloud ? { ...n, synced: true, pending: !!cloud.op } : n;
 }
+function appearance(n) {
+  return {
+    title: n.title || '',
+    font: n.font || 'clean',
+    size: n.size || 'regular'
+  };
+}
 function fields(n) {
   const { text, tone, pinned } = n;
   const l = n.link;
@@ -25,7 +32,7 @@ function fields(n) {
           key: l.key ?? null,
           target: l.target ?? null
         };
-  return { text, tone, pinned, link, deleted: !!n.deleted };
+  return { ...appearance(n), text, tone, pinned, link, deleted: !!n.deleted };
 }
 function enqueue(n, changes) {
   return {
@@ -118,10 +125,19 @@ async function callDesk(desk, action, body) {
 function fromServer(n, prior, owner) {
   const { rev, ...note } = n;
   const textOnly = prior?.cloud?.textOnly || false;
+  if (
+    prior?.link &&
+    (textOnly ||
+      (note.link?.origin === prior.link.origin &&
+        note.link?.key === prior.link.key &&
+        JSON.stringify(note.link.target) === JSON.stringify(prior.link.target)))
+  )
+    note.suggestion = prior.suggestion;
   if (textOnly) note.link = prior.link;
   else if (
     note.link &&
     prior?.link?.position &&
+    note.link.key === prior.link.key &&
     note.link.origin === prior.link.origin
   )
     note.link.position = prior.link.position;
@@ -143,6 +159,7 @@ async function upload(desk, n) {
       // Preserve both texts. Never implicitly restore a remote tombstone.
       const copy = {
         ...fresh(crypto.randomUUID(), local.tone),
+        ...appearance(local),
         pinned: local.pinned,
         text: local.text,
         link: local.link,
@@ -163,6 +180,7 @@ async function upload(desk, n) {
       const merged = {
         ...remote,
         ...diff,
+        suggestion: 'link' in diff ? local.suggestion : remote.suggestion,
         link: 'link' in diff ? local.link : remote.link
       };
       await persist(
@@ -197,6 +215,7 @@ async function cycle() {
               ...fresh(crypto.randomUUID(), latest.tone),
               text: latest.text,
               link: latest.link,
+              ...appearance(latest),
               pinned: latest.pinned,
               review: true
             });

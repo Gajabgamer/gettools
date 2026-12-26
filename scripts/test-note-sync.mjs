@@ -117,6 +117,16 @@ try {
   await phone
     .getByLabel('Note', { exact: true })
     .fill('Trail map updated on phone');
+  await phone.getByLabel('Note title', { exact: true }).fill('Trail guide');
+  await button(phone, 'Text style').click();
+  await button(phone, 'Handwritten').click();
+  await button(phone, 'Apply').click();
+  await button(phone, 'Note options').click();
+  await button(phone, 'Share note').click();
+  await phone.locator('canvas').waitFor();
+  await phone.screenshot({ path: 'build/sticky-desk-share.png' });
+  await button(phone, 'Close').click();
+  await phone.screenshot({ path: 'build/sticky-desk-edit.png' });
   await button(phone, 'Mint').click();
   await button(phone, 'Save note').click();
   await phone
@@ -134,12 +144,15 @@ try {
   );
   await phone.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await phone.screenshot({ path: 'build/notes-phone.png', fullPage: true });
-  await expect(popup.locator('#notes')).toContainText(
-    'Trail map updated on phone'
+  await expect(popup.locator('#notes')).toContainText('Trail guide');
+  assert(
+    (await localNotes(worker)).some(
+      (n) => n.title === 'Trail guide' && n.font === 'hand'
+    )
   );
   await popup
     .locator('#notes button')
-    .filter({ hasText: 'Trail map updated on phone' })
+    .filter({ hasText: 'Trail guide' })
     .click();
   // Simulate a network outage in this isolated extension process only.
   await worker.evaluate(() => {

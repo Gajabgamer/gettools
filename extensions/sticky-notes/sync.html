@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sync Sticky Notes · Toolso.me</title>
+    <title>Sticky Notes settings · Toolso.me</title>
     <link rel="stylesheet" href="popup.css" />
     <link rel="stylesheet" href="sync.css" />
+    <script src="note-tools.js" defer></script>
     <script src="common.js" defer></script>
     <script src="sync-ui.js" defer></script>
   </head>
@@ -14,10 +15,36 @@
       <img width="38" height="38" alt="" src="brand.png" />
       <div>
         <small>Toolso.me Desk</small>
-        <h1>Sync Sticky Notes</h1>
+        <h1>Sticky Notes settings</h1>
       </div>
     </header>
     <main>
+      <section class="preferences">
+        <div class="line">
+          <h2>Site access</h2>
+          <button id="grant">Allow all sites</button>
+        </div>
+        <p id="mode" role="status"></p>
+        <div id="allowed"></div>
+        <p id="siteError" role="alert" hidden></p>
+        <label
+          ><input type="checkbox" id="remember" />Remember page links on this
+          device</label
+        >
+        <p>
+          Return to saved pages from the toolbar. Links stay here, separate from
+          sync.
+        </p>
+        <button id="forget">Forget saved links</button>
+      </section>
+      <section class="preferences">
+        <div class="line">
+          <h2>Appearance</h2>
+          <button id="appearance">Text style</button>
+        </div>
+        <div id="preview">A little reminder for later.</div>
+        <p>Default for new notes on this device</p>
+      </section>
       <section id="welcome">
         <h2>Take your notes with you</h2>
         <p>
@@ -37,7 +64,7 @@
         </div>
         <p id="progress" role="status"></p>
         <div class="line">
-          <button id="manage">Manage notes in Desk ↗</button
+          <button id="manage">Manage notes in Desk</button
           ><button id="refresh">Sync now</button>
         </div>
       </section>
@@ -49,9 +76,9 @@
         </div>
         <p>
           Selected notes and future edits sync through Cloudflare. Toolso.me can
-          read the text, color, pin and attachment details, including the site,
-          page fingerprint and element selector. These can reveal browsing
-          context.
+          read the text, manual title, style, pin and attachment details,
+          including the site, page fingerprint and element selector. These can
+          reveal browsing context.
         </p>
         <div id="items"></div>
         <label
