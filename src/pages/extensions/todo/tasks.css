@@ -923,7 +923,7 @@
 }
 .dn nav[aria-label='Desk tools'] {
   border-bottom: 1px solid var(--hub-border);
-  gap: 24px;
+  gap: clamp(10px, 4vw, 24px);
 }
 .dn nav[aria-label='Desk tools'] a {
   font-size: 15px;

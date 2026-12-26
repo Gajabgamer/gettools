@@ -1,0 +1,21 @@
+body {
+  color: #182031;
+  background: #fff;
+  margin: 0;
+  width: 360px;
+  max-height: 599px;
+  overflow: auto;
+}
+#root {
+  padding: 13px 19px 20px;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    color-scheme: dark;
+    background: #171a22;
+    color: #f6f7fb;
+    --hub-surface: #171a22;
+    --hub-border: #383e4b;
+    --hub-muted: #b6bdcf;
+  }
+}

@@ -29,6 +29,7 @@ const routes = new Set([
   '/extensions/desk',
   '/extensions/sticky-notes',
   '/extensions/to-do',
+  '/extensions/timer',
   '/guides',
   '/blog',
   '/about',

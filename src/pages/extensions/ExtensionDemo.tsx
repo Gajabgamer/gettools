@@ -19,7 +19,7 @@ import meta from '../../data/extensionManifestMeta.json';
 import './extension-demo.css';
 
 type Props = {
-  slug: 'to-do' | 'sticky-notes';
+  slug: 'to-do' | 'sticky-notes' | 'timer';
   onReset: () => void;
   children: React.ReactNode;
 };
@@ -27,12 +27,15 @@ type Props = {
 export default function ExtensionDemo({ slug, onReset, children }: Props) {
   const { palette } = useTheme();
   const todo = slug === 'to-do';
-  const product = todo ? 'To-Do' : 'Sticky Notes';
-  const section = todo ? 'tasks' : 'notes';
+  const timer = slug === 'timer';
+  const product = timer ? 'Timer' : todo ? 'To-Do' : 'Sticky Notes';
+  const section = timer ? 'timer' : todo ? 'tasks' : 'notes';
   const zip = meta[slug];
-  const description = todo
-    ? 'Break tasks into steps and start a focus timer right in your tab.'
-    : 'Pin a note to a page, a whole site or one spot on the page.';
+  const description = timer
+    ? 'Start a focus session, count down or time a lap from your toolbar.'
+    : todo
+      ? 'Break tasks into steps and start a focus timer right in your tab.'
+      : 'Pin a note to a page, a whole site or one spot on the page.';
   const guides = [
     {
       icon: InstallDesktopRounded,
@@ -58,49 +61,71 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
         </>
       )
     },
-    todo
+    timer
       ? {
           icon: TimerOutlined,
-          title: 'Focus timers',
+          title: 'Alerts and tones',
           content: (
             <p>
-              Choose Focus on a task or subtask. Start a 25-minute session with
-              a 5-minute break, set a countdown or run a stopwatch. The
-              installed extension keeps time when you close the popup.
+              Open the bell and select Test alert. If your system hides
+              notifications, choose Use floating banner in the extension. Keep
+              your browser running. For a synced timer in Desk, enable
+              background alerts on the device that should notify you. Sleep and
+              Focus mode can delay alerts. The demo is silent.
             </p>
           )
         }
-      : {
-          icon: BackupOutlined,
-          title: 'Backups and updates',
-          content: (
-            <>
+      : todo
+        ? {
+            icon: TimerOutlined,
+            title: 'Focus timers',
+            content: (
               <p>
-                Export a backup from Sync before updating or uninstalling. To
-                update, replace the files in the same folder and select{' '}
-                <strong>Reload</strong> on your browser’s Extensions page.
+                Choose Focus on a task or subtask. Start a 25-minute session
+                with a 5-minute break, set a countdown or run a stopwatch. The
+                installed extension keeps time when you close the popup.
               </p>
-              <p>
-                If you used the private 0.1 preview, copy your notes before
-                removing it. The preview uses a different extension ID.
-              </p>
-            </>
-          )
-        },
+            )
+          }
+        : {
+            icon: BackupOutlined,
+            title: 'Backups and updates',
+            content: (
+              <>
+                <p>
+                  Export a backup from Sync before updating or uninstalling. To
+                  update, replace the files in the same folder and select{' '}
+                  <strong>Reload</strong> on your browser’s Extensions page.
+                </p>
+                <p>
+                  If you used the private 0.1 preview, copy your notes before
+                  removing it. The preview uses a different extension ID.
+                </p>
+              </>
+            )
+          },
     {
       icon: CloudSyncOutlined,
       title: 'Sync across devices',
       content: (
         <>
-          <p>
-            Open <strong>{todo ? 'Sync & settings' : 'Sync'}</strong> in{' '}
-            {product}. Sign in with your Desk passkey, approve the connection in
-            Desk and choose which {section} to sync.
-          </p>
+          {timer ? (
+            <p>
+              Choose Connect to Desk in Timer settings. Sign in and approve
+              Timer to control one shared session. Your local timer stays
+              separate.
+            </p>
+          ) : (
+            <p>
+              Open <strong>{todo ? 'Sync & settings' : 'Sync'}</strong> in{' '}
+              {product}. Sign in with your Desk passkey, approve the connection
+              in Desk and choose which {section} to sync.
+            </p>
+          )}
           <p>
             On your phone, sign in to{' '}
             <a href={'/extensions/desk#' + section}>Desk</a> with the same
-            passkey and open {todo ? 'To-Do' : 'Notes'}.
+            passkey and open {timer ? 'Timer' : todo ? 'To-Do' : 'Notes'}.
           </p>
         </>
       )
@@ -110,7 +135,13 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
       title: 'Permissions and privacy',
       content: (
         <>
-          {todo ? (
+          {timer ? (
+            <p>
+              Storage keeps your session and settings. Alarms check the
+              deadline. An offscreen audio player plays your cue. Notifications
+              and access to toolso.me for sync are optional.
+            </p>
+          ) : todo ? (
             <p>
               Tasks are stored on this device. Alarms run timers and retry sync.
               Timer notifications and access to toolso.me for sync are optional.
@@ -133,9 +164,11 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           )}
           <p>
             Toolso.me can read{' '}
-            {todo
-              ? 'tasks you sync'
-              : 'synced notes and any placement details you include'}
+            {timer
+              ? 'the timing and mode of sessions you sync'
+              : todo
+                ? 'tasks you sync'
+                : 'synced notes and any placement details you include'}
             . <a href="/privacy">Privacy policy</a>
           </p>
         </>
@@ -226,9 +259,11 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           </Button>
         </div>
         <p className="demo-hint">
-          {todo
-            ? 'Open a task to see its steps.'
-            : 'Drag the note by its top bar.'}{' '}
+          {timer
+            ? 'Try a ten-second countdown.'
+            : todo
+              ? 'Open a task to see its steps.'
+              : 'Drag the note by its top bar.'}{' '}
           Demo changes aren’t saved.
         </p>
         {children}

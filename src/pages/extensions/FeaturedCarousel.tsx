@@ -12,7 +12,10 @@ import './featured.css';
 
 export function toolbarIcon(slug: string) {
   const format =
-    slug === 'to-do' || slug === 'tables' || slug === 'sticky-notes'
+    slug === 'timer' ||
+    slug === 'to-do' ||
+    slug === 'tables' ||
+    slug === 'sticky-notes'
       ? 'svg'
       : 'png';
   return `/images/extensions/icons/${slug}.${format}`;
@@ -46,6 +49,14 @@ const lineup = [
     description:
       'Split a task into subtasks and run a timer right from your toolbar.',
     path: '/extensions/to-do'
+  },
+  {
+    slug: 'timer',
+    name: 'Timer',
+    title: 'Make time for a break.',
+    description:
+      'Start a Pomodoro, a countdown or a stopwatch. Pick a tone for the finish.',
+    path: '/extensions/timer'
   }
 ];
 

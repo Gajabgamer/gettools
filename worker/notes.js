@@ -8,6 +8,8 @@ import {
 } from '@simplewebauthn/server';
 import { DAY, library, sweep } from './note-library.mjs';
 import { tasks, sweepTasks } from './task-library.mjs';
+import { timerAction, nextTimer, finishTimer, dropPush } from './timer.mjs';
+const TIMER = 'chrome-extension://aajanfncjccimdmljdkdnciicmiplpda';
 
 const EXT = 'chrome-extension://nbmaahjadljjfedhbpgjkonehinpgppj';
 const TODO = 'chrome-extension://dncfopkafgdjhifbnmabcnkhdcgmcalb';
@@ -76,8 +78,14 @@ function reply(result, cookies = []) {
 export async function notesRoute(request, env, allow) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
-  const product = url.pathname === '/api/tasks' ? 'tasks' : 'notes';
-  const ext = origin === (product === 'tasks' ? TODO : EXT);
+  const product =
+    url.pathname === '/api/timer'
+      ? 'timer'
+      : url.pathname === '/api/tasks'
+        ? 'tasks'
+        : 'notes';
+  const ext =
+    origin === (product === 'timer' ? TIMER : product === 'tasks' ? TODO : EXT);
   if (
     (url.origin !== site &&
       !(url.hostname === 'localhost' && url.protocol === 'http:')) ||
@@ -98,6 +106,20 @@ export async function notesRoute(request, env, allow) {
   const data = await request.json().catch(() => null);
   if (!data || typeof data.action !== 'string') return reply({ error: 400 });
   const { action } = data;
+  if (
+    product === 'timer' &&
+    ![
+      'connect',
+      'exchange',
+      'refresh',
+      'logout',
+      'command',
+      'pull',
+      'subscribe',
+      'unsubscribe'
+    ].includes(action)
+  )
+    return reply({ error: 400 });
   if (
     product === 'tasks' &&
     ![
@@ -218,7 +240,9 @@ export class NoteBook extends DurableObject {
   }
   async alarm() {
     this.kv.delete('login');
+    await finishTimer(this.kv, this.env, Date.now());
     const next = Math.min(
+      nextTimer(this.kv),
       sweep(this.kv, Date.now()),
       sweepTasks(this.kv, Date.now())
     );
@@ -262,8 +286,10 @@ export class NoteBook extends DurableObject {
   sessions() {
     const result = [];
     for (const [key, s] of this.kv.list({ prefix: 's:' })) {
-      if (s.expires <= Date.now()) this.kv.delete(key);
-      else result.push({ id: key.slice(2), ...s });
+      if (s.expires <= Date.now()) {
+        this.kv.delete(key);
+        dropPush(this.kv, key.slice(2));
+      } else result.push({ id: key.slice(2), ...s });
     }
     return result;
   }
@@ -278,8 +304,11 @@ export class NoteBook extends DurableObject {
       return denied;
     const expiry = rotate?.expires || now + (ext ? 30 : 14) * DAY;
     const active = this.sessions();
-    if (!rotate && active.length >= 20)
-      this.kv.delete('s:' + active.sort((a, b) => a.last - b.last)[0].id);
+    if (!rotate && active.length >= 20) {
+      const oldest = active.sort((a, b) => a.last - b.last)[0].id;
+      this.kv.delete('s:' + oldest);
+      dropPush(this.kv, oldest);
+    }
     this.kv.put('s:' + id, {
       access,
       renewal,
@@ -296,7 +325,7 @@ export class NoteBook extends DurableObject {
     };
   }
   async act(handle, id, proof, ext, data, product = 'notes') {
-    const pairingKey = product === 'tasks' ? 'pair:tasks' : 'pair';
+    const pairingKey = product === 'notes' ? 'pair' : 'pair:' + product;
     const { action } = data;
     const now = Date.now();
     if (ext && action === 'exchange') {
@@ -327,6 +356,7 @@ export class NoteBook extends DurableObject {
     if (now - s.last > 60000) this.kv.put('s:' + id, { ...s, last: now });
     if (action === 'logout') {
       this.kv.delete('s:' + id);
+      dropPush(this.kv, id);
       return { ok: true };
     }
     if (!ext && action === 'connect' && keyPattern.test(data.challenge)) {
@@ -346,8 +376,10 @@ export class NoteBook extends DurableObject {
       action === 'revoke' &&
       data.id !== id &&
       keyPattern.test(data.id)
-    )
+    ) {
       this.kv.delete('s:' + data.id);
+      dropPush(this.kv, data.id);
+    }
     if (!ext && ['session', 'revoke'].includes(action)) {
       return {
         account: handle,
@@ -359,6 +391,17 @@ export class NoteBook extends DurableObject {
           last: a.last
         }))
       };
+    }
+    if (product === 'timer') {
+      const result = this.ctx.storage.transactionSync(() =>
+        timerAction(this.kv, data, now, id, ext, this.env)
+      );
+      const next = nextTimer(this.kv);
+      if (Number.isFinite(next)) {
+        const alarm = await this.ctx.storage.getAlarm();
+        if (!alarm || next < alarm) await this.ctx.storage.setAlarm(next);
+      }
+      return result;
     }
     const result = this.ctx.storage.transactionSync(() =>
       product === 'tasks'

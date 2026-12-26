@@ -48,6 +48,14 @@
   --base: #d0f5e5;
   --tint: #effff7;
 }
+.ext-slide[data-product='timer'] {
+  --accent: #9a360e;
+  --title: #301a10;
+  --body: #653722;
+  --glow: #ff8939;
+  --base: #ffd09c;
+  --tint: #fff6df;
+}
 .ext-slide[data-product='to-do'] {
   --accent: #006758;
   --title: #103d3e;
