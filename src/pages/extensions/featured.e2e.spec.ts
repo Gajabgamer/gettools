@@ -106,6 +106,7 @@ test('mobile category menu keeps the current route selected and restores focus',
   await trigger.click();
   await menu.getByRole('menuitem', { name: /Cross-Device/ }).click();
   await expect(page).toHaveURL(/extensions\?view=cross-device$/);
+  await expect(page.getByRole('link', { name: 'My notes' })).toHaveCount(0);
   await expect(trigger).toContainText('Cross-Device');
   await trigger.click();
   await menu.getByRole('menuitem', { name: 'Desk' }).click();
@@ -121,6 +122,7 @@ test('All is the default catalog and the icon dock opens product details', async
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/extensions');
+  await expect(page.getByRole('link', { name: 'My notes' })).toHaveCount(0);
   const nav = page.getByRole('navigation', { name: 'Extension categories' });
   await expect(nav.getByRole('link', { name: 'All (14)' })).toHaveAttribute(
     'aria-current',

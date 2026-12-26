@@ -28,8 +28,7 @@ import {
   CloseRounded,
   DashboardOutlined,
   DownloadRounded,
-  InfoOutlined,
-  StickyNote2Outlined
+  InfoOutlined
 } from '@mui/icons-material';
 import { FeaturedCarousel, toolbarIcon } from './FeaturedCarousel';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
@@ -456,7 +455,7 @@ export default function ExtensionsPage() {
         mt={1.5}
         mb={2.5}
       >
-        <Box sx={{ flex: '1 1 300px', minWidth: 0 }}>
+        <Box sx={{ flex: desk ? '1 1 300px' : 1, minWidth: 0 }}>
           <Typography
             variant="h1"
             sx={{
@@ -505,25 +504,27 @@ export default function ExtensionsPage() {
               '&:hover': { bgcolor: 'action.hover', color: 'primary.main' }
             },
             '@container (max-width: 640px)': {
-              width: '100%',
-              mt: 0.75,
+              width: desk ? '100%' : 'auto',
+              mt: desk ? 0.75 : 0,
               '& .MuiButtonBase-root': { minHeight: 44 },
               '& .MuiButton-root': { flex: 1, px: 1 },
               '& .MuiIconButton-root': { width: 44 }
             }
           }}
         >
-          <Button
-            href={
-              desk ? '/extensions/desk?app=1#tasks' : '/extensions/desk#notes'
-            }
-            variant="contained"
-            size="small"
-            startIcon={desk ? <DashboardOutlined /> : <StickyNote2Outlined />}
-          >
-            {desk ? 'Open app' : 'My notes'}
-          </Button>
-          {desk && <InstallDesk />}
+          {desk && (
+            <>
+              <Button
+                href="/extensions/desk?app=1#tasks"
+                variant="contained"
+                size="small"
+                startIcon={<DashboardOutlined />}
+              >
+                Open app
+              </Button>
+              <InstallDesk />
+            </>
+          )}
           <ShareButton
             path={desk ? '/extensions/desk' : '/extensions'}
             title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
