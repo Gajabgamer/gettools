@@ -26,12 +26,15 @@ import meta from '../../data/extensionManifestMeta.json';
 import {
   ArrowForwardRounded,
   CloseRounded,
+  DashboardOutlined,
   DownloadRounded,
-  InfoOutlined
+  InfoOutlined,
+  StickyNote2Outlined
 } from '@mui/icons-material';
 import { FeaturedCarousel, toolbarIcon } from './FeaturedCarousel';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import DeskNotes from './DeskNotes';
+import ExtensionCategories from './ExtensionCategories';
 import InstallDesk from './mobile/InstallDesk';
 import ShareButton, {
   buildExtensionShareMessage
@@ -339,22 +342,6 @@ export default function ExtensionsPage() {
       ? LIVE_EXTENSIONS
       : LIVE_EXTENSIONS.filter((e) => e.group === group);
   const category = EXTENSION_GROUPS.find((g) => g.id === group);
-  const filters = [
-    {
-      id: 'all',
-      label: 'All (' + LIVE_EXTENSIONS.length + ')',
-      to: '/extensions'
-    },
-    { id: 'desk', label: 'Desk', to: '/extensions/desk' },
-    ...EXTENSION_GROUPS.filter((g) => g.id !== 'all' && g.id !== 'desk').map(
-      (g) => ({
-        id: g.id,
-        label: g.label,
-        count: LIVE_EXTENSIONS.filter((e) => e.group === g.id).length,
-        to: '/extensions?view=' + g.id
-      })
-    )
-  ];
   const title = desk
     ? 'Desk browser extensions | Toolso.me'
     : LIVE_EXTENSIONS.length +
@@ -469,7 +456,7 @@ export default function ExtensionsPage() {
         mt={1.5}
         mb={2.5}
       >
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: '1 1 300px', minWidth: 0 }}>
           <Typography
             variant="h1"
             sx={{
@@ -497,80 +484,57 @@ export default function ExtensionsPage() {
             )}
           </Typography>
         </Box>
-        <Stack direction="row" gap={1}>
-          {!desk && (
-            <Button
-              href="/extensions/desk#notes"
-              sx={{ textTransform: 'none' }}
-            >
-              My notes
-            </Button>
-          )}
-          {desk && (
-            <>
-              <Button
-                href="/extensions/desk?app=1#tasks"
-                endIcon={<ArrowForwardRounded />}
-                sx={{ textTransform: 'none' }}
-              >
-                Open app view
-              </Button>
-              <InstallDesk />
-            </>
-          )}
-          <Box sx={{ display: desk ? { xs: 'none', sm: 'block' } : 'block' }}>
-            <ShareButton
-              path={desk ? '/extensions/desk' : '/extensions'}
-              title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
-              message={description}
-              variant="outlined"
-            />
-          </Box>
+        <Stack
+          direction="row"
+          role="group"
+          aria-label={desk ? 'Desk actions' : 'Extensions actions'}
+          gap={1}
+          sx={{
+            '& .MuiButtonBase-root': {
+              borderRadius: '10px',
+              minHeight: 40,
+              fontWeight: 600,
+              textTransform: 'none',
+              whiteSpace: 'nowrap'
+            },
+            '& .MuiIconButton-root': {
+              width: 40,
+              border: 1,
+              borderColor: 'divider',
+              color: 'text.primary',
+              '&:hover': { bgcolor: 'action.hover', color: 'primary.main' }
+            },
+            '@container (max-width: 640px)': {
+              width: '100%',
+              mt: 0.75,
+              '& .MuiButtonBase-root': { minHeight: 44 },
+              '& .MuiButton-root': { flex: 1, px: 1 },
+              '& .MuiIconButton-root': { width: 44 }
+            }
+          }}
+        >
+          <Button
+            href={
+              desk ? '/extensions/desk?app=1#tasks' : '/extensions/desk#notes'
+            }
+            variant="contained"
+            size="small"
+            startIcon={desk ? <DashboardOutlined /> : <StickyNote2Outlined />}
+          >
+            {desk ? 'Open app' : 'My notes'}
+          </Button>
+          {desk && <InstallDesk />}
+          <ShareButton
+            path={desk ? '/extensions/desk' : '/extensions'}
+            title={desk ? 'Toolso.me Desk' : 'Toolso.me Extensions'}
+            message={description}
+            variant="icon"
+          />
         </Stack>
       </Stack>
 
       {group === 'all' && <FeaturedCarousel dialogOpen={Boolean(selected)} />}
-      <Stack
-        component="nav"
-        id="extension-catalog"
-        aria-label="Extension categories"
-        sx={{
-          scrollMarginTop: '80px',
-          '@container (max-width: 480px)': {
-            '& .MuiButton-root': { fontSize: '0.75rem', px: 1.25 },
-            '& [data-filter-count]': { display: 'none' }
-          }
-        }}
-        direction="row"
-        gap={1}
-        flexWrap="wrap"
-        mb={3.25}
-      >
-        {filters.map((g) => (
-          <Button
-            key={g.id}
-            component={Link}
-            to={g.to}
-            reloadDocument={g.id === 'desk' || desk}
-            size="small"
-            aria-current={group === g.id ? 'page' : undefined}
-            variant={group === g.id ? 'contained' : 'outlined'}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 600,
-              boxShadow: 'none',
-              borderRadius: '999px',
-              px: 1.75,
-              minHeight: 36
-            }}
-          >
-            {g.label}
-            {'count' in g && (
-              <span data-filter-count="">&nbsp;({g.count})</span>
-            )}
-          </Button>
-        ))}
-      </Stack>
+      <ExtensionCategories group={group} />
 
       {desk && (
         <Box component="section">
