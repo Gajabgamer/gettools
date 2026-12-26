@@ -28,6 +28,21 @@ import {
   SyncRounded
 } from '@mui/icons-material';
 import './desk-notes.css';
+import { MoreHorizRounded } from '@mui/icons-material';
+import * as paper from './noteTools';
+function defaultPaper() {
+  try {
+    const { font, size } = JSON.parse(
+      localStorage.getItem('sticky.style') || '{}'
+    );
+    return {
+      font: ['clean', 'hand', 'serif', 'mono'].includes(font) ? font : 'clean',
+      size: ['small', 'regular', 'large'].includes(size) ? size : 'regular'
+    };
+  } catch {
+    return { font: 'clean', size: 'regular' };
+  }
+}
 import Timer from './timer/Timer';
 import TaskBoard, { Icon } from './todo/TaskBoard';
 import { createPortal } from 'react-dom';
@@ -48,7 +63,8 @@ function DeskTools({ children }: { children: React.ReactNode }) {
 }
 const todoId = 'dncfopkafgdjhifbnmabcnkhdcgmcalb';
 
-type Note = {
+type Note = paper.NoteStyle & {
+  title?: string;
   id: string;
   text: string;
   pinned: boolean;
@@ -735,7 +751,7 @@ function Library({
       (n) =>
         n.deleted === (view === 'Trash') &&
         (view !== 'Pinned' || n.pinned) &&
-        (n.text + ' ' + scope(n))
+        (paper.name(n) + ' ' + n.text + ' ' + scope(n))
           .toLowerCase()
           .includes(query.trim().toLowerCase())
     )
@@ -887,6 +903,8 @@ function Library({
                 open({
                   id: crypto.randomUUID(),
                   text: '',
+                  title: '',
+                  ...defaultPaper(),
                   tone: 0,
                   pinned: false,
                   link: null,
@@ -933,7 +951,10 @@ function Library({
                     onClick={() => open(n)}
                     dir="auto"
                   >
-                    {n.text.trim() || 'Untitled note'}
+                    {paper.name(n) !== n.text.trim() && (
+                      <strong className="dn-name">{paper.name(n)}</strong>
+                    )}
+                    <span style={paper.typography(n)}>{n.text.trim()}</span>
                   </button>
                   <div>
                     <small>{new Date(n.updated).toLocaleDateString()}</small>
@@ -988,19 +1009,74 @@ function Library({
           <Dialog
             fullWidth
             maxWidth="sm"
+            PaperProps={{
+              sx: { m: 1.5, width: 'calc(100% - 24px)', borderRadius: '18px' }
+            }}
             open={!!draft}
             onClose={() => {
-              if (!busy && draft?.text === (latest?.text || '')) edit(null);
+              if (!busy && draft === original.current) edit(null);
             }}
           >
             {draft && (
               <>
-                <DialogTitle>
+                <DialogTitle
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    pb: 1
+                  }}
+                >
                   {draft.rev ? 'Edit note' : 'New note'}
+                  <IconButton
+                    aria-label="Note options"
+                    onClick={(e) => {
+                      const at = e.currentTarget;
+                      paper.menu(at, [
+                        ['Share note', () => paper.shareNote(at, draft)],
+                        [
+                          'Use automatic title',
+                          () => edit({ ...draft, title: '' })
+                        ]
+                      ]);
+                    }}
+                  >
+                    <MoreHorizRounded />
+                  </IconButton>
                 </DialogTitle>
                 <DialogContent>
                   <TextField
+                    fullWidth
+                    variant="standard"
+                    placeholder={paper.autoName(draft)}
+                    value={draft.title || ''}
+                    inputProps={{
+                      maxLength: 120,
+                      dir: 'auto',
+                      'aria-label': 'Note title'
+                    }}
+                    sx={{
+                      mb: 1.5,
+                      '& input': { fontWeight: 650, fontSize: 18 },
+                      '& input::placeholder': { opacity: 0.72 }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return;
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        edit({
+                          ...draft,
+                          title: original.current?.title || ''
+                        });
+                      }
+                      if (e.key === 'Enter' || e.key === 'Escape')
+                        (e.target as HTMLInputElement).blur();
+                    }}
+                    onChange={(e) => edit({ ...draft, title: e.target.value })}
+                  />
+                  <TextField
                     margin="dense"
+                    sx={{ '& textarea': paper.typography(draft) }}
                     autoFocus
                     fullWidth
                     multiline
@@ -1032,14 +1108,50 @@ function Library({
                       </button>
                     ))}
                     <Button
-                      aria-pressed={draft.pinned}
-                      startIcon={
-                        draft.pinned ? <PushPinRounded /> : <PushPinOutlined />
+                      aria-label="Text style"
+                      sx={{
+                        minWidth: 32,
+                        padding: '4px',
+                        textTransform: 'none',
+                        fontSize: 17,
+                        ml: 'auto'
+                      }}
+                      onClick={(e) =>
+                        paper.chooseStyle(
+                          e.currentTarget,
+                          draft,
+                          defaultPaper(),
+                          (style, save) => {
+                            edit({ ...draft, ...style });
+                            if (save)
+                              try {
+                                localStorage.setItem(
+                                  'sticky.style',
+                                  JSON.stringify(style)
+                                );
+                              } catch {
+                                setError('Could not save the default style.');
+                              }
+                          }
+                        )
                       }
+                    >
+                      Aa
+                    </Button>
+                    <IconButton
+                      size="small"
+                      aria-label={draft.pinned ? 'Unpin' : 'Pin'}
+                      title={draft.pinned ? 'Unpin' : 'Pin'}
+                      color={draft.pinned ? 'primary' : 'default'}
+                      aria-pressed={draft.pinned}
                       onClick={() => edit({ ...draft, pinned: !draft.pinned })}
                     >
-                      {draft.pinned ? 'Pinned' : 'Pin'}
-                    </Button>
+                      {draft.pinned ? (
+                        <PushPinRounded fontSize="small" />
+                      ) : (
+                        <PushPinOutlined fontSize="small" />
+                      )}
+                    </IconButton>
                   </div>
                   {draft.link && (
                     <Button onClick={() => edit({ ...draft, link: null })}>
@@ -1057,7 +1169,9 @@ function Library({
                       Latest version ·{' '}
                       {latest?.deleted || !latest
                         ? 'Removed on another device'
-                        : latest.text}
+                        : [latest.title, latest.text]
+                            .filter(Boolean)
+                            .join('\n')}
                     </p>
                   )}
                 </DialogContent>
@@ -1079,6 +1193,9 @@ function Library({
                         ? { ...draft, id: crypto.randomUUID(), rev: 0 }
                         : draft;
                       const patch: Partial<Note> = {
+                        title: draft.title?.trim() || '',
+                        font: draft.font,
+                        size: draft.size,
                         text: draft.text,
                         tone: draft.tone,
                         pinned: draft.pinned,
@@ -1086,12 +1203,20 @@ function Library({
                       };
                       if (source.rev && original.current) {
                         for (const key of [
+                          'title',
+                          'font',
+                          'size',
                           'text',
                           'tone',
                           'pinned',
                           'link'
                         ] as const)
-                          if (patch[key] === original.current[key])
+                          if (
+                            patch[key] ===
+                            (key === 'title'
+                              ? original.current.title || ''
+                              : original.current[key])
+                          )
                             delete patch[key];
                         if (!Object.keys(patch).length) {
                           edit(null);

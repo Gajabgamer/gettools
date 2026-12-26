@@ -147,7 +147,8 @@ export const INFO_PAGES: InfoPageData[] = [
         heading: '1c. Optional Sticky Notes sync',
         paragraphs: [
           'Desk uses a passkey, a random account ID and secure session cookies. Cloudflare Durable Objects store the passkey public credential, session records and notes created in synced Desk or selected for sync. Signing in by itself leaves local extension notes on your device.',
-          'Toolso.me can read synced text, color, pin, timestamps, revisions and trash status. Synced attachments may include the site origin, a page fingerprint and an element selector or label fingerprint. These can reveal browsing context. Choose text-only sync to omit placement. Notes are not end-to-end encrypted.',
+          'Suggested note titles are generated on your device. If you choose to remember page links, exact addresses are stored in the extension on this device. Forget them in Settings. Sharing creates a separate copy of a note. Review its title, text and optional website before sending it to another app.',
+          'Toolso.me can read synced text, manual titles, font and size choices, color, pin, timestamps, revisions and trash status. Synced attachments may include the site origin, a page fingerprint and an element selector or label fingerprint. These can reveal browsing context. Choose text-only sync to omit placement. Notes are not end-to-end encrypted.',
           'Active notes remain until you remove them. You can export notes, restore trash for 30 days or delete a note from active storage immediately. Provider backups can retain deleted data during their recovery window. Disconnecting a device ends its access. Offline copies may remain until it reconnects. Sign out of both Desk and the extension on shared computers.'
         ]
       },

@@ -39,6 +39,20 @@ test('trash and purge cannot be undone by stale writes', () => {
   const data = library(kv, { action: 'pull', cursor: 4 }, 100);
   assert(data.full && !data.notes.length);
 });
+test('manual titles and styles merge with legacy body edits', () => {
+  const { save } = setup();
+  const { note } = save(0, { text: 'Keep this' });
+  assert.equal(note.title, '');
+  assert.equal(note.font, 'clean');
+  save(1, { title: 'Remember', font: 'hand', size: 'large' });
+  const updated = save(1, { text: 'Legacy edit' }).note;
+  assert.deepEqual(
+    [updated.title, updated.font, updated.size],
+    ['Remember', 'hand', 'large']
+  );
+  assert.equal(save(1, { title: 'Conflicting' }).error, 409);
+  assert.equal(save(updated.rev, { title: '' }).note.title, '');
+});
 test('unexpected placement fields, raw URLs and extra data are rejected', () => {
   const { save } = setup();
   for (const patch of [
@@ -60,6 +74,12 @@ test('unexpected placement fields, raw URLs and extra data are rejected', () => 
         position: { x: 2 }
       }
     },
+    { title: 'a'.repeat(121) },
+    { title: 'a\nb' },
+    { font: 'url(remote)' },
+    { size: '99px' },
+    { suggestion: 'private' },
+    { href: 'https://example.test' },
     { tone: 5 },
     { text: 'x'.repeat(12001) }
   ])

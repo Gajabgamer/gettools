@@ -1,6 +1,15 @@
 export const DAY = 86400000;
 const idPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const fields = ['text', 'tone', 'pinned', 'link', 'deleted'];
+const fields = [
+  'title',
+  'font',
+  'size',
+  'text',
+  'tone',
+  'pinned',
+  'link',
+  'deleted'
+];
 const values = (kv) => Array.from(kv.list({ prefix: 'n:' }), ([, n]) => n);
 const publicNote = ({ changes, lastOp, ...n }) => n;
 
@@ -118,6 +127,9 @@ export function library(kv, data, now) {
     return conflict;
   const note = {
     id,
+    title: '',
+    font: 'clean',
+    size: 'regular',
     text: '',
     tone: 0,
     pinned: false,
@@ -127,6 +139,11 @@ export function library(kv, data, now) {
     ...patch
   };
   if (
+    typeof note.title !== 'string' ||
+    note.title.length > 120 ||
+    /[\r\n]/.test(note.title) ||
+    !['clean', 'hand', 'serif', 'mono'].includes(note.font) ||
+    !['small', 'regular', 'large'].includes(note.size) ||
     typeof note.text !== 'string' ||
     note.text.length > 12000 ||
     !Number.isInteger(note.tone) ||

@@ -100,6 +100,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.dn-name {
+  display: block;
+  font: 650 15px/1.4 system-ui;
+  letter-spacing: -0.015em;
+  margin-bottom: 4px;
+}
 .dn-body {
   align-content: start;
   flex: 1;
@@ -132,6 +138,8 @@
   font-size: 0.95rem;
 }
 .dn-colors {
+  gap: clamp(6px, 2vw, 12px);
+  flex-wrap: wrap;
   justify-content: flex-start;
   margin-top: 12px;
 }

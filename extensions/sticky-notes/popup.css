@@ -92,7 +92,11 @@ small {
   color: var(--muted);
   font-weight: 500;
 }
-.share-extension {
+#sync[data-connected='true'] {
+  color: var(--accent);
+}
+#sync,
+#settings {
   display: grid;
   place-items: center;
   width: 32px;
@@ -100,7 +104,7 @@ small {
   border-radius: 8px;
   color: var(--muted);
 }
-.share-extension:hover {
+#settings:hover {
   background: var(--soft);
   color: var(--text);
 }
@@ -178,11 +182,72 @@ small {
 #saved {
   color: var(--ink);
 }
+#title {
+  width: 100%;
+  border: none;
+  background: none;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+  padding: 3px 0;
+  margin-top: 4px;
+  border-radius: 4px;
+  text-overflow: ellipsis;
+}
+#title::placeholder {
+  color: inherit;
+  opacity: 0.84;
+}
+#paper #style {
+  margin-left: 12px;
+  font-size: 15px;
+  letter-spacing: -0.6px;
+}
+#paper #more {
+  margin-left: 4px;
+}
+#rememberRow {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 6px;
+  padding-bottom: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+#remember {
+  accent-color: var(--accent);
+}
+.note-line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.note-line .item {
+  flex: 1;
+  min-width: 0;
+}
+.note-line .edit {
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+.note-line .edit:hover {
+  color: var(--accent);
+}
+.note-line .edit svg {
+  width: 15px;
+}
 #editor {
   width: 100%;
   display: block;
   color: inherit;
-  background: repeating-linear-gradient(transparent 0 27px, #50371016 27px 28px)
+  background: repeating-linear-gradient(
+      transparent 0 calc(var(--rule, 28px) - 1px),
+      var(--ruling, #50371016) calc(var(--rule, 28px) - 1px) var(--rule, 28px)
+    )
     local;
   border-radius: 0;
   border: 0;
@@ -193,7 +258,7 @@ small {
     sans-serif;
   padding: 0;
   outline: 0;
-  height: 84px;
+  height: calc(3 * var(--rule, 28px));
   margin: 6px 0 11px;
   scrollbar-width: thin;
 }
@@ -377,8 +442,7 @@ p {
     color: var(--paper);
   }
   #editor {
-    background: repeating-linear-gradient(transparent 0 27px, #fff2 27px 28px)
-      local;
+    --ruling: #fff2;
   }
   #editor::placeholder {
     color: #fff9ecb8;

@@ -1,6 +1,12 @@
 // Shared by the toolbar and the isolated content script.
 globalThis.stickyUI = (() => {
   const glyphs = {
+    cloud: 'M6 18a5 5 0 0 1-.8-9.93A7 7 0 0 1 18.5 10a4 4 0 1 1 0 8Z',
+    settings:
+      'M9 4l1-2h4l1 2 2 1 2-.2 2 3.5-1.5 2v3l1.5 2-2 3.5-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.5 1.5-2v-3L3 8.3l2-3.5L7 5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+    edit: 'm4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z M14 6l4 4',
+    more: 'M5 12h.1M12 12h.1M19 12h.1',
+    open: 'M14 4h6v6m0-6L10 14M10 5H5v15h15v-5',
     plus: 'M5 12h14M12 5v14',
     pin: 'm15 3 6 6-2 1-4 4v4l-1 1-9-9 1-1h4l4-4zM9.5 14.5 3 21',
     trash: 'M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7',
@@ -19,7 +25,7 @@ globalThis.stickyUI = (() => {
   function icon(name) {
     return (
       '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="' +
-      (name === 'drag' ? 3 : 1.8) +
+      (name === 'more' ? 3.6 : name === 'drag' ? 3 : 1.8) +
       '" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
       glyphs[name] +
       '"/></svg>'

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { deskHeaders } from '../worker/desk-policy.mjs';
 const read = (file) => readFileSync(file, 'utf8');
@@ -29,6 +29,9 @@ const shell = read('dist/desk-app.html').replace(
   '<html lang="en" data-private-desk="yes"'
 );
 const files = [
+  ...readdirSync('dist/assets')
+    .filter((name) => /^kalam-[\w-]+\.woff2$/.test(name))
+    .map((name) => '/assets/' + name),
   ...new Set(
     [...shell.matchAll(/(?:src|href)="(\/[^"]+)"/g)]
       .map((match) => match[1])

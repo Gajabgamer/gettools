@@ -153,14 +153,20 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
               <p>
                 The extension uses active tab and scripting access to place
                 notes. Right-click to add a note. Optional site access restores
-                markers on selected sites. Browser settings pages and embedded
-                frames aren’t supported.
+                markers on selected sites or all supported sites. Change access
+                in Settings. Browser settings pages and embedded frames aren’t
+                supported.
               </p>
               <p>
                 Notes are stored on this device. Alarms retry sync, which needs
                 access to toolso.me. Choose <strong>text-only sync</strong> to
                 keep the site, page fingerprint and element selector on this
-                device.
+                device. Manual titles and styles sync with the note. Saved page
+                links and suggested page titles stay on this device.
+              </p>
+              <p>
+                Use <strong>Share note</strong> to send a copy. The website is
+                optional. Review the preview before sending.
               </p>
             </>
           )}

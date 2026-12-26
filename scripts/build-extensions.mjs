@@ -187,6 +187,27 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
     }
   } else addDirToZip(zip, extDir, ext.zipFolder);
 
+  if (ext.slug === 'sticky-notes') {
+    const { outputFiles } = await esbuild.build({
+      entryPoints: ['src/pages/extensions/noteTools.ts'],
+      loader: { '.woff2': 'dataurl' },
+      bundle: true, format: 'iife', globalName: 'noteTools',
+      write: false, target: 'chrome110'
+    });
+    zip.file(ext.zipFolder + '/note-tools.js', outputFiles[0].contents);
+    if (process.argv.includes('--local-sticky-notes')) {
+      const local = 'http://localhost:8794';
+      manifest.externally_connectable.matches = ['http://localhost/*'];
+      manifest.name += ' (Local preview)';
+      zip.file(ext.zipFolder + '/manifest.json', JSON.stringify(manifest, null, 2));
+      for (const file of ['sync.js', 'sync-ui.js', 'README.txt']) {
+        const content = fs.readFileSync(path.join(extDir, file), 'utf8').replaceAll('https://toolso.me', local);
+        zip.file(ext.zipFolder + '/' + file, file === 'README.txt' ? 'LOCAL PREVIEW. Use a separate browser profile with the local Desk server.\n\n' + content : content);
+      }
+    }
+    zip.file(ext.zipFolder + '/kalam-LICENSE.txt', fs.readFileSync('public/extensions/kalam-LICENSE.txt'));
+  }
+
   // Shared theme
   zip.file(
     `${ext.zipFolder}/theme.css`,
@@ -239,6 +260,13 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
 }
 
 async function main() {
+  if (process.argv.includes('--local-sticky-notes')) {
+    const dir = path.join(ROOT, 'build');
+    fs.mkdirSync(dir, { recursive: true });
+    const sticky = EXTENSIONS.find(ext => ext.slug === 'sticky-notes');
+    await buildOne({ ...sticky, zipFile: 'toolsome-sticky-notes-local.zip' }, dir);
+    return;
+  }
   if(process.argv.includes('--local-timer')){
     const out=path.join(ROOT,'build');
     fs.mkdirSync(out,{recursive:true});
