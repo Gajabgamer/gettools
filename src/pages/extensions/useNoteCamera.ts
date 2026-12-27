@@ -60,26 +60,34 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
     };
     const wheel = (e: WheelEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('video,audio,iframe,.ns-expanded,.ns-view,dialog')) return;
-      const body = t.closest('.dn-body');
       if (
-        body &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        body.scrollHeight > body.clientHeight + 2
+        e.defaultPrevented ||
+        t.closest('video,audio,iframe,.ns-expanded,.ns-view,dialog,.nw-writing')
       )
         return;
+      const body = t.closest('.dn-body');
+      const pinch = e.ctrlKey || e.metaKey;
+      if (body && !pinch && body.scrollHeight > body.clientHeight + 2) return;
       e.preventDefault();
+      if (el.classList.contains('nw-handling')) return;
       const a = current.current,
-        m = e.deltaMode === 1 ? 16 : 1;
-      if (e.ctrlKey || e.metaKey)
-        go(around(a, local(e), a.z * Math.exp(-e.deltaY * m * 0.005)));
-      else
-        go({
-          ...a,
-          x: a.x + (e.shiftKey ? e.deltaY : e.deltaX) * m,
-          y: a.y + (e.shiftKey ? 0 : e.deltaY) * m
-        });
+        m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? a.h : 1;
+      // Treat small sideways drift as part of a vertical scroll. Keep
+      // diagonal trackpad gestures and Shift + wheel available for panning.
+      if (
+        pinch ||
+        (!e.shiftKey && Math.abs(e.deltaY) > 2 * Math.abs(e.deltaX))
+      ) {
+        const rate = pinch ? 0.005 : Math.log(1.2) / 100;
+        const step = Math.max(-0.7, Math.min(0.7, -e.deltaY * m * rate));
+        go(around(a, local(e), a.z * Math.exp(step)));
+        return;
+      }
+      go({
+        ...a,
+        x: a.x + (e.shiftKey ? e.deltaY || e.deltaX : e.deltaX) * m,
+        y: a.y + (e.shiftKey ? 0 : e.deltaY) * m
+      });
     };
     const keyDown = (e: KeyboardEvent) => {
       if (
