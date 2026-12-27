@@ -17,7 +17,8 @@ function appearance(n) {
   return {
     title: n.title || '',
     font: n.font || 'clean',
-    size: n.size || 'regular'
+    size: n.size || 'regular',
+    ...(n.design ? { design: n.design } : {})
   };
 }
 function fields(n) {
@@ -71,21 +72,28 @@ function requestSync(delay = 900) {
   timer = setTimeout(() => void syncNow(), delay);
 }
 async function api(token, action, body = {}) {
-  const result = await fetch(deskOrigin + '/api/notes', {
-    method: 'POST',
-    credentials: 'omit',
-    redirect: 'error',
-    cache: 'no-store',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'X-Desk': '1',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ action, ...body }),
-    signal: AbortSignal.timeout(12000)
-  });
+  const result = await fetch(
+    deskOrigin +
+      (action.startsWith('file') ? '/api/notes/files' : '/api/notes'),
+    {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'error',
+      cache: 'no-store',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'X-Desk': '1',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ action, ...body }),
+      signal: AbortSignal.timeout(12000)
+    }
+  );
   if (result.ok || result.status === 409) return result.json();
-  throw Object.assign(Error('Could not sync'), { status: result.status });
+  throw Object.assign(
+    Error(result.status === 413 ? 'File quota reached' : 'Could not sync'),
+    { status: result.status }
+  );
 }
 async function status(message) {
   await chrome.storage.session.set({ [statusKey]: message });
@@ -250,8 +258,10 @@ async function cycle() {
             old.cloud?.owner === desk.account &&
             !old.cloud.op &&
             !seen.has(old.id)
-          )
+          ) {
             await persist(null, old);
+            await noteFiles.clearNote(desk.account, old.id);
+          }
         }
       await storage.set({
         desk: { ...current, cursor: result.cursor, last: Date.now() }
@@ -334,6 +344,7 @@ async function syncCommand(m) {
       if (!selected.has(n.id) || n.cloud) continue;
       delete n.review;
       n.cloud = { owner: desk.account, rev: 0, textOnly: !!m.textOnly };
+      await noteFiles.moveOwner('device', desk.account, n.id);
       await persist(enqueue(n, fields(n)), n);
     }
     await storage.set({
@@ -395,3 +406,29 @@ chrome.runtime.onMessageExternal.addListener((m, sender, respond) => {
   );
   return true;
 });
+
+async function fileCommand(m, sender) {
+  if (sender.url !== popupURL && sender.url !== floatURL(m.id))
+    throw Error('Open Sticky Notes first.');
+  if (!['filePut', 'fileGet', 'fileDelete', 'fileList'].includes(m.action))
+    throw Error('Invalid file action.');
+  const data = await storage.get(['desk', m.id]);
+  const n = data[m.id],
+    desk = data.desk;
+  if (
+    !desk ||
+    !n?.cloud?.rev ||
+    n.deleted ||
+    desk.account !== m.owner ||
+    n.cloud.owner !== desk.account
+  )
+    throw Error('Wait for the note to sync.');
+  const result = await callDesk(desk, m.action, {
+    ...m.data,
+    id: m.id,
+    action: m.action
+  });
+  if ((await storage.get('desk')).desk?.account !== m.owner)
+    throw Error('Disconnected.');
+  return result;
+}

@@ -1,8 +1,72 @@
-importScripts('sync.js', 'note-tools.js');
+importScripts(
+  'sync.js',
+  'note-tools.js',
+  'files.js',
+  'windows.js',
+  'capture.js',
+  'pocket-copy.js'
+);
+acceptCopies();
 const scripts = ['note-tools.js', 'common.js', 'content.js'];
 const storage = chrome.storage.local;
 const trusted = storage.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const popupURL = chrome.runtime.getURL('popup.html');
+const inlineURL = chrome.runtime.getURL('inline.html') + '#';
+async function inlineMessage(m, sender) {
+  const tab = sender.tab?.id;
+  const token = sender.url.slice(inlineURL.length);
+  if (
+    !tab ||
+    !sender.frameId ||
+    !sender.documentId ||
+    !/^[a-f0-9-]{36}$/.test(token)
+  )
+    throw Error('Invalid note frame');
+  // Check the frame's document identity with the isolated content script. This
+  // survives worker restarts and expires when the note closes or navigates.
+  const context = await chrome.tabs.sendMessage(
+    tab,
+    {
+      type: 'inlineContext',
+      token,
+      documentId: sender.documentId,
+      bind: m.type === 'bindInline'
+    },
+    { frameId: 0 }
+  );
+  if (!context?.id || (m.id && m.id !== context.id))
+    throw Error('Editor is no longer attached');
+  if (m.type === 'inlineView') {
+    return chrome.tabs.sendMessage(
+      tab,
+      { type: 'inlineView', token, view: m.view },
+      { frameId: 0 }
+    );
+  }
+  const id = context.id;
+  const note = (await storage.get(id))[id];
+  const page = await pageFor(context.href);
+  if (!note || note.deleted || !visible(note, page))
+    throw Error('Note has moved');
+  if (m.type === 'bindInline')
+    return { id, token, action: context.action, tabId: tab };
+  if (
+    ![
+      'init',
+      'patch',
+      'files',
+      'target',
+      'place',
+      'visit',
+      'remove',
+      'float'
+    ].includes(m.type)
+  )
+    throw Error('Unavailable in a note frame');
+  const client = { url: floatURL(id), inlineId: id, tab: sender.tab };
+  if (m.type === 'files') return fileCommand(m, client);
+  return handle({ ...m, tabId: tab }, client);
+}
 const visible = (note, page) =>
   note.link &&
   page &&
@@ -236,6 +300,12 @@ async function persist(note, previous, source) {
     (previous?.deleted !== note?.deleted && note?.link)
   )
     await reconcile();
+  if (
+    previous?.design?.remind !== note?.design?.remind ||
+    previous?.design?.repeat !== note?.design?.repeat ||
+    previous?.deleted !== note?.deleted
+  )
+    await setReminder(note, previous);
   const watchers = await chrome.storage.session.get(null);
   for (const [key, page] of Object.entries(watchers)) {
     if (!/^\d+$/.test(key)) continue;
@@ -253,17 +323,45 @@ async function persist(note, previous, source) {
 }
 
 function fresh(id, tone = 0) {
-  return { id, text: '', tone, pinned: false, updated: Date.now(), link: null };
+  return {
+    id,
+    text: '',
+    tone,
+    design: { paper: 'rules' },
+    pinned: false,
+    updated: Date.now(),
+    link: null
+  };
 }
 
 async function handle(m, sender) {
   await trusted;
   if (sender.url?.split('#')[0] === chrome.runtime.getURL('sync.html')) {
+    if (m.type === 'restoreLocal') return restoreLocal(m.id);
+    if (m.type === 'destroyLocal') return destroyLocal(m.id);
     if (m.type === 'access') return reconcile();
     return syncCommand(m);
   }
-  const popup = sender.url === popupURL;
+  const floating = sender.url?.startsWith(popupURL + '#float=');
+  const popup = sender.url === popupURL || floating;
+  if (floating && m.id && sender.url !== floatURL(m.id))
+    throw Error('Wrong window');
   const tabId = popup ? m.tabId : sender.tab?.id;
+  if (popup && m.type === 'target') {
+    const tab = sender.inlineId
+      ? await chrome.tabs.get(tabId)
+      : await activeWebTab();
+    const page = await pageFor(tab?.url);
+    if (!page)
+      throw Error(
+        'Open Sticky Notes from the toolbar on the website you want.'
+      );
+    return {
+      tabId: tab.id,
+      page: { ...page, policy: linkPolicy(tab.url) },
+      automatic: await allowed(page.pattern)
+    };
+  }
   let page;
   if (!popup) {
     if (!tabId || sender.frameId !== 0) throw Error('Unsupported frame');
@@ -282,13 +380,18 @@ async function handle(m, sender) {
         visit = notes.find((n) => flags[visitKey(n.id)])?.id;
         open = visit;
       }
-      return { notes, open, visit };
+      const { large, focus, motion } =
+        (await storage.get('stickyAccess')).stickyAccess || {};
+      return { notes, open, visit, access: { large, focus, motion } };
     }
   } else if (
     ['init', 'place', 'restoreSite', 'show', 'remember'].includes(m.type)
   ) {
-    const tab = await chrome.tabs.get(tabId);
+    const tab =
+      floating && m.type === 'init' ? {} : await chrome.tabs.get(tabId);
     page = await pageFor(tab.url);
+    if (floating && m.type === 'place' && tab.id !== (await activeWebTab())?.id)
+      throw Error('The selected tab changed. Try again.');
     if (page) page.policy = linkPolicy(tab.url);
     if (m.type === 'init') {
       const data = await storage.get(null);
@@ -296,6 +399,7 @@ async function handle(m, sender) {
       if (desk && !m.snapshot) requestSync(50);
       return {
         connected: !!desk,
+        newOwner: desk?.automatic ? desk.account : 'device',
         syncHost: page?.pattern === syncPattern,
         page,
         automatic: await allowed(page?.pattern),
@@ -304,12 +408,16 @@ async function handle(m, sender) {
         allSites: await chrome.permissions.contains({
           origins: ['https://*/*', 'http://*/*']
         }),
-        notes: (await allNotes()).map((n) => ({
-          ...n,
-          visit: !!data[visitKey(n.id)],
-          canReturn: !!data[addressKey(n.id)],
-          here: !!visible(n, page)
-        }))
+        notes: (await allNotes())
+          .filter((n) => !sender.inlineId || n.id === sender.inlineId)
+          .map((n) => ({
+            ...n,
+            restore: data.restoreWindows?.includes(n.id),
+            owner: data[n.id]?.cloud?.owner || 'device',
+            visit: !!data[visitKey(n.id)],
+            canReturn: !!data[addressKey(n.id)],
+            here: !!visible(n, page)
+          }))
       };
     }
     if (!page || page.key !== m.key)
@@ -341,6 +449,8 @@ async function handle(m, sender) {
       return;
     }
     if (m.kind === 'element') {
+      if (floating)
+        await chrome.windows.update(tab.windowId, { focused: true });
       await chrome.tabs.sendMessage(
         tabId,
         {
@@ -366,6 +476,61 @@ async function handle(m, sender) {
   if (previous?.deleted) throw Error('Note moved to trash.');
   if (!popup && m.type !== 'anchor' && !visible(previous || {}, page))
     throw Error('Note has moved');
+  if (!popup && m.type === 'media' && previous) {
+    const files = await noteFiles.pageMedia(
+      previous.cloud?.owner || 'device',
+      previous.id
+    );
+    return files;
+  }
+  if (popup && m.type === 'restoreWindow' && previous) {
+    const { restoreWindows = [] } = await storage.get('restoreWindows');
+    await storage.set({
+      restoreWindows: m.enabled
+        ? [...new Set([...restoreWindows, m.id])]
+        : restoreWindows.filter((id) => id !== m.id)
+    });
+    return;
+  }
+  if (m.type === 'float' && previous) {
+    if (m.session && sender.url === popupURL && !previous.link)
+      return openEditor(previous.id, m.area, 'quickSession');
+    if (m.detach && previous.link) {
+      const updated = { ...previous, link: null };
+      delete updated.suggestion;
+      await storeNote(updated, previous);
+    }
+    return openEditor(
+      previous.id,
+      m.area,
+      m.settings
+        ? 'settings'
+        : m.edit
+          ? { write: true, caret: m.caret, attached: !popup }
+          : Number.isInteger(m.play)
+            ? m.play
+            : 'read'
+    );
+  }
+  if (!popup && m.type === 'placeHere' && previous) {
+    if (!['page', 'site', 'element'].includes(m.kind))
+      throw Error('Unknown placement');
+    const tab = await chrome.tabs.get(tabId);
+    if ((await pageFor(tab.url))?.key !== page.key)
+      throw Error('The page changed.');
+    return handle(
+      {
+        type: 'place',
+        tabId,
+        id: previous.id,
+        key: page.key,
+        kind: m.kind,
+        create: false,
+        exact: false
+      },
+      { url: popupURL }
+    );
+  }
   if (popup && m.type === 'revisit' && previous)
     return revisit(previous, tabId, m.homepage, m.manual);
   if (popup && m.type === 'forget') return storage.remove(addressKey(m.id));
@@ -385,22 +550,13 @@ async function handle(m, sender) {
     );
     return;
   }
-  if (m.type === 'share' && previous) {
-    await chrome.tabs.create({
-      url: chrome.runtime.getURL('share.html#' + m.id)
-    });
-    return;
-  }
   if (m.type === 'defaults')
     return (await storage.get('noteDefaults')).noteDefaults || {};
-  if (popup && m.type === 'remove' && previous)
-    return storeNote(null, previous);
-  if (popup && m.type === 'undo' && !previous) {
-    if (m.note.synced) throw Error('Restore this note in Desk.');
-    const { here, canReturn, visit, ...rest } = m.note;
-    await persist(rest);
-    return rest;
+  if (m.type === 'remove' && previous) {
+    if (previous.cloud) return storeNote(null, previous);
+    return trashLocal(previous);
   }
+  if (popup && m.type === 'undo' && !previous) return restoreLocal(m.id);
   if (!previous && !m.create)
     throw Error('Note no longer exists. Reopen Sticky Notes.');
   const note = previous ? { ...previous } : fresh(m.id, m.tone);
@@ -410,15 +566,22 @@ async function handle(m, sender) {
     if (['small', 'regular', 'large'].includes(m.size)) note.size = m.size;
   }
   if (m.type === 'patch') {
-    const { title, font, size } = m.patch;
+    const { title, font, size, design } = m.patch;
+    if (design && typeof design === 'object') note.design = design;
     if (typeof title === 'string') {
       note.title = title.trim().slice(0, 120);
       note.updated = Date.now();
     }
     if (['clean', 'hand', 'mono', 'serif'].includes(font)) note.font = font;
     if (['small', 'regular', 'large'].includes(size)) note.size = size;
-    if (m.asDefault && font && size)
-      await storage.set({ noteDefaults: { font: note.font, size: note.size } });
+    if (popup && m.asDefault && font && size)
+      await storage.set({
+        noteDefaults: {
+          ...(await storage.get('noteDefaults')).noteDefaults,
+          font: note.font,
+          size: note.size
+        }
+      });
     const { text, tone, pinned, position } = m.patch;
     if (typeof text === 'string') {
       if (
@@ -438,7 +601,7 @@ async function handle(m, sender) {
       note.updated = Date.now();
     }
     if (Number.isInteger(tone)) note.tone = tone;
-    if (popup && typeof pinned === 'boolean') note.pinned = pinned;
+    if (typeof pinned === 'boolean') note.pinned = pinned;
     if (popup && m.patch.link === null) {
       note.link = null;
       delete note.suggestion;
@@ -451,6 +614,8 @@ async function handle(m, sender) {
     (!popup && m.type === 'anchor' && page.key === m.key)
   ) {
     const kind = popup ? m.kind : 'element';
+    if (!['site', 'page', 'element'].includes(kind))
+      throw Error('Unknown placement');
     note.link = {
       origin: page.origin,
       kind,
@@ -458,6 +623,8 @@ async function handle(m, sender) {
       target: popup ? null : m.target
     };
     const tab = await chrome.tabs.get(tabId);
+    if ((await pageFor(tab.url))?.key !== page.key)
+      throw Error('The page changed.');
     const heading = pageTitle(tab);
     const label = noteTools.shortLabel(m.label || '', 28);
     note.suggestion =
@@ -467,7 +634,11 @@ async function handle(m, sender) {
     await storeNote(note, previous, tabId);
     await capture(note, tabId, m.exact);
     chrome.tabs
-      .sendMessage(tabId, { type: 'refresh', open: note.id }, { frameId: 0 })
+      .sendMessage(
+        tabId,
+        { type: 'refresh', open: note.id, write: !previous && !note.text },
+        { frameId: 0 }
+      )
       .catch(() => {});
     return;
   }
@@ -481,7 +652,28 @@ function schedule(fn) {
   return next;
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  schedule(() => handle(message, sender)).then(
+  // Chromium keeps the initial document URL on the message sender after a
+  // same-document switch. Use the browser's current tab URL for that popup only.
+  if (
+    sender.frameId === 0 &&
+    sender.url?.startsWith(popupURL + '#float=') &&
+    sender.tab?.url?.startsWith(popupURL + '#float=')
+  ) {
+    sender = { ...sender, url: sender.tab.url };
+  }
+  if (message.type === 'capture' && sender.url === popupURL) {
+    takeSnapshot(message).catch(notifyError);
+    respond({ ok: true });
+    return;
+  }
+  if (message.type === 'inlineOutside' || message.type === 'resumeQuick')
+    return;
+  (sender.url?.startsWith(inlineURL)
+    ? schedule(() => inlineMessage(message, sender))
+    : message.type === 'files'
+      ? fileCommand(message, sender)
+      : schedule(() => handle(message, sender))
+  ).then(
     (value) => respond({ ok: true, value }),
     (e) => respond({ ok: false, error: e.message })
   );
@@ -500,11 +692,32 @@ chrome.tabs.onUpdated.addListener((id, info) => {
         await chrome.storage.session.remove(key);
     });
 });
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== 'local' || !changes.stickyAccess) return;
+  for (const key of Object.keys(await chrome.storage.session.get(null))) {
+    if (/^\d+$/.test(key))
+      chrome.tabs
+        .sendMessage(Number(key), { type: 'refresh' }, { frameId: 0 })
+        .catch(() => {});
+  }
+});
 chrome.tabs.onRemoved.addListener((id) =>
   chrome.storage.session.remove([String(id), pendingKey(id)])
 );
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
+    for (const [id, title, contexts] of [
+      ['image', 'Save image to Sticky Notes', ['image']],
+      ['selection', 'Save selected text as Quick Note', ['selection']],
+      ['snapshot', 'Save page snapshot', ['page']]
+    ]) {
+      chrome.contextMenus.create({
+        id,
+        title,
+        contexts,
+        documentUrlPatterns: ['http://*/*', 'https://*/*']
+      });
+    }
     chrome.contextMenus.create({
       id: 'sticky',
       title: 'Add a sticky note to this page',
@@ -522,7 +735,48 @@ chrome.alarms.onAlarm.addListener((a) => {
 chrome.permissions.onAdded.addListener(() => schedule(reconcile));
 chrome.permissions.onRemoved.addListener(() => schedule(revoke));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== 'sticky') return;
+  if (info.menuItemId !== 'sticky') {
+    (async () => {
+      const page = await pageFor(tab.url);
+      if (!page) return;
+      if (info.menuItemId === 'image') {
+        const crop = await runInTab(
+          tab.id,
+          (src) => {
+            const matches = Array.from(document.images)
+              .filter((im) => im.currentSrc === src || im.src === src)
+              .map((im) => im.getBoundingClientRect())
+              .filter(
+                (r) =>
+                  r.x >= 0 &&
+                  r.y >= 0 &&
+                  r.right <= innerWidth &&
+                  r.bottom <= innerHeight &&
+                  r.width > 0 &&
+                  r.height > 0
+              );
+            if (!matches.length) return null;
+            const { x, y, width: w, height: h } = matches[0];
+            return { x, y, w, h };
+          },
+          [info.srcUrl]
+        );
+        if (!crop) throw Error('Show the entire image or use Capture area.');
+        return takeSnapshot({
+          tabId: tab.id,
+          key: page.key,
+          kind: 'image',
+          crop
+        });
+      }
+      return takeSnapshot({
+        tabId: tab.id,
+        key: page.key,
+        kind: info.menuItemId
+      });
+    })().catch(notifyError);
+    return;
+  }
   schedule(async () => {
     const page = await pageFor(tab.url);
     if (!page) return;
@@ -534,9 +788,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     note.link = { kind: 'page', origin: page.origin, key: page.key };
     await storeNote(note, null, tab.id);
     await capture(note, tab.id);
+
     await chrome.tabs.sendMessage(
       tab.id,
-      { type: 'refresh', open: note.id },
+      { type: 'refresh', open: note.id, write: !note.text },
       { frameId: 0 }
     );
   }).catch(() => {});

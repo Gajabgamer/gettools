@@ -1,6 +1,10 @@
 // Shared by the toolbar and the isolated content script.
 globalThis.stickyUI = (() => {
   const glyphs = {
+    info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7h.01',
+    camera: 'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    stack: 'M7 3h14v14H7zM3 7v14h14',
+    top: 'M3 19V5h18v6M3 19h6M12 13h10v8H12zM6 10l2-2 2 2m-2-2v6',
     cloud: 'M6 18a5 5 0 0 1-.8-9.93A7 7 0 0 1 18.5 10a4 4 0 1 1 0 8Z',
     settings:
       'M9 4l1-2h4l1 2 2 1 2-.2 2 3.5-1.5 2v3l1.5 2-2 3.5-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.5 1.5-2v-3L3 8.3l2-3.5L7 5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
@@ -31,7 +35,7 @@ globalThis.stickyUI = (() => {
       '"/></svg>'
     );
   }
-  const colors = ['Honey', 'Mint', 'Sky', 'Rose'];
+  const colors = noteTools.noteTones.map((tone) => tone.name);
   function palette(box, select) {
     colors.forEach((name, i) => {
       const b = document.createElement('button');
@@ -51,12 +55,23 @@ globalThis.stickyUI = (() => {
         b.setAttribute('aria-pressed', Number(b.dataset.tone) === tone)
       );
   }
-  const paperCSS = `
- [data-tone="0"]{--paper:#fff1bb;--spot:#ffca43;--ink:#6f470a}
- [data-tone="1"]{--paper:#d5f5df;--spot:#78d7a4;--ink:#13523b}
- [data-tone="2"]{--paper:#daecff;--spot:#89bffd;--ink:#174d7b}
- [data-tone="3"]{--paper:#ffe0e6;--spot:#fa9fb1;--ink:#772d41}
- .palette{display:flex;align-items:center;gap:7px}
+  const paperCSS =
+    noteTools.noteTones
+      .map(
+        (tone, index) =>
+          '[data-tone="' +
+          index +
+          '"]{--paper:' +
+          tone.paper +
+          ';--spot:' +
+          tone.band +
+          ';--ink:' +
+          tone.ink +
+          '}'
+      )
+      .join('\n') +
+    `
+ .palette{display:flex;align-items:center;gap:5px}
  .palette button{display:grid;place-items:center;background:var(--spot);color:#292823;border:1px solid #0002;border-radius:50%;width:20px;height:20px;padding:0}
  .palette button[aria-pressed=true]{outline:1.5px solid currentColor;outline-offset:1.5px}
  .palette button[aria-pressed=false] svg{display:none}

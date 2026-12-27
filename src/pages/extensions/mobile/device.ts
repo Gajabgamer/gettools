@@ -1,4 +1,5 @@
 import { createStore, update } from 'idb-keyval';
+import { boards } from '../../../../worker/note-boards.mjs';
 import { library, sweep } from '../../../../worker/note-library.mjs';
 import { tasks, sweepTasks } from '../../../../worker/task-library.mjs';
 
@@ -42,7 +43,9 @@ export async function deviceRequest(
         );
       } else {
         sweep(kv, now);
-        result = library(kv, command, now);
+        result = command.action.startsWith('board')
+          ? boards(kv, command, now)
+          : library(kv, command, now);
       }
       return data;
     },

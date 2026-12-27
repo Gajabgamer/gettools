@@ -11,7 +11,7 @@ import './sticky-preview.css';
 import * as paper from './noteTools';
 
 const targets = ['Trail map', 'Packing list', 'Getting there'];
-const colors = ['Honey', 'Mint', 'Sky', 'Rose'];
+const colors = paper.noteTones.map((tone) => tone.name);
 
 export default function StickyNotesPreview() {
   const theme = useTheme();
@@ -107,7 +107,12 @@ export default function StickyNotesPreview() {
               ref={slot}
               className="demo-anchor"
               data-tone={color}
-              style={{ '--row': target } as React.CSSProperties}
+              style={
+                {
+                  ...paper.notePaint(color),
+                  '--row': target
+                } as React.CSSProperties
+              }
             >
               <div
                 className="demo-float"
@@ -244,6 +249,7 @@ export default function StickyNotesPreview() {
                         type="button"
                         key={name}
                         data-tone={i}
+                        style={paper.notePaint(i)}
                         aria-label={name}
                         aria-pressed={color === i}
                         onClick={() => paint(i)}

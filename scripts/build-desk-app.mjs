@@ -28,7 +28,18 @@ const shell = read('dist/desk-app.html').replace(
   '<html lang="en"',
   '<html lang="en" data-private-desk="yes"'
 );
+for (const suffix of ['', '.worker'])
+  writeFileSync(
+    'dist/assets/sticky-pdf' + (suffix ? '-worker' : '') + '.mjs',
+    readFileSync('node_modules/pdfjs-dist/build/pdf' + suffix + '.min.mjs')
+  );
+writeFileSync(
+  'dist/assets/sticky-pdf-LICENSE.txt',
+  readFileSync('node_modules/pdfjs-dist/LICENSE')
+);
 const files = [
+  '/assets/sticky-pdf.mjs',
+  '/assets/sticky-pdf-worker.mjs',
   ...readdirSync('dist/assets')
     .filter((name) => /^kalam-[\w-]+\.woff2$/.test(name))
     .map((name) => '/assets/' + name),

@@ -1,0 +1,957 @@
+// Shared by the extension's isolated page, floating window and Desk.
+// The text remains plain text for older clients. No user markup is inserted as HTML.
+export type Medium = {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  blob?: Blob;
+  source?: string;
+};
+export type Design = {
+  paper?: string;
+  align?: 'left' | 'center' | 'right';
+  alpha?: number;
+  locked?: boolean;
+  tags?: string;
+  remind?: number;
+  repeat?: string;
+  sound?: boolean;
+  width?: number;
+  height?: number;
+};
+const glyph = {
+  read: 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  edit: 'M4 16 16 4l4 4L8 20l-5 1zM14 6l4 4',
+  plus: 'M5 12h14M12 5v14',
+  minus: 'M5 12h14',
+  fit: 'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4',
+  width: 'M3 4v16m18-16v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3',
+  one: 'M4 9l3-3v12m5-8v.1m0 4v.1M16 9l3-3v12',
+  expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',
+  back: 'm14 6-6 6 6 6',
+  next: 'm10 6 6 6-6 6',
+  close: 'M6 6l12 12M18 6 6 18',
+  check: 'M4 4h16v16H4zM8 12l3 3 5-6',
+  mark: 'm5 13 9-10 6 6-10 9zM3 21h18M5 14l-2 4h5',
+  link: 'M10 7l2-2a5 5 0 0 1 7 7l-2 2M7 10l-2 2a5 5 0 0 0 7 7l2-2M8 16l8-8',
+  title: 'M4 7V4h16v3M12 4v16m-4 0h8',
+  play: 'M7 4v16l13-8z',
+  photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.1'
+};
+function node<K extends keyof HTMLElementTagNameMap>(
+  p: HTMLElement,
+  t: K,
+  c = '',
+  v = ''
+) {
+  const x = p.ownerDocument.createElement(t);
+  x.className = c;
+  x.textContent = v;
+  p.append(x);
+  return x;
+}
+function tool(
+  p: HTMLElement,
+  i: keyof typeof glyph,
+  title: string,
+  fn: () => unknown
+) {
+  const b = node(p, 'button', 'ns-btn');
+  b.type = 'button';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML =
+    '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    glyph[i] +
+    '"/></svg>';
+  b.onclick = (e) => {
+    e.stopPropagation();
+    fn();
+  };
+  return b;
+}
+export const surfaceCSS = `
+.ns-sheet{min-width:0;display:flex;flex-direction:column;gap:6px;color:#30291e;position:relative;line-height:1.48}
+.ns-sheet[hidden],.ns-hide{display:none!important}
+.ns-sheet *{box-sizing:border-box}.ns-inline [hidden]{display:none!important}
+.ns-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.ns-text mark{background:#ffc54099;color:inherit;border-radius:3px}
+.ns-sheet .ns-tick{display:flex;align-items:baseline;gap:7px;cursor:pointer;font:inherit;margin:0}
+.ns-tick input{margin:0;accent-color:#364dc1;flex:none;width:15px;height:15px}
+.ns-tick input:checked+span{text-decoration:line-through;opacity:.6}
+.ns-sheet .ns-link{display:flex;align-items:center;gap:9px;text-decoration:none;font:600 13px/1.3 system-ui;background:#ffffff6b;color:#23357e;border-radius:9px;padding:9px;margin:4px 0;overflow:hidden}
+.ns-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-link small{display:block;opacity:.68;font:11px system-ui;overflow:hidden;text-overflow:ellipsis}
+.ns-link b{border-radius:6px;padding:5px 8px;background:#fff9}
+.ns-frame{position:relative;border-radius:9px;overflow:hidden;min-width:0;background:#00000008;flex:none}
+.ns-frame video,.ns-frame iframe,.ns-frame audio,.ns-frame canvas{display:block;width:100%;max-width:100%;border:0}
+.ns-frame iframe{aspect-ratio:16/9;min-height:200px;min-width:200px;background:#10131d}
+.ns-expanded .ns-frame iframe{height:100%}
+.ns-expanded .ns-frame[data-kind=stream]{padding-top:42px;box-sizing:border-box}
+.ns-sheet a.ns-watch{font:600 12px system-ui;align-self:flex-start;color:#31479e;text-decoration:none;padding:5px 0}
+.ns-sheet a.ns-watch:hover{text-decoration:underline}
+.ns-expanded .ns-overlay a.ns-watch{display:inline-flex;text-decoration:none;align-self:center;font:600 12px system-ui;color:white;padding:4px 8px}
+.ns-sheet .ns-file{color:inherit;display:flex;align-items:center;gap:7px;width:100%;border:0;background:#ffffff50;cursor:pointer;border-radius:9px;text-align:left;padding:8px 10px;font:500 13px system-ui;overflow-wrap:anywhere}
+.ns-file svg{width:16px;flex:none}
+.ns-file:hover{background:#ffffff9a}
+.ns-play:before{content:'';border-left:12px solid white;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.ns-sheet .ns-frame .ns-play{background:linear-gradient(125deg,#19213a,#303d64);font-size:13px}
+.ns-frame[data-kind=stream] .ns-overlay{top:0;bottom:auto}
+.ns-frame video{max-height:68vh;background:#111}
+.ns-view{width:100%;overflow:auto;scrollbar-width:thin;cursor:zoom-in;line-height:0}
+.ns-view img{max-width:none!important;display:block;user-select:none;margin:auto;border-radius:0!important}
+.ns-inline{display:flex;align-items:center;gap:2px;flex-wrap:wrap;flex-shrink:0}
+.ns-inline button.ns-btn,.ns-overlay button.ns-btn,.ns-sheet button.ns-btn{border:0;display:inline-grid;place-items:center;width:29px;min-width:29px;height:29px;min-height:29px;padding:0;color:inherit;border-radius:7px;background:none;cursor:pointer;flex:none}
+.ns-inline .ns-btn:hover,.ns-sheet .ns-btn:hover,.ns-overlay .ns-btn:hover{background:#90909038}
+.ns-overlay{position:absolute;top:5px;right:5px;display:flex;align-items:center;border-radius:9px;padding:2px;background:#141929dd;color:white;font:600 11px system-ui;opacity:0;transition:opacity .12s;z-index:2}
+.ns-frame:hover>.ns-overlay,.ns-overlay:focus-within,.ns-expanded .ns-overlay{opacity:1}
+.ns-expanded{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#10121b;color:white;border:none;margin:0;padding:8px;z-index:2147483647;pointer-events:auto}
+.ns-expanded::backdrop{background:#10121b}
+.ns-expanded .ns-frame,.ns-expanded .ns-view{height:100%!important;max-height:none!important}
+.ns-expanded .ns-view{display:grid;align-items:center}
+.ns-expanded .ns-frame canvas{width:auto;max-width:100%;height:calc(100% - 42px);object-fit:contain;margin:auto}
+.ns-expanded .ns-frame video{max-height:100%;height:100%}
+.ns-hint{font:12px/1.4 system-ui;padding:6px}
+.ns-foot .ns-btn{background:none;border:0;cursor:pointer;color:inherit;display:grid;place-items:center;width:34px;height:34px}.ns-expanded .ns-foot .ns-btn:last-child{display:none}
+.ns-foot{font:600 12px system-ui;display:flex;align-items:center;gap:6px;justify-content:center}
+.ns-sheet .ns-play{background:#192036;color:white;border-radius:10px;border:0;font:600 14px system-ui;width:100%;height:auto;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;cursor:pointer;gap:10px}
+@media(hover:none){.ns-overlay{opacity:1;top:auto;bottom:4px}.ns-frame[data-kind=image]>.ns-overlay{position:static;justify-content:space-evenly;margin:4px auto 0;width:fit-content;max-width:100%;overflow:auto}.ns-expanded .ns-frame[data-kind=image] .ns-view{height:calc(100% - 48px)!important}.ns-overlay button.ns-btn{height:36px;width:36px}}
+@media(prefers-reduced-motion:reduce){.ns-overlay{transition:none}}
+`;
+export function texture(d: Design = {}) {
+  return d.paper === 'dots'
+    ? 'radial-gradient(#43351128 1px,transparent 1px) 0 0/16px 16px'
+    : d.paper === 'grid'
+      ? 'linear-gradient(#46362511 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,#46362511 1px,transparent 1px) 0 0/20px 20px'
+      : d.paper === 'rules'
+        ? 'repeating-linear-gradient(transparent 0 calc(1lh - 1px), var(--ruling, #57391421) calc(1lh - 1px) 1lh)'
+        : 'none';
+}
+export function applyDesign(el: HTMLElement, d: Design = {}) {
+  el.style.background = texture(d);
+  el.dataset.paper = d.paper || 'plain';
+  if (d.paper === 'rules') {
+    el.style.backgroundOrigin = 'content-box';
+    el.style.backgroundAttachment = 'local';
+    el.style.backgroundRepeat = 'no-repeat';
+  }
+  el.style.textAlign = d.align || 'left';
+}
+function web(s: string) {
+  try {
+    const u = new URL(s);
+    if (['https:', 'http:'].includes(u.protocol) && !u.username && !u.password)
+      return u;
+  } catch {
+    return;
+  }
+}
+declare const __NOTE_PLAYER__: string;
+function timestamp(v: string) {
+  const t = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i.exec(v);
+  return t
+    ? Math.min(
+        9999999,
+        Number(t[1] || 0) * 3600 + Number(t[2] || 0) * 60 + Number(t[3] || 0)
+      )
+    : 0;
+}
+function previewLink(root: HTMLElement, s: string) {
+  const u = web(s);
+  if (!u) return false;
+  const host = u.hostname.replace(/^www\./, '');
+  const code =
+    host === 'youtu.be'
+      ? u.pathname.split('/')[1]
+      : [
+            'youtube.com',
+            'm.youtube.com',
+            'music.youtube.com',
+            'youtube-nocookie.com'
+          ].includes(host)
+        ? u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1] ||
+          u.searchParams.get('v')
+        : null;
+  const youtube = code && /^[\w-]{11}$/.test(code) ? code : '';
+  const vimeo = host === 'vimeo.com' && /^\/\d+$/.test(u.pathname);
+  if (youtube || vimeo) {
+    const start = timestamp(
+      u.searchParams.get('start') ||
+        u.searchParams.get('t') ||
+        u.hash.replace(/^#(?:t=)?/, '')
+    );
+    const box = node(root, 'div', 'ns-frame');
+    box.dataset.kind = 'stream';
+    const play = node(
+      box,
+      'button',
+      'ns-play',
+      root.getRootNode() instanceof ShadowRoot
+        ? 'Play in pop-out'
+        : youtube
+          ? 'Play on YouTube'
+          : 'Play on vimeo.com'
+    );
+    play.type = 'button';
+    const link = node(
+      root,
+      'a',
+      'ns-watch',
+      youtube ? 'Open on YouTube' : 'Open on Vimeo'
+    );
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.href = youtube
+      ? 'https://www.youtube.com/watch?v=' +
+        youtube +
+        (start ? '&t=' + start : '')
+      : u.href;
+    play.onclick = () => {
+      if (root.getRootNode() instanceof ShadowRoot) {
+        root.dispatchEvent(
+          new CustomEvent('private-play', {
+            bubbles: true,
+            detail: Array.from(
+              root.closest('.ns-sheet')?.querySelectorAll('.ns-play') || []
+            ).indexOf(play)
+          })
+        );
+        return;
+      }
+      if (!navigator.onLine) {
+        if (!box.querySelector('.ns-hint'))
+          node(box, 'div', 'ns-hint', 'Offline. Reconnect and try again.');
+        return;
+      }
+      box.querySelector('.ns-hint')?.remove();
+      if (box.clientWidth < 350 || box.closest('.nw-Board')) {
+        enlarge(box, () => {});
+        const tools = box.querySelector('.ns-overlay');
+        if (tools) tools.prepend(link.cloneNode(true));
+      }
+      const frame = node(box, 'iframe');
+      frame.title = youtube ? 'YouTube video' : 'Vimeo video';
+      frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = youtube
+        ? 'no-referrer'
+        : 'strict-origin-when-cross-origin';
+      const origin =
+        typeof __NOTE_PLAYER__ === 'string' ? __NOTE_PLAYER__ : location.origin;
+      frame.src = youtube
+        ? origin + '/extensions/sticky-player#' + youtube + '@' + start
+        : 'https://player.vimeo.com/video' + u.pathname + '?autoplay=1';
+      play.remove();
+      box
+        .closest('dialog.ns-expanded')
+        ?.addEventListener('close', () => box.replaceChildren(play), {
+          once: true
+        });
+    };
+    return true;
+  }
+  const a = node(root, 'a', 'ns-link');
+  a.href = u.href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  node(a, 'b', '', host[0].toUpperCase());
+  const span = node(a, 'span', '', host);
+  node(span, 'small', '', u.pathname + u.search + u.hash);
+  return true;
+}
+export function formatted(
+  root: HTMLElement,
+  text: string,
+  change?: (value: string) => void,
+  start = 0
+) {
+  const wrap = node(root, 'div', 'ns-text');
+  const lines = text.split('\n');
+  let offset = start;
+  lines.forEach((line, index) => {
+    const at = offset;
+    offset += line.length + 1;
+    if (/^https?:\/\/\S+$/i.test(line.trim()) && previewLink(wrap, line.trim()))
+      return;
+    const inline = line.match(
+      /^(.*?\s)(https?:\/\/(?:[\w.-]+\.)?(?:youtu\.be|youtube\.com|youtube-nocookie\.com)\/\S+)\s*$/i
+    );
+    if (inline && !/^(?:- )?\[[ xX]\] /.test(line)) {
+      const url = web(inline[2]);
+      if (
+        url &&
+        /^(?:(?:www|m|music)\.)?(?:youtu\.be|youtube\.com|youtube-nocookie\.com)$/.test(
+          url.hostname
+        )
+      ) {
+        node(wrap, 'div', '', inline[1].trimEnd()).dataset.at = String(at);
+        previewLink(wrap, url.href);
+        return;
+      }
+    }
+    const tick = line.match(/^(?:- )?\[([ xX])\] (.*)$/);
+    if (tick) {
+      const label = node(wrap, 'label', 'ns-tick'),
+        box = node(label, 'input');
+      box.type = 'checkbox';
+      box.checked = tick[1] !== ' ';
+      box.disabled = !change;
+      node(label, 'span', '', tick[2]);
+      box.onchange = () => {
+        lines[index] = (box.checked ? '[x] ' : '[ ] ') + tick[2];
+        change?.(lines.join('\n'));
+      };
+    } else {
+      const p = node(wrap, 'div');
+      p.dataset.at = String(at);
+      for (const bit of line.split(/(==[^=\n]+==|\*\*[^*\n]+\*\*)/g)) {
+        if (bit.startsWith('==') && bit.endsWith('==') && bit.length > 4)
+          node(p, 'mark', '', bit.slice(2, -2));
+        else if (bit.startsWith('**') && bit.endsWith('**') && bit.length > 4)
+          node(p, 'strong', '', bit.slice(2, -2));
+        else p.append(bit);
+      }
+      if (!line) p.append(root.ownerDocument.createElement('br'));
+    }
+  });
+}
+function enlarge(frame: HTMLElement, reset: () => void) {
+  const anchor = frame.parentElement;
+  if (!anchor) return;
+  const placeholder = node(anchor, 'div');
+  frame.before(placeholder);
+  const dialog = node(
+    frame.closest<HTMLElement>('[role=dialog],dialog') || anchor,
+    'dialog',
+    'ns-expanded'
+  );
+  dialog.append(frame);
+  dialog.onclose = () => {
+    placeholder.replaceWith(frame);
+    dialog.remove();
+    reset();
+  };
+  dialog.onkeydown = (e) => e.stopPropagation();
+  const actions =
+    frame.querySelector<HTMLElement>('.ns-overlay') ||
+    node(frame, 'div', 'ns-overlay');
+  const x = tool(actions, 'close', 'Close viewer', () => dialog.close());
+  dialog.addEventListener('close', () => x.remove());
+  dialog.showModal();
+  x.focus();
+  reset();
+}
+export function mediaKind(type: string) {
+  return /^image\/(png|jpeg|gif|avif|webp|bmp)$/i.test(type)
+    ? 'image'
+    : /^video\/(mp4|webm|ogg|quicktime)$/i.test(type)
+      ? 'video'
+      : /^audio\//i.test(type)
+        ? 'audio'
+        : type === 'application/pdf'
+          ? 'pdf'
+          : 'file';
+}
+export function renderMedium(
+  root: HTMLElement,
+  f: Medium,
+  url: string,
+  saveKey: string,
+  compact = false
+) {
+  const kind = mediaKind(f.type);
+  const frame = node(root, 'div', 'ns-frame');
+  frame.dataset.kind = kind;
+  if (kind === 'image') {
+    const view = node(frame, 'div', 'ns-view'),
+      img = node(view, 'img');
+    img.alt = f.name;
+    img.draggable = false;
+    const tools = node(frame, 'div', 'ns-overlay');
+    let zoom = 0,
+      mode = 'width',
+      pan: { x: number; y: number; l: number; t: number } | undefined;
+    const key = 'toolsome-view:' + saveKey + ':' + f.id;
+    const privatePage = saveKey.startsWith('page:');
+    if (!compact && !privatePage)
+      try {
+        const old = JSON.parse(localStorage.getItem(key) || 'null');
+        if (old) {
+          mode = old.mode;
+          zoom = old.zoom;
+        }
+      } catch {
+        /* storage disabled */
+      }
+    const redraw = () => {
+      const full = !!frame.closest('.ns-expanded');
+      const w = view.clientWidth || 300,
+        h = full
+          ? innerHeight - 16
+          : compact
+            ? 260
+            : Math.max(
+                120,
+                innerHeight - (location.hash.startsWith('#float=') ? 68 : 160)
+              );
+      const natural = img.naturalWidth || w;
+      const factor =
+        mode === 'width'
+          ? w / natural
+          : mode === 'fit'
+            ? Math.min(w / natural, h / (img.naturalHeight || h))
+            : zoom || 1;
+      img.style.width = Math.round(natural * factor) + 'px';
+      view.style.maxHeight = h + 'px';
+      view.style.cursor = natural * factor > w + 1 ? 'grab' : 'zoom-in';
+      view.style.touchAction = natural * factor > w + 1 ? 'none' : 'pan-y';
+      if (!compact && !privatePage)
+        try {
+          localStorage.setItem(key, JSON.stringify({ mode, zoom }));
+        } catch {
+          /* optional */
+        }
+    };
+    const scale = (n: number) => {
+      zoom = Math.max(
+        0.08,
+        Math.min(8, (img.width / img.naturalWidth || 1) * n)
+      );
+      mode = 'zoom';
+      redraw();
+    };
+    tool(tools, 'minus', 'Zoom out', () => scale(0.8));
+    tool(tools, 'plus', 'Zoom in', () => scale(1.25));
+    tool(tools, 'width', 'Fit width', () => {
+      mode = 'width';
+      redraw();
+    });
+    tool(tools, 'fit', 'Fit note', () => {
+      mode = 'fit';
+      redraw();
+    });
+    tool(tools, 'one', 'Actual size', () => {
+      mode = 'zoom';
+      zoom = 1;
+      redraw();
+    });
+    const toggle = () => {
+      const dialog = frame.closest<HTMLDialogElement>('dialog.ns-expanded');
+      if (dialog) dialog.close();
+      else enlarge(frame, redraw);
+    };
+    tool(tools, 'expand', 'Expand image', toggle);
+    view.ondblclick = toggle;
+    view.onwheel = (e) => {
+      if (
+        !e.ctrlKey &&
+        !frame.closest('.ns-expanded') &&
+        !location.hash.startsWith('#float=')
+      )
+        return;
+      e.preventDefault();
+      scale(e.deltaY > 0 ? 0.88 : 1.14);
+    };
+    view.onpointerdown = (e) => {
+      if (
+        view.scrollWidth <= view.clientWidth &&
+        view.scrollHeight <= view.clientHeight
+      )
+        return;
+      view.setPointerCapture(e.pointerId);
+      pan = {
+        x: e.clientX,
+        y: e.clientY,
+        l: view.scrollLeft,
+        t: view.scrollTop
+      };
+    };
+    view.onpointermove = (e) => {
+      if (pan) {
+        view.scrollLeft = pan.l + pan.x - e.clientX;
+        view.scrollTop = pan.t + pan.y - e.clientY;
+      }
+    };
+    view.onlostpointercapture = () => {
+      pan = undefined;
+    };
+    img.onload = redraw;
+    img.onerror = () => {
+      view.textContent = 'Image unavailable.';
+    };
+    img.src = url;
+    const ro = new ResizeObserver(redraw);
+    ro.observe(view);
+    if (f.source) previewLink(root, f.source);
+    return () => ro.disconnect();
+  }
+  if (kind === 'video' || kind === 'audio') {
+    const media = node(frame, kind);
+    media.controls = true;
+    media.preload = 'metadata';
+    media.src = url;
+    media.onerror = () =>
+      node(frame, 'div', 'ns-hint', 'Playback unavailable. Download to open.');
+    return () => {
+      media.onerror = null;
+      media.pause();
+      media.removeAttribute('src');
+      media.load();
+    };
+  }
+  if (kind === 'pdf' && !saveKey.startsWith('page:')) {
+    let disposed = false;
+    let releasePdf: (() => void) | undefined;
+    const base =
+      location.protocol === 'chrome-extension:'
+        ? location.origin + '/'
+        : '/assets/';
+    const load = async () => {
+      const modulePath = base + 'sticky-pdf.mjs';
+      const pdf = await import(/* @vite-ignore */ modulePath);
+      if (disposed) return;
+      pdf.GlobalWorkerOptions.workerSrc = base + 'sticky-pdf-worker.mjs';
+      const loadingTask = pdf.getDocument({
+        url,
+        isEvalSupported: false,
+        useSystemFonts: true
+      });
+      releasePdf = () => {
+        void loadingTask.destroy().catch(() => {});
+      };
+      const doc = await loadingTask.promise;
+      if (disposed) return;
+      const canvas = node(frame, 'canvas'),
+        bar = node(frame, 'div', 'ns-foot');
+      let current = 1,
+        working = false;
+      const draw = async (n: number) => {
+        if (working || n < 1 || n > doc.numPages) return;
+        working = true;
+        try {
+          const page = await doc.getPage(n);
+          const viewport = page.getViewport({
+            scale: Math.min(
+              2,
+              1400 / page.getViewport({ scale: 1 }).width,
+              2000 / page.getViewport({ scale: 1 }).height
+            )
+          });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvas, viewport }).promise;
+          current = n;
+          label.textContent = n + ' / ' + doc.numPages;
+        } catch {
+          if (!disposed) label.textContent = 'Page unavailable';
+        } finally {
+          working = false;
+        }
+      };
+      tool(bar, 'back', 'Previous page', () => draw(current - 1));
+      const label = node(bar, 'span');
+      tool(bar, 'next', 'Next page', () => draw(current + 1));
+      tool(bar, 'expand', 'Expand PDF', () => enlarge(frame, () => {}));
+      await draw(1);
+    };
+    void load().catch(() =>
+      node(
+        frame,
+        'div',
+        'ns-hint',
+        'Open PDF in the note editor or download it.'
+      )
+    );
+    return () => {
+      disposed = true;
+      releasePdf?.();
+    };
+  }
+  node(frame, 'small', 'ns-hint', f.name);
+  return () => {};
+}
+export function mountSurface(
+  host: HTMLElement,
+  editor: HTMLTextAreaElement | null,
+  scope: string,
+  compact = false
+) {
+  const style = node(host, 'style', '', surfaceCSS);
+  const bar = node(host, 'div', 'ns-inline');
+  const surface = node(host, 'div', 'ns-sheet');
+  const editorBox =
+    editor?.closest<HTMLElement>('.MuiTextField-root') || editor;
+  let files: Medium[] = [],
+    release: (() => void)[] = [],
+    reading = !editor,
+    activated = false,
+    plain = '',
+    design: Design = {},
+    change: ((text: string) => void) | undefined;
+  const paper = host.closest<HTMLElement>(
+    '#paper,.ns-paper,section[data-tone]'
+  );
+  function cleanup() {
+    for (const fn of release) fn();
+    release = [];
+    surface.replaceChildren();
+  }
+  const toggle = editor
+    ? tool(bar, 'read', 'Read note', () => {
+        activated = true;
+        if (host.closest('[data-inline]')) {
+          host.dispatchEvent(
+            new CustomEvent('finish-writing', { bubbles: true })
+          );
+          return;
+        }
+        reading = !reading;
+        render();
+        if (!reading) editor.focus();
+      })
+    : null;
+  function write(text: string) {
+    if (!editor) {
+      change?.(text);
+      return;
+    }
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value'
+    )?.set;
+    setter?.call(editor, text);
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    plain = text;
+  }
+  function insert(prefix: string, suffix = '', sample = '') {
+    if (
+      !editor ||
+      design.locked ||
+      editor.value.length + prefix.length + suffix.length + sample.length >
+        12000
+    )
+      return;
+    const { selectionStart: a, selectionEnd: b, value } = editor;
+    const middle = value.slice(a, b) || sample;
+    write(value.slice(0, a) + prefix + middle + suffix + value.slice(b));
+    reading = false;
+    activated = true;
+    render();
+    editor.focus();
+    editor.setSelectionRange(
+      a + prefix.length,
+      a + prefix.length + middle.length
+    );
+  }
+  if (editor) {
+    tool(bar, 'check', 'Add checklist item', () =>
+      insert(
+        editor.selectionStart &&
+          editor.value[editor.selectionStart - 1] !== '\n'
+          ? '\n[ ] '
+          : '[ ] '
+      )
+    );
+    tool(bar, 'mark', 'Highlight selection', () =>
+      insert('==', '==', 'Highlight')
+    );
+    tool(bar, 'title', 'Bold selection', () => insert('**', '**', 'Heading'));
+    tool(bar, 'link', 'Insert link or video', () => {
+      const href = prompt('Paste a link, YouTube or Vimeo URL');
+      if (href && web(href)) {
+        insert('\n' + href + '\n');
+        reading = !host.closest('[data-inline]');
+        render();
+      }
+    });
+  }
+  function render() {
+    cleanup();
+    const body = editor?.value ?? plain;
+    const hasMedia = files.some((f) => mediaKind(f.type) !== 'file');
+    const ref = !!editor && reading && hasMedia && !body.trim();
+    paper?.classList.toggle('ns-reference', ref);
+    if (editorBox) editorBox.classList.toggle('ns-hide', reading);
+    if (editor) editor.readOnly = !!design.locked;
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(reading));
+      toggle.title = host.closest('[data-inline]')
+        ? 'Done'
+        : reading
+          ? 'Edit content'
+          : 'Read note';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle
+        .querySelector('path')
+        ?.setAttribute('d', reading ? glyph.edit : glyph.read);
+      for (const b of Array.from(bar.querySelectorAll('button')).slice(1))
+        b.hidden = reading || !!design.locked;
+    }
+    surface.hidden = !reading && !hasMedia;
+    applyDesign(surface, design);
+    if (editor) applyDesign(editor, design);
+    if (editor) {
+      const computed = getComputedStyle(editor);
+      surface.style.fontFamily = computed.fontFamily;
+      surface.style.fontSize = computed.fontSize;
+      surface.style.lineHeight = computed.lineHeight;
+    }
+    if (
+      reading &&
+      !body.trim() &&
+      !hasMedia &&
+      !files.length &&
+      (scope.startsWith('page:') || host.closest('.reader'))
+    )
+      node(
+        surface,
+        'div',
+        'ns-hint',
+        design.locked ? 'Text locked' : 'Click to write'
+      );
+    const used = new Set<number>();
+    const show = (i: number) => {
+      const f = files[i];
+      if (!f || used.has(i)) return;
+      used.add(i);
+      if (
+        (!f.blob || mediaKind(f.type) === 'file') &&
+        (host.closest('.reader') || scope.startsWith('page:'))
+      ) {
+        const file = node(surface, 'button', 'ns-file');
+        file.type = 'button';
+        file.title = 'Manage in private editor';
+        file.innerHTML =
+          '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h6"/></svg>';
+        file.append(f.name);
+        file.onclick = () =>
+          surface.dispatchEvent(
+            new CustomEvent('private-edit', { bubbles: true })
+          );
+        return;
+      }
+      if (!f.blob) {
+        node(surface, 'div', 'ns-hint', f.name + ' · Open to load');
+        return;
+      }
+      const url = URL.createObjectURL(f.blob);
+      release.push(renderMedium(surface, f, url, scope, compact), () =>
+        URL.revokeObjectURL(url)
+      );
+    };
+    if (reading && body.trim()) {
+      let start = 0;
+      for (const token of body.matchAll(/\[\[media:([\da-f-]{36}|\d+)\]\]/gi)) {
+        const i =
+          token[1].length === 36
+            ? files.findIndex((f) => f.id === token[1])
+            : Number(token[1]) - 1;
+        const before = start;
+        if (token.index > before)
+          formatted(
+            surface,
+            body.slice(before, token.index),
+            design.locked || (!editor && !change)
+              ? undefined
+              : (changed) =>
+                  write(
+                    body.slice(0, before) + changed + body.slice(token.index)
+                  ),
+            before
+          );
+        if (files[i]) show(i);
+        else
+          node(
+            surface,
+            'div',
+            'ns-hint',
+            'Attachment unavailable on this device'
+          );
+        start = token.index + token[0].length;
+      }
+      const tail = body.slice(start);
+      if (tail)
+        formatted(
+          surface,
+          tail,
+          design.locked || (!editor && !change)
+            ? undefined
+            : (changed) => write(body.slice(0, start) + changed),
+          start
+        );
+    }
+    files.forEach((f, i) => {
+      if (
+        mediaKind(f.type) !== 'file' ||
+        compact ||
+        (reading && (host.closest('.reader') || scope.startsWith('page:')))
+      )
+        show(i);
+    });
+  }
+  function input() {
+    if (reading) render();
+  }
+  editor?.addEventListener('input', input);
+  return {
+    surface,
+    bar,
+    set(
+      items: Medium[],
+      text?: string,
+      d?: Design,
+      onChange?: (text: string) => void
+    ) {
+      files = items;
+      plain = text ?? plain;
+      design = d ?? design;
+      change = onChange;
+      if (editor && (scope.startsWith('page:') || host.closest('.reader')))
+        reading = true;
+      else if (editor && host.closest('[data-inline]')) reading = false;
+      else if (!activated && editor)
+        reading =
+          !!design.locked ||
+          (!editor.value.trim() &&
+            files.some((f) => mediaKind(f.type) !== 'file')) ||
+          (!editor.matches(':focus') &&
+            /\[.\] |https?:\/\/|==.+==|\[\[media:/.test(editor.value));
+      render();
+    },
+    update(d: Design) {
+      design = d;
+      if (editor) {
+        editor.readOnly = !!d.locked;
+        applyDesign(editor, d);
+      }
+      applyDesign(surface, d);
+      if (editor) {
+        const t = getComputedStyle(editor);
+        surface.style.fontFamily = t.fontFamily;
+        surface.style.fontSize = t.fontSize;
+        surface.style.lineHeight = t.lineHeight;
+      }
+    },
+    place(id: string) {
+      insert('[[media:' + id + ']]');
+    },
+    forget(id: string) {
+      if (editor && editor.value.includes('[[media:' + id + ']]'))
+        write(editor.value.replaceAll('[[media:' + id + ']]', ''));
+    },
+    mode(read: boolean) {
+      activated = true;
+      reading = read;
+      render();
+    },
+    read() {
+      reading = true;
+      activated = true;
+      render();
+    },
+    dispose() {
+      cleanup();
+      editor?.removeEventListener('input', input);
+      editorBox?.classList.remove('ns-hide');
+      paper?.classList.remove('ns-reference');
+      bar.remove();
+      surface.remove();
+      style.remove();
+    }
+  };
+}
+
+// Map a click in rendered text back to its source, including hidden formatting.
+export function writingPosition(event: MouseEvent, text: string) {
+  const el = event.target as HTMLElement;
+  if (
+    event.button !== 0 ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.metaKey ||
+    event.altKey ||
+    el.closest(
+      'button,input,textarea,label,video,audio,a,iframe,.ns-frame,.ns-view,dialog,.ns-overlay,[role=menu]'
+    )
+  )
+    return null;
+  const selection = el.ownerDocument.getSelection();
+  if (selection && !selection.isCollapsed && selection.containsNode(el, true))
+    return null;
+  const line = el.closest<HTMLElement>('[data-at]');
+  if (!line) return text.length;
+  const at = Number(line.dataset.at);
+  const p = el.ownerDocument.caretRangeFromPoint?.(
+    event.clientX,
+    event.clientY
+  );
+  if (!p || !line.contains(p.startContainer))
+    return Math.min(text.length, at + (line.textContent?.length || 0));
+  let index = at;
+  for (const child of Array.from(line.childNodes)) {
+    const emphasis =
+      child.nodeType === 1 && ['MARK', 'STRONG'].includes(child.nodeName);
+    if (child.contains(p.startContainer))
+      return Math.min(text.length, index + (emphasis ? 2 : 0) + p.startOffset);
+    index += (child.textContent?.length || 0) + (emphasis ? 4 : 0);
+  }
+  return Math.min(index, text.length);
+}
+
+export function watchWriting(root: HTMLElement, done: () => void) {
+  const doc = root.ownerDocument,
+    view = doc.defaultView!;
+  let composing = false,
+    pending = false,
+    timer = 0;
+  const blocked = () =>
+    !!doc.querySelector('dialog[open],[data-picking]') ||
+    !!doc.fullscreenElement;
+  function finish() {
+    if (blocked()) return;
+    if (composing) pending = true;
+    else done();
+  }
+  function away(e: Event) {
+    if (
+      !e.composedPath().includes(root) &&
+      !(e.target as Element)?.closest?.('dialog,[role=menu]')
+    )
+      finish();
+  }
+  function blur() {
+    view.clearTimeout(timer);
+    timer = view.setTimeout(() => {
+      if (!doc.hasFocus()) finish();
+    }, 140);
+  }
+  function start() {
+    composing = true;
+  }
+  function end() {
+    composing = false;
+    if (pending) {
+      pending = false;
+      view.setTimeout(finish, 0);
+    }
+  }
+  root.addEventListener('compositionstart', start);
+  root.addEventListener('compositionend', end);
+  root.addEventListener('finish-writing', finish);
+  doc.addEventListener('pointerdown', away, true);
+  doc.addEventListener('focusin', away, true);
+  // An attached editor receives outside clicks from its owning content script.
+  // Chromium also blurs a subframe when revealing or resizing it.
+  if (view === view.top) view.addEventListener('blur', blur);
+  return () => {
+    view.clearTimeout(timer);
+    root.removeEventListener('compositionstart', start);
+    root.removeEventListener('compositionend', end);
+    root.removeEventListener('finish-writing', finish);
+    doc.removeEventListener('pointerdown', away, true);
+    doc.removeEventListener('focusin', away, true);
+    view.removeEventListener('blur', blur);
+  };
+}

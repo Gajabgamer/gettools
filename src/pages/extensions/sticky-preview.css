@@ -159,35 +159,15 @@
 .demo-float:has(.demo-grip:active) .demo-paper {
   box-shadow: 0 10px 22px #37332538;
 }
-.demo-anchor [data-tone='0'],
-.demo-anchor[data-tone='0'] {
-  --tone: #ffd160;
-  --paper: #fff0b5;
-}
-.demo-anchor [data-tone='1'],
-.demo-anchor[data-tone='1'] {
-  --tone: #78d7a4;
-  --paper: #d5f5df;
-}
-.demo-anchor [data-tone='2'],
-.demo-anchor[data-tone='2'] {
-  --tone: #89bffd;
-  --paper: #daecff;
-}
-.demo-anchor [data-tone='3'],
-.demo-anchor[data-tone='3'] {
-  --tone: #fa9fb1;
-  --paper: #ffe0e6;
-}
 .demo-paper {
   background: var(--paper);
-  color: #332a13;
+  color: var(--ink);
   border-radius: 12px;
   box-shadow: 0 5px 15px #37332522;
   overflow: hidden;
 }
 .demo-paper > div {
-  background: var(--tone);
+  background: var(--spot);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -219,13 +199,14 @@
 }
 .demo-paper footer {
   display: flex;
-  gap: 9px;
-  padding: 7px 15px 14px;
+  gap: clamp(4px, 1.4cqw, 9px);
+  align-items: center;
+  padding: 7px 14px 14px;
 }
 .demo-paper footer button,
 .demo-marker {
-  background: var(--tone);
-  color: #332a13;
+  background: var(--spot);
+  color: var(--ink);
   border: 1px solid #34260824;
   border-radius: 50%;
   width: 23px;
@@ -254,8 +235,8 @@
     height: 81px;
   }
   .demo-paper footer button {
-    height: 28px;
-    width: 28px;
+    height: clamp(20px, 7cqw, 28px);
+    width: clamp(20px, 7cqw, 28px);
   }
   .demo-window {
     padding-bottom: 14px;

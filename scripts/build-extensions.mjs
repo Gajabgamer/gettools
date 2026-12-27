@@ -187,7 +187,20 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
     }
   } else addDirToZip(zip, extDir, ext.zipFolder);
 
+  if (['sticky-notes','pocket'].includes(ext.slug)) {
+    const files = await esbuild.build({
+      entryPoints: ['src/pages/extensions/noteFiles.ts'], bundle: true,
+      define:{__NOTE_PLAYER__:JSON.stringify(process.argv.includes('--local-sticky-notes')?'http://localhost:8794':'https://toolso.me')},
+      format: 'iife', globalName: 'noteFiles', write: false, target: 'chrome110'
+    });
+    zip.file(ext.zipFolder + '/files.js', files.outputFiles[0].contents);
+    zip.file(ext.zipFolder + '/pocket-copy.js', fs.readFileSync(path.join(SHARED_DIR, 'pocket-copy.js')));
+  }
   if (ext.slug === 'sticky-notes') {
+    for (const suffix of ['', '.worker']) {
+      zip.file(ext.zipFolder + '/sticky-pdf' + (suffix ? '-worker' : '') + '.mjs', fs.readFileSync(path.join(ROOT, 'node_modules/pdfjs-dist/build/pdf'+suffix+'.min.mjs')));
+    }
+    zip.file(ext.zipFolder+'/pdfjs-LICENSE.txt',fs.readFileSync(path.join(ROOT,'node_modules/pdfjs-dist/LICENSE')));
     const { outputFiles } = await esbuild.build({
       entryPoints: ['src/pages/extensions/noteTools.ts'],
       loader: { '.woff2': 'dataurl' },
@@ -195,6 +208,12 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
       write: false, target: 'chrome110'
     });
     zip.file(ext.zipFolder + '/note-tools.js', outputFiles[0].contents);
+    // Only this gated shell may be framed. Never expose popup.html or its scripts.
+    const inline = fs.readFileSync(path.join(extDir,'popup.html'),'utf8')
+      .replace(/<script src="note-tools\.js"[\s\S]*?<script src="popup\.js" defer><\/script>/, '<script src="inline.js" defer></script>')
+      .replace('<body>', '<body hidden>');
+    if (!inline.includes('src="inline.js"') || inline.includes('src="popup.js"')) throw Error('Check the private Sticky Notes frame entry');
+    zip.file(ext.zipFolder + '/inline.html', inline);
     if (process.argv.includes('--local-sticky-notes')) {
       const local = 'http://localhost:8794';
       manifest.externally_connectable.matches = ['http://localhost/*'];
@@ -283,7 +302,7 @@ async function main() {
     return;
   }
   // Isolated test builds stay out of public downloads and release metadata.
-  const preview = ['desk', 'sticky-notes', 'to-do', 'timer'].find((slug) =>
+  const preview = ['desk','pocket', 'sticky-notes', 'to-do', 'timer'].find((slug) =>
     process.argv.includes('--' + slug)
   );
   if (preview) {

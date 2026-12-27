@@ -162,7 +162,13 @@ async function refreshAccess() {
   const { origins = [] } = await chrome.permissions.getAll();
   const data = await chrome.storage.local.get(null);
   defaults = data.noteDefaults || {};
-  noteTools.styleEditor(el('preview'), defaults);
+  const sample = el('preview');
+  Object.entries(noteTools.notePaint(defaults.tone)).forEach(([key, value]) =>
+    sample.style.setProperty(key, value)
+  );
+  noteTools.styleEditor(sample, defaults);
+  noteTools.applyDesign(sample, defaults.design || { paper: 'rules' });
+  sample.style.backgroundColor = 'var(--paper)';
   el('remember').checked = !!data.remember;
   el('forget').hidden = !Object.keys(data).some((key) =>
     key.startsWith('return:')
@@ -224,9 +230,10 @@ el('forget').onclick = async () => {
 el('appearance').onclick = (e) =>
   noteTools.chooseStyle(
     e.currentTarget,
-    { ...defaults, text: el('preview').textContent, tone: 0 },
+    { tone: 0, ...defaults, text: el('preview').textContent },
     {},
-    (style) => chrome.storage.local.set({ noteDefaults: style }),
+    (style) =>
+      chrome.storage.local.set({ noteDefaults: { ...defaults, ...style } }),
     true
   );
 chrome.permissions.onAdded.addListener(refreshAccess);
@@ -236,3 +243,73 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 window.addEventListener('focus', refreshAccess);
 refreshAccess();
+
+const vault = el('deviceFiles');
+noteFiles.mount(vault, { owner: 'device', id: 'pocket', drop: vault });
+let pocketOwner, dispose;
+async function refreshTrash() {
+  const data = await chrome.storage.local.get(null);
+  const box = el('trashItems');
+  box.replaceChildren();
+  for (const [key, value] of Object.entries(data)) {
+    if (!key.startsWith('trash:')) continue;
+    const n = value.record;
+    const row = document.createElement('div');
+    row.className = 'line';
+    const name = document.createElement('span');
+    name.textContent = noteTools.name(n);
+    row.append(name);
+    for (const [label, type] of [
+      ['Restore', 'restoreLocal'],
+      ['Delete forever', 'destroyLocal']
+    ]) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = async () => {
+        if (
+          type === 'destroyLocal' &&
+          !confirm(
+            'Delete this note and its files permanently? Back up first if needed.'
+          )
+        )
+          return;
+        await send({ type, id: n.id }).catch((e) => message(e.message));
+      };
+      row.append(b);
+    }
+    box.append(row);
+  }
+  el('trash').hidden = !box.children.length;
+  const owner = data.desk?.account;
+  if (owner !== pocketOwner) {
+    dispose?.();
+    pocketOwner = owner;
+    const host = el('accountFiles');
+    host.replaceChildren();
+    if (owner) {
+      const h = document.createElement('h3');
+      h.textContent = 'Desk · ' + owner.slice(0, 6);
+      host.append(h);
+      dispose = noteFiles.mount(host, { owner, id: 'pocket', drop: host });
+    }
+  }
+}
+action('backup', async () => {
+  if (
+    !confirm(
+      'Download notes, Trash, Pocket and all local attachments for this device and the connected account?'
+    )
+  )
+    return;
+  const data = await chrome.storage.local.get(null);
+  const notes = Object.entries(data).flatMap(([key, value]) => {
+    const trash = key.startsWith('trash:');
+    const n = trash ? value.record : value;
+    if (!n?.id || typeof n.text !== 'string') return [];
+    const { cloud, suggestion, ...safe } = n;
+    return [{ ...safe, deleted: trash || !!n.deleted }];
+  });
+  await noteFiles.backup(['device', data.desk?.account].filter(Boolean), notes);
+});
+chrome.storage.local.onChanged.addListener(refreshTrash);
+refreshTrash();

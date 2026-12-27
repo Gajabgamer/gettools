@@ -6,6 +6,8 @@
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="popup.css" />
     <script src="note-tools.js" defer></script>
+    <script src="files.js" defer></script>
+    <script src="pocket-copy.js" defer></script>
     <script src="common.js" defer></script>
     <script src="popup.js" defer></script>
   </head>
@@ -13,21 +15,57 @@
     <header>
       <img width="30" height="30" src="brand.png" alt="" />
       <div>
-        <small>Toolso.me</small>
+        <a
+          class="wordmark"
+          href="https://toolso.me/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open Toolso.me in a new tab"
+          >Tool<span>so.me</span></a
+        >
         <h1>Sticky Notes</h1>
       </div>
       <button id="new" disabled><i data-icon="plus"></i>New</button>
+      <button id="capture" hidden aria-label="Capture" title="Capture">
+        <i data-icon="camera"></i>
+      </button>
       <button id="sync" title="Manage sync" aria-label="Manage sync">
         <i data-icon="cloud"></i>
       </button>
-      <button id="settings" title="Settings" aria-label="Settings">
+      <button id="settings" title="Extension settings" aria-label="Settings">
         <i data-icon="settings"></i>
       </button>
     </header>
     <main inert>
       <section id="paper" data-tone="0">
         <div class="row">
+          <button
+            id="moveWindow"
+            title="Move note"
+            aria-label="Move note"
+            hidden
+          >
+            <i data-icon="drag"></i>
+          </button>
           <span id="scope"></span>
+          <button
+            id="switchQuick"
+            title="Switch quick notes"
+            aria-label="Switch quick notes"
+            hidden
+          >
+            <i data-icon="stack"></i>
+          </button>
+          <button
+            id="noteSettings"
+            aria-label="Note settings"
+            title="Note settings"
+          >
+            <i data-icon="settings"></i>
+          </button>
+          <button id="more" aria-label="Note options" title="Note options">
+            <i data-icon="more"></i>
+          </button>
           <button id="show" title="Show note on this page" hidden>Show</button>
           <button
             id="detach"
@@ -37,6 +75,16 @@
           >
             <i data-icon="unlink"></i>
           </button>
+          <button
+            id="float"
+            aria-label="Open floating note"
+            title="Open floating note"
+          >
+            <i data-icon="open"></i>
+          </button>
+          <button id="top" aria-label="Keep on top" title="Keep on top" hidden>
+            <i data-icon="pin"></i>
+          </button>
           <button id="pin" aria-label="Pin note" title="Pin note">
             <i data-icon="pin"></i>
           </button>
@@ -44,6 +92,13 @@
             <i data-icon="trash"></i>
           </button>
         </div>
+        <nav id="ns-tabs" aria-label="Note settings" hidden>
+          <button data-panel="look">Appearance</button
+          ><button data-panel="where">Placement</button
+          ><button data-panel="when">Behavior</button
+          ><button data-panel="access">Accessibility</button>
+        </nav>
+        <div id="ns-config" hidden></div>
         <input
           id="title"
           dir="auto"
@@ -54,21 +109,43 @@
         />
         <textarea
           id="editor"
+          maxlength="12000"
           aria-label="Note"
           dir="auto"
           placeholder="Write a quick note…"
           spellcheck="false"
         ></textarea>
+        <div id="attachments"></div>
         <div class="row bottom">
           <div class="palette"></div>
           <button id="style" aria-label="Text style" title="Text style">
             Aa
           </button>
           <small id="saved">Saved locally</small>
-          <button id="more" aria-label="Note options" title="Note options">
-            <i data-icon="more"></i>
-          </button>
         </div>
+        <div id="ns-actions" hidden>
+          <button id="ns-reset">Reset style</button
+          ><button id="ns-cancel">Cancel</button
+          ><button id="ns-apply">Save</button>
+        </div>
+        <button
+          id="resizeWindow"
+          title="Resize note"
+          aria-label="Resize note"
+          hidden
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          >
+            <path d="M4 13l9-9m-4 9 4-4" />
+          </svg>
+        </button>
       </section>
       <section id="placement" aria-label="Stick note to">
         <b>Stick to</b>
@@ -86,6 +163,7 @@
         ><input type="checkbox" id="remember" />Save page links on this device
         to reopen notes</label
       >
+      <button id="retry-edit" hidden>Retry save</button>
       <p id="message" role="alert" hidden></p>
       <div class="row" id="undo" hidden>Note deleted<button>Undo</button></div>
       <div class="row" id="filters">
