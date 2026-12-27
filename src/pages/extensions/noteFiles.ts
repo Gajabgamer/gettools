@@ -400,13 +400,17 @@ export function mount(
           'Insert link'
         )
       ) {
-        editor.setRangeText(
-          '\n' + url + '\n',
-          editor.selectionStart,
-          editor.selectionEnd,
-          'end'
-        );
-        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        const link = '\n' + url + '\n';
+        if (surface) surface.insert(link);
+        else {
+          editor.setRangeText(
+            link,
+            editor.selectionStart,
+            editor.selectionEnd,
+            'end'
+          );
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         if (!host.closest('[data-inline]')) surface?.read();
       }
       return;

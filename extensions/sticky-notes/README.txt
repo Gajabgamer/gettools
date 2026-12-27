@@ -1,4 +1,4 @@
-Toolso.me Sticky Notes • Beta 0.10.1
+Toolso.me Sticky Notes • Beta 0.11.0
 
 To install, extract the ZIP to a folder you plan to keep. Open
 chrome://extensions or edge://extensions, turn on Developer mode and choose
@@ -23,7 +23,9 @@ pinning is blocked, select the pin in the regular window. Use the gear for setti
 and the three-dot menu to delete. In Element mode click a target or press
 Escape to cancel. A dotted line points to the target when you reopen it.
 
-Read note displays checklists, **bold text**, ==highlights== and links.
+Select text and choose Highlight or Bold (T) to see formatting as you edit.
+You can also turn on a style before typing. Ctrl+B toggles bold.
+Read note displays checklists, formatting and links.
 Use the pencil to edit again. Images, video clips and audio appear in the
 note. Double-click an image to expand it. PDFs open in the extension editor
 or Desk. For a mixed note, choose Place at cursor in a file menu. The editor

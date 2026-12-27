@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Toolso.me Sticky Notes",
   "description": "Write notes on this device or sync selected notes with your Toolso.me Desk. Attach reminders to pages, sites and elements.",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "web_accessible_resources": [
     {
       "resources": ["inline.html"],

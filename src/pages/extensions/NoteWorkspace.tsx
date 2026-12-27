@@ -271,8 +271,7 @@ function CardContent({
               api(action, { ...data, id: base.id, account }, '/api/notes/files')
     });
     host.dispatchEvent(new CustomEvent('reading', { detail: false }));
-    input.focus({ preventScroll: true });
-    input.setSelectionRange(caret, caret);
+    paper.focusWriting(input, caret);
     async function flush() {
       clearTimeout(timer);
       if (busy) return;

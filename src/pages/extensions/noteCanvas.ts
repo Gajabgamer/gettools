@@ -1,3 +1,5 @@
+import { mountWriting, focusWriting } from './noteWriting';
+import { noteLines } from './noteMarkup';
 // Shared by the extension's isolated page, floating window and Desk.
 // The text remains plain text for older clients. No user markup is inserted as HTML.
 export type Medium = {
@@ -76,9 +78,25 @@ export const surfaceCSS = `
 .ns-sheet[hidden],.ns-hide{display:none!important}
 .ns-sheet *{box-sizing:border-box}.ns-inline [hidden]{display:none!important}
 .ns-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.ns-text mark{background:#ffc54099;color:inherit;border-radius:3px}
+.ns-source,.ns-write[hidden]{display:none!important}
+.ns-write{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;cursor:text;outline:none;scrollbar-width:thin;user-select:text;box-sizing:border-box}
+.ns-write:empty::before{content:attr(data-hint);opacity:.62;pointer-events:none}
+.ns-write strong{font-weight:700}
+.ns-write .ns-edit-check{display:inline-block;position:relative;vertical-align:-2px;overflow:hidden;white-space:nowrap;width:15px;height:15px;margin-right:7px;border-radius:4px;border:1.4px solid #55452e85;background:#ffffff59;color:transparent;cursor:pointer;box-sizing:border-box;user-select:none}
+.ns-write .ns-edit-check:hover{border-color:#685735}
+.ns-write .ns-edit-check[aria-checked=true]{background:#3f56bb;border-color:#3f56bb}
+.ns-write .ns-edit-check[aria-checked=true]::after{content:"";position:absolute;top:1px;left:4px;width:4px;height:8px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ns-inline button.ns-btn[aria-pressed=true]:not(:first-child){background:#44321122;box-shadow:inset 0 0 0 1px #44321132}
+.ns-inline button.ns-btn[aria-label="Highlight selection"][aria-pressed=true]{background:#ffbd368c}
+.ns-text mark,.ns-write mark{background:#ffc54099;color:inherit;border-radius:3px}
 .ns-sheet .ns-tick{display:flex;align-items:baseline;gap:7px;cursor:pointer;font:inherit;margin:0}
-.ns-tick input{margin:0;accent-color:#364dc1;flex:none;width:15px;height:15px}
+.ns-sheet .ns-tick input{appearance:none;display:inline-grid;place-content:center;align-self:flex-start;flex:none;margin:calc((1lh - 15px)/2) 0 0;font:inherit;width:15px;height:15px;border-radius:4px;border:1.4px solid #55452e85;background:#ffffff59;cursor:pointer}
+.ns-sheet .ns-tick input:enabled:hover{border-color:#685735;background:#ffffff9c}
+.ns-sheet .ns-tick input:checked{background:#3f56bb;border-color:#3f56bb}
+.ns-sheet .ns-tick input:checked:enabled:hover{background:#354aab}
+.ns-sheet .ns-tick input:checked::after{content:"";width:4px;height:8px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.ns-sheet .ns-tick input:focus-visible{outline:2px solid #3f56bb;outline-offset:2px}
+@media(forced-colors:active){.ns-sheet .ns-tick input{appearance:auto}.ns-sheet .ns-tick input:checked::after{content:none}}
 .ns-tick input:checked+span{text-decoration:line-through;opacity:.6}
 .ns-sheet .ns-link{display:flex;align-items:center;gap:9px;text-decoration:none;font:600 13px/1.3 system-ui;background:#ffffff6b;color:#23357e;border-radius:9px;padding:9px;margin:4px 0;overflow:hidden}
 .ns-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -267,11 +285,26 @@ export function formatted(
   start = 0
 ) {
   const wrap = node(root, 'div', 'ns-text');
-  const lines = text.split('\n');
-  let offset = start;
-  lines.forEach((line, index) => {
-    const at = offset;
-    offset += line.length + 1;
+  let saved = text;
+  noteLines(text).forEach(({ line, at: rawAt, source, flags }) => {
+    const at = start + rawAt;
+    function renderText(parent: HTMLElement, pos = 0) {
+      while (pos < line.length) {
+        const first = pos,
+          offset = source[first],
+          style = flags[offset];
+        while (
+          ++pos < line.length &&
+          source[pos] === source[pos - 1] + 1 &&
+          flags[source[pos]] === style
+        ) {}
+        const run = node(parent, 'span');
+        run.dataset.source = String(start + offset);
+        const mark = style & 1 ? node(run, 'mark') : run;
+        const content = style & 2 ? node(mark, 'strong') : mark;
+        content.textContent = line.slice(first, pos);
+      }
+    }
     if (/^https?:\/\/\S+$/i.test(line.trim()) && previewLink(wrap, line.trim()))
       return;
     const inline = line.match(
@@ -297,21 +330,20 @@ export function formatted(
       box.type = 'checkbox';
       box.checked = tick[1] !== ' ';
       box.disabled = !change;
-      node(label, 'span', '', tick[2]);
+      const prefix = line.length - tick[2].length;
+      renderText(node(label, 'span'), prefix);
+      const state = source[prefix - 3];
       box.onchange = () => {
-        lines[index] = (box.checked ? '[x] ' : '[ ] ') + tick[2];
-        change?.(lines.join('\n'));
+        saved =
+          saved.slice(0, state) +
+          (box.checked ? 'x' : ' ') +
+          saved.slice(state + 1);
+        change?.(saved);
       };
     } else {
       const p = node(wrap, 'div');
       p.dataset.at = String(at);
-      for (const bit of line.split(/(==[^=\n]+==|\*\*[^*\n]+\*\*)/g)) {
-        if (bit.startsWith('==') && bit.endsWith('==') && bit.length > 4)
-          node(p, 'mark', '', bit.slice(2, -2));
-        else if (bit.startsWith('**') && bit.endsWith('**') && bit.length > 4)
-          node(p, 'strong', '', bit.slice(2, -2));
-        else p.append(bit);
-      }
+      renderText(p);
       if (!line) p.append(root.ownerDocument.createElement('br'));
     }
   });
@@ -608,7 +640,7 @@ export function mountSurface(
         }
         reading = !reading;
         render();
-        if (!reading) editor.focus();
+        if (!reading) focusWriting(editor);
       })
     : null;
   function write(text: string) {
@@ -624,39 +656,30 @@ export function mountSurface(
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     plain = text;
   }
-  function insert(prefix: string, suffix = '', sample = '') {
-    if (
-      !editor ||
-      design.locked ||
-      editor.value.length + prefix.length + suffix.length + sample.length >
-        12000
-    )
-      return;
-    const { selectionStart: a, selectionEnd: b, value } = editor;
-    const middle = value.slice(a, b) || sample;
-    write(value.slice(0, a) + prefix + middle + suffix + value.slice(b));
+  let writing: ReturnType<typeof mountWriting> | undefined;
+  function insert(value: string) {
+    if (!editor || design.locked || writing?.insert(value)) return;
+    const { selectionStart: a, selectionEnd: b } = editor;
+    if (value === '[ ] ' && a && editor.value[a - 1] !== '\n')
+      value = '\n' + value;
+    const next = editor.value.slice(0, a) + value + editor.value.slice(b);
+    if (next.length > 12000) return;
+    write(next);
     reading = false;
     activated = true;
     render();
-    editor.focus();
-    editor.setSelectionRange(
-      a + prefix.length,
-      a + prefix.length + middle.length
-    );
+    focusWriting(editor, a + value.length);
   }
-  if (editor) {
-    tool(bar, 'check', 'Add checklist item', () =>
-      insert(
-        editor.selectionStart &&
-          editor.value[editor.selectionStart - 1] !== '\n'
-          ? '\n[ ] '
-          : '[ ] '
-      )
+  if (editor && editorBox) {
+    tool(bar, 'check', 'Add checklist item', () => insert('[ ] '));
+    const mark = tool(
+      bar,
+      'mark',
+      'Highlight selection',
+      () => writing?.format(1)
     );
-    tool(bar, 'mark', 'Highlight selection', () =>
-      insert('==', '==', 'Highlight')
-    );
-    tool(bar, 'title', 'Bold selection', () => insert('**', '**', 'Heading'));
+    const bold = tool(bar, 'title', 'Bold selection', () => writing?.format(2));
+    writing = mountWriting(editor, editorBox, write, bold, mark);
     tool(bar, 'link', 'Insert link or video', () => {
       const href = prompt('Paste a link, YouTube or Vimeo URL');
       if (href && web(href)) {
@@ -691,6 +714,10 @@ export function mountSurface(
     surface.hidden = !reading && !hasMedia;
     applyDesign(surface, design);
     if (editor) applyDesign(editor, design);
+    if (writing) {
+      writing.update(reading);
+      applyDesign(writing.field, design);
+    }
     if (editor) {
       const computed = getComputedStyle(editor);
       surface.style.fontFamily = computed.fontFamily;
@@ -792,6 +819,7 @@ export function mountSurface(
   }
   function input() {
     if (reading) render();
+    else if (writing?.active()) writing.update(false);
   }
   editor?.addEventListener('input', input);
   return {
@@ -816,7 +844,10 @@ export function mountSurface(
           (!editor.value.trim() &&
             files.some((f) => mediaKind(f.type) !== 'file')) ||
           (!editor.matches(':focus') &&
-            /\[.\] |https?:\/\/|==.+==|\[\[media:/.test(editor.value));
+            !writing?.active() &&
+            /\[.\] |https?:\/\/|==[\s\S]+?==|\*\*[\s\S]+?\*\*|\[\[media:/.test(
+              editor.value
+            ));
       render();
     },
     update(d: Design) {
@@ -826,6 +857,10 @@ export function mountSurface(
         applyDesign(editor, d);
       }
       applyDesign(surface, d);
+      if (writing) {
+        writing.update(reading);
+        applyDesign(writing.field, d);
+      }
       if (editor) {
         const t = getComputedStyle(editor);
         surface.style.fontFamily = t.fontFamily;
@@ -833,6 +868,7 @@ export function mountSurface(
         surface.style.lineHeight = t.lineHeight;
       }
     },
+    insert,
     place(id: string) {
       insert('[[media:' + id + ']]');
     },
@@ -852,6 +888,7 @@ export function mountSurface(
     },
     dispose() {
       cleanup();
+      writing?.dispose();
       editor?.removeEventListener('input', input);
       editorBox?.classList.remove('ns-hide');
       paper?.classList.remove('ns-reference');
@@ -889,15 +926,11 @@ export function writingPosition(event: MouseEvent, text: string) {
   );
   if (!p || !line.contains(p.startContainer))
     return Math.min(text.length, at + (line.textContent?.length || 0));
-  let index = at;
-  for (const child of Array.from(line.childNodes)) {
-    const emphasis =
-      child.nodeType === 1 && ['MARK', 'STRONG'].includes(child.nodeName);
-    if (child.contains(p.startContainer))
-      return Math.min(text.length, index + (emphasis ? 2 : 0) + p.startOffset);
-    index += (child.textContent?.length || 0) + (emphasis ? 4 : 0);
-  }
-  return Math.min(index, text.length);
+  const run =
+    p.startContainer.parentElement?.closest<HTMLElement>('[data-source]');
+  if (run)
+    return Math.min(text.length, Number(run.dataset.source) + p.startOffset);
+  return Math.min(at + p.startOffset, text.length);
 }
 
 export function watchWriting(root: HTMLElement, done: () => void) {

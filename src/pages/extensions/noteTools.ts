@@ -1,3 +1,4 @@
+export { focusWriting } from './noteWriting';
 export {
   mountSurface,
   applyDesign,
