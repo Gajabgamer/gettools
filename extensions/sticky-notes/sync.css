@@ -120,3 +120,262 @@ input {
 #progress {
   font-variant-numeric: tabular-nums;
 }
+@font-face {
+  font-family: DM Sans;
+  src: url(dm-sans.woff2) format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f6fb, #17191e);
+  --soft: light-dark(#f2f4fa, #30343e);
+  --line: light-dark(#e2e5ee, #383d47);
+  --surface: light-dark(#fff, #22252d);
+  --text: light-dark(#1e263a, #f5f6fa);
+  --muted: light-dark(#59647b, #b8bed0);
+  --tint: light-dark(#e6eaff, #353c60);
+}
+body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 720px);
+  gap: clamp(24px, 5vw, 72px);
+  width: min(100%, 1100px);
+  padding: 36px 28px 60px;
+  font:
+    14px/1.55 'DM Sans',
+    system-ui,
+    sans-serif;
+  box-sizing: border-box;
+}
+aside {
+  position: sticky;
+  top: 26px;
+  align-self: start;
+}
+.brandHome {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 4px 12px 26px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -0.55px;
+  line-height: 1.25;
+}
+.brandHome small {
+  display: block;
+  font-size: 13px;
+  color: inherit;
+  letter-spacing: -0.4px;
+}
+.brandHome strong {
+  color: var(--accent);
+}
+#sections {
+  display: grid;
+  gap: 3px;
+}
+#sections button {
+  color: var(--muted);
+  padding: 10px 14px;
+  gap: 12px;
+  font-weight: 550;
+}
+#sections button:nth-child(9) {
+  margin-top: 18px;
+}
+#sections button[aria-current='page'],
+#myBoard {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 700;
+}
+#sections small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#switchPanel,
+[data-panel].inactive {
+  display: none;
+}
+main {
+  min-width: 0;
+}
+header {
+  justify-content: space-between;
+  line-height: 1.35;
+}
+header small {
+  font-size: 13px;
+  font-weight: 550;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+section {
+  border-radius: 18px;
+  padding: clamp(18px, 3vw, 32px);
+  box-shadow: 0 3px 12px #23325204;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 680;
+}
+.setting + .line,
+.setting + h2,
+#startupList + h2,
+#accessControls + .line {
+  margin-top: 26px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 !important;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  border-top: 0 !important;
+  font-weight: 500;
+}
+.setting:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+main button:not(.primary, .palette button, .nt-sheet button, .nt-bin button) {
+  padding: 9px 13px;
+  background: var(--soft);
+  font-size: 13px;
+}
+main #myBoard {
+  padding: 10px 14px;
+}
+button {
+  font-family: inherit;
+}
+.setting button {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+.setting button svg {
+  flex: none;
+  width: 14px;
+}
+.setting input[type='checkbox'] {
+  appearance: none;
+  border: 0;
+  width: 35px;
+  height: 21px;
+  background: light-dark(#b2bbca, #626878);
+  border-radius: 18px;
+  cursor: pointer;
+  margin: 0;
+}
+.setting input[type='checkbox']:checked {
+  background: #4e5fdb;
+}
+.setting input[type='checkbox']::before {
+  display: block;
+  content: '';
+  width: 15px;
+  height: 15px;
+  margin: 3px;
+  border-radius: 50%;
+  background: white;
+}
+.setting input[type='checkbox']:checked::before {
+  transform: translateX(14px);
+}
+#alpha {
+  width: min(50%, 210px);
+  margin-left: auto;
+}
+#preview {
+  min-height: 94px;
+  box-sizing: border-box;
+  margin: 18px 0 8px;
+  border-top-width: 22px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px #15223b0b;
+}
+#preview + .setting .palette {
+  gap: 9px;
+}
+.setting .palette button {
+  width: 24px;
+  height: 24px;
+}
+#resetLook {
+  margin-top: 20px;
+}
+#startupList label {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#error {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#deviceFiles,
+#accountFiles {
+  margin-top: 14px;
+}
+a {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  body {
+    display: block;
+    padding: 14px;
+  }
+  aside {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: static;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  #sections {
+    display: none;
+  }
+  #switchPanel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    padding: 9px;
+    background: var(--surface);
+  }
+  .brandHome {
+    margin: 0;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .brandHome img {
+    width: 31px;
+    height: 31px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  header {
+    height: 56px;
+  }
+  .setting {
+    flex-wrap: wrap;
+  }
+  .setting button {
+    font-size: 12px;
+  }
+  #myBoard {
+    white-space: nowrap;
+  }
+}

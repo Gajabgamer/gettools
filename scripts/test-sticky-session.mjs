@@ -180,6 +180,7 @@ try {
       focused: true
     })
   );
+  await p.locator('#find').click();
   await p.locator('.item').filter({ hasText: 'Bring both maps' }).click();
   await expect(pip.locator('.ns-text')).toHaveText('Bring both maps');
   expect(context.pages()).toHaveLength(3);
@@ -240,7 +241,7 @@ try {
     .poll(async () => {
       point = await run('Runtime.evaluate', {
         expression:
-          "(()=>{const b=document.querySelector('.item');if(!b)return;const r=b.getBoundingClientRect();return {x:r.x+24,y:r.y+10}})()",
+          "(()=>{if(document.querySelector('#drawer')?.inert){document.querySelector('#find').click();return}const b=document.querySelector('.item');if(!b)return;const r=b.getBoundingClientRect();return {x:r.x+24,y:r.y+10}})()",
         returnByValue: true
       });
       return !!point;
@@ -292,6 +293,7 @@ try {
   await p.goto(root + 'popup.html');
   await expect(p.locator('.item')).toHaveCount(3);
   const fallback = context.waitForEvent('page');
+  await p.locator('#find').click();
   await p.locator('.item').first().click();
   const regular = await fallback;
   await expect(regular.locator('#message')).toContainText('Select the pin');

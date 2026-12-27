@@ -9,7 +9,8 @@ import {
   Menu,
   MenuItem,
   TextField,
-  Tooltip
+  Tooltip,
+  Snackbar
 } from '@mui/material';
 import {
   AddRounded,
@@ -219,8 +220,16 @@ function Preview({
           { rootMargin: '120px' }
         )
       : null;
+    const linked = (event: Event) => {
+      if ((event as CustomEvent).detail === note.id)
+        void files.localMedia(account, note.id).then((rows) => {
+          if (!disposed) show(rows);
+        });
+    };
+    window.addEventListener('board-media', linked);
     observer?.observe(el);
     return () => {
+      window.removeEventListener('board-media', linked);
       disposed = true;
       observer?.disconnect();
       ui.dispose();
@@ -336,7 +345,7 @@ function CardContent({
         aria-hidden={caret !== null}
         style={caret === null ? undefined : { visibility: 'hidden' }}
         onClick={(e) => {
-          if (!note.design?.locked)
+          if (!window.getSelection()?.toString() && !note.design?.locked)
             start(paper.writingPosition(e.nativeEvent, note.text));
         }}
         onKeyDown={(e) => {
@@ -508,7 +517,9 @@ export default function NoteWorkspace({
     alive = useRef(true);
   const history = useRef<Layout[]>([]),
     future = useRef<Layout[]>([]);
-  const [area, choose] = useState('inbox'),
+  const [area, choose] = useState(
+      () => localStorage.getItem('notes.area.' + account) || 'inbox'
+    ),
     [mode, switchMode] = useState<Mode>(() =>
       matchMedia('(max-width:700px)').matches ? 'Grid' : 'Board'
     );
@@ -562,10 +573,12 @@ export default function NoteWorkspace({
     check();
     const t = setInterval(check, 15000);
     window.addEventListener('online', check);
+    window.addEventListener('desk-board-refresh', check);
     return () => {
       alive.current = false;
       clearInterval(t);
       window.removeEventListener('online', check);
+      window.removeEventListener('desk-board-refresh', check);
     };
   }, [refresh, error]);
   const board = layout.boards.find((b) => b.id === area) || layout.boards[0];
@@ -702,8 +715,19 @@ export default function NoteWorkspace({
     cancel: () => void
   ) {
     const el = e.currentTarget as HTMLElement;
+    e.preventDefault();
     el.setPointerCapture(e.pointerId);
+    const threshold = e.pointerType === 'touch' ? 9 : 5;
+    let dragging = false;
     el.onpointermove = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (
+        !dragging &&
+        Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < threshold
+      )
+        return;
+      dragging = true;
+      canvas.current?.classList.add('nw-handling');
       const apply = () =>
         move(
           ev.clientX - e.clientX + camera.current.x - scroll.x,
@@ -715,6 +739,7 @@ export default function NoteWorkspace({
     const clear = () => {
       const b = canvas.current?.getBoundingClientRect();
       if (b) glide.current(b.left + b.width / 2, b.top + b.height / 2);
+      canvas.current?.classList.remove('nw-handling');
       el.onpointerup = null;
       el.onpointermove = null;
       el.onpointercancel = null;
@@ -750,7 +775,6 @@ export default function NoteWorkspace({
     pointer(
       e,
       (dx, dy) => {
-        if (!moved && Math.hypot(dx, dy) < 3) return;
         moved = true;
         const nodes = {
           ...Object.fromEntries(ordered.map((n) => [n.id, rect(n.id, base)])),
@@ -837,8 +861,9 @@ export default function NoteWorkspace({
       { text, link, title, tone, pinned, font, size, design } = n;
     if (file) await files.addLocal(account, id, file, file.name);
     if (source) await files.copyLocal(account, source.id, id);
+    let saved = false;
     try {
-      await apiCall('save', {
+      const result = await apiCall<{ note: Note }>('save', {
         id,
         base: 0,
         op: uid(),
@@ -853,22 +878,148 @@ export default function NoteWorkspace({
           link
         }
       });
+      saved = true;
+      return result.note;
     } catch (err) {
       await files.clearNote(account, id);
       throw err;
+    } finally {
+      if (saved) {
+        assign({
+          [id]: {
+            ...defaultRect(rows.length),
+            board: board.id,
+            z: limit,
+            ...at
+          }
+        });
+        await pull();
+      }
     }
-    assign({
-      [id]: { ...defaultRect(rows.length), board: board.id, z: limit, ...at }
-    });
-    await pull();
+  }
+  const [batch, rememberDrop] = useState<Note[]>([]);
+  const [excerpt, clip] = useState('');
+  const hint = useRef<HTMLDivElement>(null);
+  const expiration = useRef<number>();
+  const laneDrag = useRef('');
+  const hideHint = () => {
+    clearTimeout(expiration.current);
+    if (hint.current) hint.current.hidden = true;
+  };
+  useEffect(() => {
+    const reset = () => {
+      hideHint();
+      laneDrag.current = '';
+    };
+    const selected = () => {
+      const selection = window.getSelection();
+      const node = selection?.anchorNode;
+      const container = (
+        node instanceof Element ? node : node?.parentElement
+      )?.closest('.nw .dn-body,.nw .nw-writing');
+      clip(
+        container && container.contains(selection?.focusNode ?? null)
+          ? selection?.toString().trim() || ''
+          : ''
+      );
+    };
+    // Text from other Desk controls also originates in this document.
+    // Mark it so the board only creates notes from external drags.
+    const mark = (e: DragEvent) => {
+      if (
+        e.dataTransfer &&
+        !(e.target as Element)?.closest?.('.nw-grab[draggable=true]')
+      )
+        e.dataTransfer.setData('application/x-desk-internal', '1');
+    };
+    document.addEventListener('dragstart', mark, true);
+    document.addEventListener('selectionchange', selected);
+    window.addEventListener('blur', reset);
+    document.addEventListener('dragend', reset);
+    return () => {
+      clearTimeout(expiration.current);
+      document.removeEventListener('dragstart', mark, true);
+      document.removeEventListener('selectionchange', selected);
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('dragend', reset);
+    };
+  }, []);
+  const internalType = 'application/x-desk-note';
+  function kind(e: React.DragEvent) {
+    const t = e.dataTransfer.types;
+    if (
+      loading ||
+      laneDrag.current ||
+      t.includes(internalType) ||
+      t.includes('application/x-desk-internal') ||
+      (e.target as Element).closest(
+        '.nw-writing,dialog,[contenteditable=true],input,textarea'
+      )
+    )
+      return '';
+    return t.includes('Files')
+      ? 'file'
+      : t.includes('text/uri-list')
+        ? 'link'
+        : t.includes('text/plain')
+          ? 'text'
+          : '';
+  }
+  function over(e: React.DragEvent) {
+    e.preventDefault();
+    const type = kind(e);
+    e.dataTransfer.dropEffect = laneDrag.current
+      ? 'move'
+      : type
+        ? 'copy'
+        : 'none';
+    const el = hint.current;
+    if (!type || !el) return hideHint();
+    clearTimeout(expiration.current);
+    expiration.current = window.setTimeout(hideHint, 600);
+    el.hidden = false;
+    el.style.left =
+      Math.max(6, Math.min(innerWidth - 220, e.clientX + 14)) + 'px';
+    el.style.top =
+      Math.max(6, Math.min(innerHeight - 52, e.clientY + 16)) + 'px';
+    el.querySelector('span')!.textContent = 'New note from ' + type;
+  }
+  async function undoDrop() {
+    const items = batch;
+    rememberDrop([]);
+    try {
+      for (const n of items)
+        await apiCall('save', {
+          id: n.id,
+          base: n.rev,
+          op: uid(),
+          patch: { deleted: true }
+        });
+    } catch {
+      error('A dropped note has changed. Check the board before removing it.');
+    } finally {
+      await pull();
+    }
   }
   async function drop(e: React.DragEvent, lane?: number) {
     e.preventDefault();
-    const id = e.dataTransfer.getData('application/x-desk-note');
-    if (id && uuid.test(id) && lane !== undefined) {
-      update(id, { lane });
+    hideHint();
+    if (e.dataTransfer.types.includes('application/x-desk-internal')) return;
+    const id = e.dataTransfer.getData(internalType);
+    if (laneDrag.current || id) {
+      if (
+        id === laneDrag.current &&
+        uuid.test(id) &&
+        lane !== undefined &&
+        rows.some((n) => n.id === id) &&
+        !rect(id).locked
+      )
+        update(id, { lane });
+      laneDrag.current = '';
       return;
     }
+    if (!kind(e)) return;
+    const created: Note[] = [];
     const b = e.currentTarget.getBoundingClientRect();
     const x = (scroll.x + e.clientX - b.left) / zoom - 20,
       y = (scroll.y + e.clientY - b.top) / zoom - 18;
@@ -879,19 +1030,25 @@ export default function NoteWorkspace({
     try {
       if (imgs.length)
         for (const [i, file] of imgs.entries())
-          await create(
-            { ...fresh(), title: file.name.slice(0, 120) },
-            { x: x + i * 24, y: y + i * 24, lane: lane || 0 },
-            undefined,
-            file
+          created.push(
+            await create(
+              { ...fresh(), title: file.name.slice(0, 120) },
+              { x: x + i * 24, y: y + i * 24, lane: lane || 0 },
+              undefined,
+              file
+            )
           );
-      else if (text)
-        await create(
-          { ...fresh(), text: text.slice(0, 12000) },
-          { x, y, lane: lane || 0 }
+      else if (text.trim())
+        created.push(
+          await create(
+            { ...fresh(), text: text.slice(0, 12000) },
+            { x, y, lane: lane || 0 }
+          )
         );
     } catch {
       error('Could not add this item. Check file size and available space.');
+    } finally {
+      if (created.length) rememberDrop(created);
     }
   }
   function placement() {
@@ -955,15 +1112,7 @@ export default function NoteWorkspace({
             '%,transparent)'
         }}
         data-selected={selected || wire === n.id}
-        draggable={mode === 'Kanban' && !r.locked}
-        onDragStart={(e) => {
-          if ((e.target as HTMLElement).closest('.nw-writing')) {
-            e.preventDefault();
-            return;
-          }
-          if (mode === 'Kanban')
-            e.dataTransfer.setData('application/x-desk-note', n.id);
-        }}
+        data-note-id={n.id}
         onClickCapture={(e) => {
           if (wire) {
             e.stopPropagation();
@@ -975,6 +1124,12 @@ export default function NoteWorkspace({
         <header className="nw-head">
           <button
             className="nw-grab"
+            draggable={mode === 'Kanban' && !r.locked}
+            onDragStart={(e) => {
+              laneDrag.current = n.id;
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData(internalType, n.id);
+            }}
             title={
               r.locked ? 'Position locked' : 'Drag to move · Shift to select'
             }
@@ -1243,18 +1398,159 @@ export default function NoteWorkspace({
       error('Check your access and connection, then try again.')
     );
   }
+  useEffect(() => {
+    if (!loading) localStorage.setItem('notes.area.' + account, board.id);
+  }, [account, board.id, loading]);
+  const [destination, readDestination] = useState(0);
+  useEffect(() => {
+    const reveal = () => {
+      readDestination((n) => n + 1);
+      void refresh().catch(() => {});
+    };
+    const wait = window.setInterval(() => {
+      const raw = sessionStorage.getItem('board.destination');
+      if (!raw || !active || document.hidden) return;
+      const pending = JSON.parse(raw);
+      if (Date.now() - pending.at > 30000) {
+        sessionStorage.removeItem('board.destination');
+        return;
+      }
+      if (pending.account === account) {
+        reveal();
+        void pull();
+      }
+    }, 1500);
+    window.addEventListener('desk-board-open', reveal);
+    return () => {
+      clearInterval(wait);
+      window.removeEventListener('desk-board-open', reveal);
+    };
+  }, [refresh, active, account, pull]);
+  useEffect(() => {
+    if (!active || loading) return;
+    const raw = sessionStorage.getItem('board.destination');
+    if (!raw) return;
+    const dest = JSON.parse(raw);
+    if (dest.account !== account || Date.now() - dest.at > 30000) return;
+    const id = dest.id;
+    if (!id) {
+      sessionStorage.removeItem('board.destination');
+      return;
+    }
+    if (!notes.some((n) => n.id === id)) return;
+    const r = rect(id);
+    if (dest.board && r.board !== dest.board && Date.now() - dest.at < 10000)
+      return;
+    if (board.id !== r.board) {
+      choose(r.board);
+      return;
+    }
+    if (mode !== 'Board') {
+      switchMode('Board');
+      return;
+    }
+    if (!scroll.w || !scroll.h) return;
+    const el = canvas.current?.querySelector<HTMLElement>(
+      'article[data-note-id="' + CSS.escape(id) + '"]'
+    );
+    if (!el) return;
+    sessionStorage.removeItem('board.destination');
+    const z = Math.min(zoom, (scroll.w - 36) / r.w, (scroll.h - 80) / r.h);
+    go({
+      ...scroll,
+      z,
+      x: (r.x + r.w / 2) * z - scroll.w / 2,
+      y: (r.y + r.h / 2) * z - (scroll.h - 40) / 2
+    });
+    select([id]);
+    el.querySelector('button')?.focus({ preventScroll: true });
+    canvas.current?.scrollIntoView({ block: 'nearest' });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate(
+        [
+          { boxShadow: '0 0 0 5px #5363ff99' },
+          { boxShadow: '0 0 0 14px #5363ff00' }
+        ],
+        { duration: 700, iterations: 2 }
+      );
+  }, [
+    destination,
+    active,
+    account,
+    board.id,
+    layout,
+    loading,
+    mode,
+    notes,
+    scroll
+  ]);
   if (!active) return null;
   return (
     <div
       className={'nw' + (full ? ' nw-full' : '')}
+      onDragStartCapture={(e) => {
+        if (
+          mode === 'Kanban' &&
+          (e.target as Element).matches('.nw-grab[draggable=true]')
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onDragLeave={(e) => {
+        if (
+          !e.relatedTarget ||
+          !e.currentTarget.contains(e.relatedTarget as Node)
+        )
+          hideHint();
+      }}
+      onDropCapture={hideHint}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
+          hideHint();
           connect('');
           select([]);
           enlarge(false);
         }
       }}
     >
+      <div hidden className="nw-feedback" ref={hint}>
+        <AddRounded />
+        <span />
+      </div>
+      <Snackbar
+        open={!!batch.length}
+        autoHideDuration={7000}
+        key={batch[0]?.id || ''}
+        onClose={(_, why) => {
+          if (why !== 'clickaway') rememberDrop([]);
+        }}
+        message={
+          batch.length === 1 ? 'Note added' : batch.length + ' notes added'
+        }
+        action={
+          <Button sx={{ color: 'inherit' }} onClick={() => void undoDrop()}>
+            Undo
+          </Button>
+        }
+      />
+      {excerpt && (
+        <button
+          className="nw-excerpt"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const text = excerpt.slice(0, 12000);
+            clip('');
+            window.getSelection()?.removeAllRanges();
+            perform(async () =>
+              rememberDrop([await create({ ...fresh(), text }, placement())])
+            );
+          }}
+        >
+          <AddRounded />
+          Create note from selection
+        </button>
+      )}
       <div className="nw-tools">
         <button className="nw-name" onClick={actions('boards')}>
           <DashboardOutlined />
@@ -1353,7 +1649,7 @@ export default function NoteWorkspace({
             {board.lanes.map((lane, i) => (
               <section
                 key={i}
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={over}
                 onDrop={(e) => void drop(e, i)}
               >
                 <div>
@@ -1379,7 +1675,7 @@ export default function NoteWorkspace({
                 connect('');
               }
             }}
-            onDragOver={(e) => e.preventDefault()}
+            onDragOver={over}
             onDrop={(e) => void drop(e)}
           >
             <div>

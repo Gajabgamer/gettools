@@ -117,12 +117,12 @@ chrome.windows.onRemoved.addListener(async (win) => {
     if ((k.startsWith('float:') || k === 'quickSession') && v.window === win)
       await floats.remove(k);
 });
-async function trashLocal(n) {
+async function trashLocal(n, when = Date.now()) {
   // Keep the note in a separate key so autosync cannot re-import it.
   const key = 'trash:' + n.id;
   const address = (await storage.get(addressKey(n.id)))[addressKey(n.id)];
   await storage.set({
-    [key]: { record: n, address, until: Date.now() + 30 * 86400000 }
+    [key]: { record: n, address, until: when + 30 * 86400000 }
   });
   await persist(null, n);
   await chrome.alarms.create('clean-trash', { periodInMinutes: 1440 });
@@ -137,9 +137,11 @@ async function restoreLocal(id) {
   await storage.remove(key);
   return saved.record;
 }
-async function destroyLocal(id) {
+async function destroyLocal(id, signal = true) {
   const key = 'trash:' + id;
   if (!(await storage.get(key))[key]) return;
+  if (signal && (await storage.get('deviceLink')).deviceLink)
+    await storage.set({ [purgeKey(id)]: true });
   await noteFiles.clearNote('device', id);
   await storage.remove(key);
 }

@@ -78,6 +78,217 @@ export function autoName(note: Paper) {
     (note.link ? new URL(note.link.origin).host : quickTitle(note.text))
   );
 }
+export type TrashEntry = {
+  id: string;
+  title: string;
+  text: string;
+  tone: number;
+  board: string;
+  scope: string;
+  until: number;
+  synced: boolean;
+  files: number;
+};
+export function trashList(
+  host: HTMLElement,
+  entries: TrashEntry[],
+  act: (items: TrashEntry[], purge: boolean) => Promise<void>,
+  mixed = false
+) {
+  const selected = new Set<string>();
+  let source = 'All',
+    search = '';
+  const add = <K extends keyof HTMLElementTagNameMap>(
+    at: HTMLElement,
+    k: K,
+    value = '',
+    cls = ''
+  ) => {
+    const el = document.createElement(k);
+    el.className = cls;
+    el.textContent = value;
+    at.append(el);
+    return el;
+  };
+  host.replaceChildren();
+  host.classList.add('nt-bin');
+  const tools = add(host, 'div', '', 'bin-tools');
+  const body = add(host, 'div');
+  const button = (
+    at: HTMLElement,
+    label: string,
+    click: () => void,
+    cls = ''
+  ) => {
+    const b = add(at, 'button', label, cls);
+    b.type = 'button';
+    b.onclick = click;
+    return b;
+  };
+  let busy = false;
+  async function run(items: TrashEntry[], purge = false) {
+    if (!items.length || busy) return;
+    const synced = items.some((n) => n.synced);
+    if (
+      purge &&
+      !confirm(
+        'Permanently delete ' +
+          (items.length === 1
+            ? '“' + items[0].title + '”'
+            : items.length + ' notes') +
+          ' and their files' +
+          (synced ? ' on all synced devices' : ' on this device') +
+          '? This cannot be undone.'
+      )
+    )
+      return;
+    busy = true;
+    host.inert = true;
+    try {
+      await act(items, purge);
+    } finally {
+      host.inert = false;
+      busy = false;
+    }
+  }
+  if (mixed) {
+    const input = add(tools, 'input');
+    input.type = 'search';
+    input.placeholder = 'Search Trash';
+    input.setAttribute('aria-label', 'Search Trash');
+    input.oninput = () => {
+      search = input.value.trim().toLowerCase();
+      selected.clear();
+      draw();
+    };
+    for (const label of ['All', 'Device', 'Synced']) {
+      const b = button(tools, label, () => {
+        source = label;
+        selected.clear();
+        draw();
+      });
+      b.dataset.source = label;
+    }
+  }
+  function draw() {
+    body.replaceChildren();
+    tools
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.source === source))
+      );
+    const rows = entries
+      .filter(
+        (n) =>
+          (source === 'All' || n.synced === (source === 'Synced')) &&
+          [n.title, n.scope, n.text, n.board]
+            .join(' ')
+            .toLowerCase()
+            .includes(search)
+      )
+      .sort((a, b) => b.until - a.until);
+    if (!rows.length) {
+      add(
+        body,
+        'div',
+        entries.length ? 'No matching notes' : 'Trash is empty',
+        'bin-empty'
+      );
+      return;
+    }
+    const bar = add(body, 'div', '', 'bin-tools');
+    const select = button(bar, 'Select all', () => {
+      if (selected.size === rows.length) selected.clear();
+      else rows.forEach((n) => selected.add(n.id));
+      draw();
+    });
+    const count = add(bar, 'span');
+    const chosen = () => rows.filter((n) => selected.has(n.id));
+    const restore = button(bar, 'Restore', () => void run(chosen()));
+    const purge = button(
+      bar,
+      '',
+      () => void run(selected.size ? chosen() : rows, true),
+      'bin-delete'
+    );
+    function update() {
+      count.textContent = selected.size
+        ? selected.size + ' selected'
+        : rows.length + (rows.length === 1 ? ' note' : ' notes');
+      restore.hidden = !selected.size;
+      select.textContent =
+        selected.size === rows.length ? 'Deselect all' : 'Select all';
+      purge.textContent = selected.size
+        ? 'Delete forever'
+        : rows.length === entries.length
+          ? 'Empty Trash'
+          : 'Delete results';
+    }
+    for (const n of rows) {
+      const row = add(body, 'div', '', 'bin-row');
+      const check = add(row, 'input');
+      check.type = 'checkbox';
+      check.checked = selected.has(n.id);
+      check.setAttribute('aria-label', 'Select ' + n.title);
+      check.onchange = () => {
+        if (check.checked) selected.add(n.id);
+        else selected.delete(n.id);
+        update();
+      };
+      const thumb = add(row, 'span', '', 'bin-paper');
+      const tone = noteTones[n.tone] || noteTones[0];
+      thumb.style.backgroundColor = tone.paper;
+      thumb.style.borderTopColor = tone.band;
+      const copy = add(row, 'div', '', 'bin-copy');
+      add(copy, 'strong', n.title).dir = 'auto';
+      if (n.text && n.title !== n.text) add(copy, 'div', n.text).dir = 'auto';
+      const days = Math.max(0, Math.ceil((n.until - Date.now()) / 86400000));
+      add(
+        copy,
+        'small',
+        [
+          n.synced ? 'Synced' : 'Device',
+          n.board,
+          n.scope,
+          n.files ? n.files + (n.files === 1 ? ' file' : ' files') : ''
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      );
+      add(
+        copy,
+        'small',
+        new Date(n.until - 30 * 86400000).toLocaleDateString() +
+          ' · ' +
+          (days
+            ? days + (days === 1 ? ' day left' : ' days left')
+            : 'Expires today')
+      );
+      const actions = add(row, 'div', '', 'bin-actions');
+      for (const [label, path, permanent] of [
+        ['Restore', 'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 1', false],
+        [
+          'Delete forever',
+          'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
+          true
+        ]
+      ] as const) {
+        const b = button(
+          actions,
+          '',
+          () => void run([n], permanent),
+          permanent ? 'bin-delete' : ''
+        );
+        b.title = label;
+        b.setAttribute('aria-label', label);
+        b.innerHTML = menuIcon(path);
+      }
+    }
+    update();
+  }
+  draw();
+}
+
 export function name(note: Paper) {
   return note.title || autoName(note);
 }
@@ -229,6 +440,8 @@ const optionIcons: Record<string, string> = {
   'Change placement':
     'M12 22s7-7.5 7-13a7 7 0 0 0-14 0c0 5.5 7 13 7 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   'Delete note': 'M3 6h18M9 6V3h6v3m-10 0 1 14h12l1-14M10 10v7m4-7v7',
+  'Show on board': 'M3 3h7v9H3zM14 3h7v5h-7zM3 16h7v5H3zM14 12h7v9h-7z',
+  'Move to board': 'M3 5h11v4H3zM3 13h7v6H3zM13 16h8m-3-3 3 3-3 3',
   'Share note':
     'M9 11l6-4m-6 6 6 4M9 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0M21 5a3 3 0 1 0-6 0 3 3 0 1 0 6 0M21 19a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
   Attachments:
@@ -271,7 +484,7 @@ export function menu(
       'nt-wide'
     );
     button.style.justifyContent = 'flex-start';
-    if (optionIcons[text])
+    if (Object.hasOwn(optionIcons, text))
       button.insertAdjacentHTML('afterbegin', menuIcon(optionIcons[text]));
     if (text === 'Delete note') {
       button.style.color = 'light-dark(#ae2836,#ff9999)';

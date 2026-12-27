@@ -1,6 +1,14 @@
 // Shared by the toolbar and the isolated content script.
 globalThis.stickyUI = (() => {
   const glyphs = {
+    board: 'M3 3h7v9H3zM14 3h7v5h-7zM3 16h7v5H3zM14 12h7v9h-7z',
+    down: 'M6 9l6 6 6-6',
+    keyboard:
+      'M2 5h20v14H2zM6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8',
+    bell: 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1',
+    backup: 'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',
+    restore: 'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 1',
+
     info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7h.01',
     camera: 'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
     stack: 'M7 3h14v14H7zM3 7v14h14',
@@ -84,5 +92,34 @@ globalThis.stickyUI = (() => {
       throw Error(response?.error || 'Reopen Sticky Notes and try again.');
     return response.value;
   }
-  return { icon, palette, paint, paperCSS, send };
+  const shortcuts = {
+    edit: ['Edit or finish', 'Alt+Shift+E'],
+    settings: ['Note settings', 'Alt+Shift+S'],
+    pin: ['Pin or unpin', 'Alt+Shift+P'],
+    checklist: ['Add checklist item', 'Alt+Shift+C'],
+    attach: ['Attach file', 'Alt+Shift+A']
+  };
+  const factoryKeys = () =>
+    Object.fromEntries(Object.entries(shortcuts).map(([k, v]) => [k, v[1]]));
+  function combo(e) {
+    if (
+      !/^Key[A-Z]$|^Digit[0-9]$/.test(e.code) ||
+      !e.altKey ||
+      e.metaKey ||
+      e.getModifierState('AltGraph') ||
+      e.ctrlKey === e.shiftKey
+    )
+      return '';
+    return (e.ctrlKey ? 'Ctrl+Alt+' : 'Alt+Shift+') + e.code.slice(-1);
+  }
+  return {
+    icon,
+    palette,
+    paint,
+    paperCSS,
+    send,
+    shortcuts,
+    factoryKeys,
+    combo
+  };
 })();

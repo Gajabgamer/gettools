@@ -265,7 +265,8 @@ chrome.notifications.onClicked.addListener(async (key) => {
   await chrome.notifications.clear(key);
 });
 chrome.runtime.onStartup.addListener(async () => {
-  const data = await storage.get('restoreWindows');
+  const data = await storage.get(['restoreWindows', 'boardPrefs']);
+  if (data.boardPrefs?.reopen === false) return;
   for (const n of await records()) {
     await setReminder(n);
     if (!n.deleted && !n.link && data.restoreWindows?.includes(n.id))

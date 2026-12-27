@@ -6,21 +6,104 @@
     <title>Sticky Notes settings · Toolso.me</title>
     <link rel="stylesheet" href="popup.css" />
     <link rel="stylesheet" href="sync.css" />
+    <link rel="stylesheet" href="note-trash.css" />
     <script src="note-tools.js" defer></script>
     <script src="files.js" defer></script>
     <script src="common.js" defer></script>
     <script src="sync-ui.js" defer></script>
+    <script src="preferences.js" defer></script>
   </head>
   <body>
-    <header>
-      <img width="38" height="38" alt="" src="brand.png" />
-      <div>
-        <small>Toolso.me Desk</small>
-        <h1>Sticky Notes settings</h1>
-      </div>
-    </header>
+    <aside>
+      <a
+        class="brandHome"
+        href="https://toolso.me/"
+        target="_blank"
+        rel="noopener"
+        ><img width="38" height="38" alt="" src="brand.png" /><span
+          ><small>Tool<strong>so.me</strong></small
+          >Sticky Notes</span
+        ></a
+      >
+      <button id="switchPanel" aria-label="Settings section"></button>
+      <nav id="sections" aria-label="Settings"></nav>
+    </aside>
     <main>
-      <section class="preferences">
+      <header>
+        <div>
+          <small>Settings</small>
+          <h1 id="heading">General</h1>
+        </div>
+        <button id="myBoard"><i data-icon="board"></i>My Board</button>
+      </header>
+      <p id="error" role="status" hidden></p>
+      <section data-panel="general">
+        <h2>Toolbar</h2>
+        <div class="setting">
+          When I open Sticky Notes<button id="start"></button>
+        </div>
+        <div class="setting">New note type<button id="newType"></button></div>
+        <label class="setting"
+          >Expand Find notes on open<input type="checkbox" id="expanded"
+        /></label>
+        <h2>Browser startup</h2>
+        <label class="setting"
+          >Reopen selected Quick Notes<input type="checkbox" id="reopen"
+        /></label>
+        <div id="startupList"></div>
+      </section>
+      <section data-panel="boards">
+        <h2>On this device</h2>
+        <label class="setting"
+          >Connect Sticky Notes to My Board<input
+            type="checkbox"
+            id="deviceLink"
+        /></label>
+        <p>
+          When you open the Desk app on this browser, local notes, attachments
+          and Trash update both ways. This includes site names and placement
+          details. Full page addresses stay in the extension.
+        </p>
+        <p>
+          Cloud sync is separate. Disconnecting leaves existing copies in both
+          places.
+        </p>
+        <div id="localBoard" class="setting">
+          Default board<button id="deviceDefault"></button>
+        </div>
+        <div id="remoteBoard" class="setting">
+          Default synced board<button id="cloudDefault"></button>
+        </div>
+        <div class="line">
+          <button id="openLocal" class="primary">Open device board</button
+          ><button id="syncPrefs">Sync &amp; devices</button>
+        </div>
+      </section>
+      <section data-panel="alerts">
+        <h2>Reminders</h2>
+        <label class="setting"
+          >Sound for new reminders<input type="checkbox" id="sound"
+        /></label>
+        <p>
+          Set a reminder from the note’s settings. Your system controls
+          notification volume and Do Not Disturb.
+        </p>
+        <button id="testAlert">Send test notification</button>
+      </section>
+      <section data-panel="access">
+        <h2>Display</h2>
+        <div id="accessControls"></div>
+        <div class="line">
+          <h2>Keyboard shortcuts</h2>
+          <button id="resetKeys">Reset shortcuts</button>
+        </div>
+        <p>
+          Choose a shortcut, then press Alt + Shift or Ctrl + Alt with a letter
+          or number. Escape cancels.
+        </p>
+        <div id="keyControls"></div>
+      </section>
+      <section data-panel="sites" class="preferences">
         <div class="line">
           <h2>Site access</h2>
           <button id="grant">Allow all sites</button>
@@ -38,15 +121,25 @@
         </p>
         <button id="forget">Forget saved links</button>
       </section>
-      <section class="preferences">
+      <section data-panel="style" class="preferences">
         <div class="line">
-          <h2>Appearance</h2>
+          <h2>New notes</h2>
           <button id="appearance">Text style</button>
         </div>
         <div id="preview">A little reminder for later.</div>
-        <p>Default for new notes on this device</p>
+        <div class="setting">
+          Colour
+          <div class="palette"></div>
+        </div>
+        <div class="setting">Paper<button id="paperType"></button></div>
+        <label class="setting"
+          >Opacity<input type="range" id="alpha" min="45" max="100" /><output
+            id="alphaValue"
+          ></output
+        ></label>
+        <button id="resetLook">Reset appearance</button>
       </section>
-      <section id="welcome">
+      <section data-panel="sync" id="welcome">
         <h2>Take your notes with you</h2>
         <p>
           Sign in with a passkey to bring your Desk notes to this browser. Then
@@ -58,7 +151,7 @@
         </p>
         <button class="primary" id="connect">Sign in to Desk</button>
       </section>
-      <section id="connected" hidden>
+      <section data-panel="sync" id="connected" hidden>
         <div class="line">
           <h2 id="account"></h2>
           <button id="logout">Disconnect</button>
@@ -69,8 +162,8 @@
           ><button id="refresh">Sync now</button>
         </div>
       </section>
-      <p id="error" role="alert" hidden></p>
-      <section id="choose" hidden>
+
+      <section data-panel="sync" id="choose" hidden>
         <div class="line">
           <h2 id="count">Local notes</h2>
           <button id="all">Select all</button>
@@ -96,23 +189,37 @@
           ><button id="cancel">Keep local</button>
         </div>
       </section>
-      <section id="pocket">
+      <section data-panel="pocket" id="pocket">
         <h2>Pocket</h2>
         <div id="deviceFiles"></div>
         <div id="accountFiles"></div>
       </section>
-      <section id="trash" hidden>
-        <h2>Local trash</h2>
+      <section data-panel="trash" id="trash">
+        <h2>Recently deleted</h2>
         <p>Notes and their files stay here for 30 days.</p>
         <div id="trashItems"></div>
       </section>
-      <button id="backup">Back up notes and local files</button>
-      <p class="hint">
-        Signing out of Desk on the web leaves this extension connected.
-        Disconnect here on a shared computer. Export a backup before changing
-        extension versions.
-      </p>
-      <button id="export">Export this device’s notes</button>
+      <section data-panel="backup">
+        <h2>Storage</h2>
+        <p id="usage"></p>
+        <button id="backup">Back up notes and local files</button>
+        <p class="hint">
+          Signing out of Desk on the web leaves this extension connected.
+          Disconnect here on a shared computer. Export a backup before changing
+          extension versions.
+        </p>
+        <button id="export">Export this device’s notes</button>
+      </section>
+      <section data-panel="about">
+        <h2>Toolso.me Sticky Notes</h2>
+        <p id="version"></p>
+        <a
+          href="https://toolso.me/extensions/sticky-notes"
+          target="_blank"
+          rel="noopener"
+          >Product guide</a
+        >
+      </section>
     </main>
   </body>
 </html>

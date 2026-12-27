@@ -101,23 +101,174 @@ function controls() {
   );
   if (floating) document.title = noteTools.name(current);
 }
+let boards = {},
+  boardFilter = '',
+  toneFilter = -1;
+const indexFor = (n) => (n.synced ? boards.synced : boards.local);
+const boardFor = (n) =>
+  (n.synced ? 'synced' : 'local') +
+  ':' +
+  (indexFor(n)?.membership[n.id] || 'inbox');
+function openBoard(n, board, name) {
+  if (n && !n.synced && !boards.local)
+    return chrome.tabs.create({
+      url: chrome.runtime.getURL('sync.html#boards')
+    });
+  return send({ type: 'board', id: n?.id, board, name }).catch(warn);
+}
+$('#board').onclick = () => {
+  if (!boards.local && !boards.synced)
+    return noteTools.menu(
+      $('#board'),
+      [
+        [
+          'Connect this browser',
+          () =>
+            chrome.tabs.create({
+              url: chrome.runtime.getURL('sync.html#boards')
+            })
+        ],
+        ['Open without connecting', () => openBoard()],
+        ['Sign in to Desk', () => $('#sync').click()]
+      ],
+      'My Board'
+    );
+  return openBoard();
+};
+function moveBoard(n, at) {
+  const index = indexFor(n);
+  if (!index) return openBoard(n);
+  const options = index.boards.map((b) => [b.name, () => openBoard(n, b.id)]);
+  options.push([
+    'Create board',
+    () => {
+      const name = ownerDoc().defaultView.prompt('Board name')?.trim();
+      if (!name) return;
+      if (name.length > 48)
+        return warn(Error('Choose a name under 49 characters.'));
+      openBoard(n, crypto.randomUUID(), name);
+    }
+  ]);
+  noteTools.menu(
+    at,
+    options,
+    'Move to board',
+    index.boards.find((b) => b.id === (index.membership[n.id] || 'inbox'))?.name
+  );
+}
+function filtersForNotes() {
+  const used = new Set(notes.map(boardFor));
+  const groups = [];
+  for (const section of ['local', 'synced']) {
+    for (const b of boards[section]?.boards || []) {
+      const id = section + ':' + b.id;
+      if (used.has(id))
+        groups.push([
+          id,
+          b.name +
+            (boards.local && boards.synced
+              ? section === 'local'
+                ? ' · Device'
+                : ' · Synced'
+              : '')
+        ]);
+    }
+  }
+  const tones = [...new Set(notes.map((n) => n.tone))]
+    .filter((i) => noteTools.noteTones[i])
+    .sort();
+  return { groups, tones };
+}
+const filterButton = $('#filterOptions');
+filterButton.onclick = () => {
+  const { groups, tones } = filtersForNotes();
+  const items = [];
+  if (boardFilter || toneFilter >= 0)
+    items.push([
+      'Clear filters',
+      () => {
+        boardFilter = '';
+        toneFilter = -1;
+        list();
+        query.focus();
+      }
+    ]);
+  if (groups.length > 1)
+    for (const [id, name] of groups) {
+      items.push([
+        (id === boardFilter ? 'Remove board filter · ' : 'Board · ') + name,
+        () => {
+          boardFilter = boardFilter === id ? '' : id;
+          list();
+          query.focus();
+        }
+      ]);
+    }
+  if (tones.length > 1)
+    for (const i of tones) {
+      items.push([
+        (i === toneFilter ? 'Remove colour filter · ' : 'Colour · ') +
+          noteTools.noteTones[i].name,
+        () => {
+          toneFilter = toneFilter === i ? -1 : i;
+          list();
+          query.focus();
+        }
+      ]);
+    }
+  noteTools.menu(filterButton, items, 'Filter notes');
+};
 function list() {
-  const here = notes.filter((n) => n.here);
-  $('#here span').textContent = here.length;
-  $('#all span').textContent = notes.length;
+  const { groups, tones } = filtersForNotes();
+  if (groups.length < 2 || !groups.some(([id]) => id === boardFilter))
+    boardFilter = '';
+  if (tones.length < 2 || !tones.includes(toneFilter)) toneFilter = -1;
+  const active = Number(!!boardFilter) + Number(toneFilter >= 0);
+  filterButton.hidden = groups.length < 2 && tones.length < 2;
+  filterButton.setAttribute('aria-pressed', String(!!active));
+  filterButton.firstChild.textContent = active
+    ? 'Filters (' + active + ')'
+    : 'Filters';
+  const separateScopes =
+    !!page && notes.some((n) => n.here) && notes.some((n) => !n.here);
+  if (!separateScopes) onlyHere = false;
+  $('#here').hidden = $('#all').hidden = !separateScopes;
+  $('#filters').hidden = !separateScopes && filterButton.hidden;
+  $('#libraryStatus').hidden = separateScopes && !filterButton.hidden;
+  $('#libraryStatus').textContent = notes.some((n) => n.pending)
+    ? 'Sync pending'
+    : boards.synced
+      ? 'Synced'
+      : boards.local
+        ? 'Desk linked'
+        : 'On device';
+  $('#libraryStatus').title = boards.issue || '';
   $('#here').setAttribute('aria-pressed', onlyHere);
   $('#all').setAttribute('aria-pressed', !onlyHere);
   $('#auto').hidden = !page || toggle.disabled;
   const term = query.value.trim().toLowerCase();
-  const items = (onlyHere ? here : notes)
+  const matches = notes
+    .filter(
+      (n) =>
+        (!boardFilter || boardFor(n) === boardFilter) &&
+        (toneFilter < 0 || n.tone === toneFilter)
+    )
     .filter((n) =>
-      [n.text, noteTools.name(n), n.suggestion || '', scope(n)].some((s) =>
-        s.toLowerCase().includes(term)
-      )
+      [
+        n.text,
+        n.design?.tags || '',
+        noteTools.name(n),
+        n.suggestion || '',
+        scope(n)
+      ].some((s) => s.toLowerCase().includes(term))
     )
     .sort(
       (a, b) => Number(b.pinned) - Number(a.pinned) || b.updated - a.updated
     );
+  const onPage = matches.filter((n) => n.here);
+  $('#here span').textContent = onPage.length;
+  $('#all span').textContent = matches.length;
+  const items = onlyHere ? onPage : matches;
   const box = $('#notes');
   box.replaceChildren();
   for (const n of items) {
@@ -163,11 +314,12 @@ function list() {
   }
   if (!items.length) {
     const hint = document.createElement('p');
-    hint.textContent = term
-      ? 'No matching notes.'
-      : onlyHere
-        ? 'No notes on this page'
-        : 'No notes yet';
+    hint.textContent =
+      term || boardFilter || toneFilter >= 0
+        ? 'No matching notes.'
+        : onlyHere
+          ? 'No notes on this page'
+          : 'No notes yet';
     box.append(hint);
   }
 }
@@ -344,6 +496,13 @@ $('#more').onclick = (e) => {
     ],
     ['Share note', () => noteTools.shareNote(editor, current)]
   ];
+  if (!inline && notes.includes(current))
+    items.splice(
+      0,
+      0,
+      ['Show on board', () => openBoard(current)],
+      ['Move to board', () => moveBoard(current, at)]
+    );
   if (!floating && !current.link && window.documentPictureInPicture)
     items.push(['Open in regular window', () => launch(false, false)]);
   if (!current.link && notes.includes(current))
@@ -416,7 +575,12 @@ $('#more').onclick = (e) => {
     return noteTools.menu(at, [
       ...actions,
       ...items.filter(([label]) =>
-        ['Share note', 'Delete note'].includes(label)
+        [
+          'Show on board',
+          'Move to board',
+          'Share note',
+          'Delete note'
+        ].includes(label)
       )
     ]);
   }
@@ -426,7 +590,11 @@ editor.oninput = () => patch({ text: editor.value });
 palette($('.palette'), (tone) => patch({ tone }));
 $('#pin').onclick = () => patch({ pinned: !current.pinned });
 $('#detach').onclick = () => place('quick');
-$('#new').onclick = () => select();
+$('#new').onclick = () => {
+  select();
+  if (page && boards.prefs?.newType && boards.prefs.newType !== 'quick')
+    void place(boards.prefs.newType);
+};
 $('#del').onclick = async () => {
   if (current.synced && !confirm('Move this note to trash on all devices?'))
     return;
@@ -443,22 +611,47 @@ $('#undo button').onclick = async () => {
   $('#undo').hidden = true;
   select(deleted);
 };
-function filter(here, search = false) {
-  onlyHere = here;
-  query.hidden = !search;
-  query.value = '';
-  if (search) query.focus();
+function drawer(show, focus = true) {
+  $('#closeSearch').hidden = !show;
+  $('#drawer').inert = !show;
+  if (show && focus) {
+    query.focus({ preventScroll: true });
+    requestAnimationFrame(() => query.scrollIntoView({ block: 'nearest' }));
+  } else if (!show) {
+    query.value = '';
+    boardFilter = '';
+    toneFilter = -1;
+    onlyHere = false;
+    if (focus) query.blur();
+  }
   list();
 }
-$('#here').onclick = () => filter(true);
-$('#all').onclick = () => filter(false);
-$('#find').onclick = () => filter(false, query.hidden);
-query.oninput = list;
+$('#here').onclick = () => {
+  onlyHere = true;
+  list();
+};
+$('#all').onclick = () => {
+  onlyHere = false;
+  list();
+};
+const openSearch = () => {
+  if ($('#drawer').inert) drawer(true);
+};
+query.onfocus = openSearch;
+query.onclick = openSearch;
+$('#closeSearch').onclick = () => drawer(false);
+query.oninput = () => {
+  if ($('#drawer').inert) drawer(true);
+  else list();
+};
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !query.hidden) {
+  if (
+    e.key === 'Escape' &&
+    !$('#drawer').inert &&
+    !document.querySelector('dialog[open]')
+  ) {
     e.preventDefault();
-    filter(false);
-    noteTools.focusWriting(editor);
+    drawer(false);
   }
 });
 $('#show').onclick = async () => {
@@ -861,6 +1054,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     .then(async () => {
       if (message.id !== current.id) {
         const snapshot = await send({ type: 'init', tabId, snapshot: true });
+        boards = snapshot.boards || {};
         notes = snapshot.notes;
         await switchQuick(message.id);
       }
@@ -905,6 +1099,7 @@ async function init() {
   allSites = initial.allSites;
   toggle.disabled = initial.syncHost || allSites;
   $('#sync').dataset.connected = String(initial.connected);
+  boards = initial.boards || {};
   notes = initial.notes;
   toggle.checked = initial.automatic;
   $('#capture').hidden = !page || !!floating;
@@ -915,7 +1110,7 @@ async function init() {
   }
   const recent = notes.sort((a, b) => b.updated - a.updated);
   const local = recent.find((n) => n.here);
-  onlyHere = !!local;
+  onlyHere = false;
   $('main').inert = false;
   $('#new').disabled = false;
   if (floating) {
@@ -946,7 +1141,17 @@ async function init() {
           if (!pip && !starting) void restoreOwner();
         }, 2800);
     } else if (intent !== undefined) openMode(intent);
-  } else select(local || recent.find((n) => !n.link));
+  } else {
+    const prefs = boards.prefs || {};
+    select(
+      prefs.start === 'blank'
+        ? undefined
+        : prefs.start === 'recent'
+          ? recent[0]
+          : local || recent.find((n) => !n.link)
+    );
+    drawer(!!prefs.expanded, false);
+  }
 }
 init().catch((err) => (inline ? dismiss() : warn(err)));
 
@@ -962,6 +1167,10 @@ function saveLabel(n) {
 let refreshTimer;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !current) return;
+  if (changes.boardMedia)
+    window.dispatchEvent(
+      new CustomEvent('board-media', { detail: changes.boardMedia.newValue.id })
+    );
   if (changes.stickyAccess) applyAccess(changes.stickyAccess.newValue);
   if (changes.stickySection)
     lastSection = changes.stickySection.newValue || 'look';
@@ -980,6 +1189,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     );
     if (!snapshot || turn !== revision) return;
     const selected = notes.includes(current);
+    boards = snapshot.boards || {};
     notes = snapshot.notes;
     defaults = snapshot.defaults;
     newOwner = snapshot.newOwner;
@@ -1852,15 +2062,7 @@ function info(parent, label, body) {
 }
 document.addEventListener('pointerdown', () => tooltip?.(), true);
 panel.addEventListener('scroll', () => tooltip?.());
-const shortcuts = {
-  edit: ['Edit or finish', 'Alt+Shift+E'],
-  settings: ['Note settings', 'Alt+Shift+S'],
-  pin: ['Pin or unpin', 'Alt+Shift+P'],
-  checklist: ['Add checklist item', 'Alt+Shift+C'],
-  attach: ['Attach file', 'Alt+Shift+A']
-};
-const factoryKeys = () =>
-  Object.fromEntries(Object.entries(shortcuts).map(([k, v]) => [k, v[1]]));
+const { shortcuts, factoryKeys, combo } = stickyUI;
 let access = {},
   stopRecording;
 function applyAccess(saved) {
@@ -1869,17 +2071,6 @@ function applyAccess(saved) {
     document.documentElement.classList.toggle('access-' + k, !!access[k]);
     pip?.document.documentElement.classList.toggle('access-' + k, !!access[k]);
   }
-}
-function combo(e) {
-  if (
-    !/^Key[A-Z]$|^Digit[0-9]$/.test(e.code) ||
-    !e.altKey ||
-    e.metaKey ||
-    e.getModifierState('AltGraph') ||
-    e.ctrlKey === e.shiftKey
-  )
-    return '';
-  return (e.ctrlKey ? 'Ctrl+Alt+' : 'Alt+Shift+') + e.code.slice(-1);
 }
 function accessibility(prefs, dirty) {
   for (const [key, label] of [

@@ -1,3 +1,4 @@
+import { boardIndex, moveCard } from './note-link.mjs';
 import { deskHeaders } from './desk-policy.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import {
@@ -415,6 +416,11 @@ export class NoteBook extends DurableObject {
       };
     }
     if (product === 'notes' && action.startsWith('board')) {
+      if (ext && action === 'boardIndex') return boardIndex(this.kv);
+      if (ext && action === 'boardMove')
+        return this.ctx.storage.transactionSync(() =>
+          moveCard(this.kv, data, now)
+        );
       if (ext) return denied;
       if (
         ['boardJoin', 'boardVisit', 'boardEdit', 'boardMedia'].includes(action)

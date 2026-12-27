@@ -22,9 +22,14 @@ const matrix = () =>
   });
 p.setDefaultTimeout(7500);
 try {
-  await p.goto('http://localhost:8794/extensions/desk?app=1#notes', {
-    waitUntil: 'domcontentloaded'
-  });
+  await p.goto(
+    'http://localhost:' +
+      (process.env.STICKY_TEST_PORT || 8794) +
+      '/extensions/desk?app=1#notes',
+    {
+      waitUntil: 'domcontentloaded'
+    }
+  );
   await add('Origin');
   await expect(cards).toHaveCount(1);
   const body = cards.locator('.dn-body');

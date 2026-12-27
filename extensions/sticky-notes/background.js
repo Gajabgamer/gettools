@@ -1,5 +1,7 @@
 importScripts(
   'sync.js',
+  'board-core.js',
+  'boards.js',
   'note-tools.js',
   'files.js',
   'windows.js',
@@ -280,6 +282,15 @@ async function allNotes() {
 async function storeNote(note, previous, source) {
   const saved = await prepareChange(note, previous);
   await persist(saved, previous, source);
+  if (saved && !previous) {
+    const { boardPrefs, deviceLink } = await storage.get([
+      'boardPrefs',
+      'deviceLink'
+    ]);
+    const board = boardPrefs?.[saved.cloud?.owner || 'device'];
+    if (board && board !== 'inbox' && (saved.cloud || deviceLink))
+      await queueBoard(saved, board);
+  }
   if (saved?.cloud?.op) requestSync();
   return saved && displayNote(saved);
 }
@@ -336,7 +347,33 @@ function fresh(id, tone = 0) {
 
 async function handle(m, sender) {
   await trusted;
-  if (sender.url?.split('#')[0] === chrome.runtime.getURL('sync.html')) {
+  const settings =
+    sender.url?.split('#')[0] === chrome.runtime.getURL('sync.html');
+  if (
+    (settings ||
+      sender.url === popupURL ||
+      (sender.url?.startsWith(popupURL + '#float=') && !sender.inlineId)) &&
+    m.type === 'board'
+  )
+    return openBoard(m);
+  if (settings) {
+    if (m.type === 'trashCloud') {
+      const n = (await storage.get(m.id))[m.id];
+      if (!n?.deleted || !n.cloud || n.cloud.owner !== m.account)
+        throw Error('Refresh Trash first.');
+      if (n.cloud.purge) throw Error('Permanent deletion is pending sync.');
+      if (m.permanent) {
+        if (n.cloud.op) throw Error('Sync the deletion first.');
+        await storage.set({
+          [n.id]: {
+            ...n,
+            cloud: { ...n.cloud, purge: true, op: crypto.randomUUID() }
+          }
+        });
+      } else await storeNote({ ...n, deleted: false }, n);
+      requestSync(10);
+      return;
+    }
     if (m.type === 'restoreLocal') return restoreLocal(m.id);
     if (m.type === 'destroyLocal') return destroyLocal(m.id);
     if (m.type === 'access') return reconcile();
@@ -399,6 +436,7 @@ async function handle(m, sender) {
       if (desk && !m.snapshot) requestSync(50);
       return {
         connected: !!desk,
+        ...(!sender.inlineId ? { boards: boardState(data) } : {}),
         newOwner: desk?.automatic ? desk.account : 'device',
         syncHost: page?.pattern === syncPattern,
         page,
@@ -585,7 +623,8 @@ async function handle(m, sender) {
     const { text, tone, pinned, position } = m.patch;
     if (typeof text === 'string') {
       if (
-        previous?.cloud &&
+        (previous?.cloud ||
+          (previous && (await storage.get('deviceLink')).deviceLink)) &&
         typeof m.before === 'string' &&
         m.before !== previous.text &&
         text !== previous.text

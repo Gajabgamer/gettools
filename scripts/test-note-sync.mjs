@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
 
-const base = 'http://localhost:8794';
+const base = 'http://localhost:' + (process.env.STICKY_TEST_PORT || 8794);
 const desk = base + '/extensions/desk';
 const temp = await mkdtemp(path.join(tmpdir(), 'notes-roundtrip-'));
 const dir = path.join(temp, 'ext');
@@ -40,7 +40,9 @@ async function authenticator(page, credential) {
 let laptop, browser;
 try {
   const zip = await JSZip.loadAsync(
-    await readFile('build/toolsome-sticky-notes-extension.zip'),
+    await readFile(
+      process.env.STICKY_TEST_ZIP || 'build/toolsome-sticky-notes-extension.zip'
+    ),
     { checkCRC32: true }
   );
   for (const file of Object.values(zip.files)) {
@@ -78,7 +80,7 @@ try {
   }
   await expect.poll(async () => (await localNotes(worker)).length).toBe(3);
   const sync = await laptop.newPage();
-  await sync.goto(ext + 'sync.html');
+  await sync.goto(ext + 'sync.html#sync');
   const opened = laptop.waitForEvent('page');
   await sync.locator('#connect').click();
   const page = await opened;
@@ -89,8 +91,11 @@ try {
   await expect(sync.locator('#items label')).toHaveCount(3, { timeout: 8000 });
   await expect(sync.locator('#items input:checked')).toHaveCount(0);
   await expect(page.locator('.dn-grid article')).toHaveCount(0);
-  await sync.getByText('Trail map', { exact: true }).click();
-  await sync.getByText('Packing list', { exact: true }).click();
+  await sync.locator('#items').getByText('Trail map', { exact: true }).click();
+  await sync
+    .locator('#items')
+    .getByText('Packing list', { exact: true })
+    .click();
   await sync.locator('#apply').click();
   await expect
     .poll(
@@ -157,6 +162,7 @@ try {
       (n) => n.title === 'Trail guide' && n.font === 'hand'
     )
   );
+  await popup.locator('#find').click();
   await button(popup, 'Edit Trail guide').click();
   await expect(popup.locator('#editor')).toHaveValue(
     'Trail map updated on phone'
@@ -247,7 +253,7 @@ try {
     .filter({ hasText: 'Laptop edit' })
     .getByRole('button', { name: 'Move to trash everywhere', exact: true })
     .click();
-  await button(page, 'Trash').click();
+  await page.getByRole('button', { name: /^Trash/ }).click();
   await button(page, 'Restore').click();
   await expect(page.locator('.dn-grid article')).toHaveCount(0);
   console.log(
@@ -347,6 +353,72 @@ try {
   }
   console.log(
     'Passed one-use invites, access scope, file consent, guest edits and revocation'
+  );
+  const testBoard = await worker.evaluate(async () => {
+    const { desk } = await chrome.storage.local.get('desk');
+    const token = desk.token;
+    const id = crypto.randomUUID(),
+      board = crypto.randomUUID();
+    await api(token, 'save', {
+      id,
+      base: 0,
+      op: crypto.randomUUID(),
+      patch: { text: 'Board membership' }
+    });
+    const moved = await api(token, 'boardMove', {
+      id,
+      board,
+      name: 'Research'
+    });
+    const index = await api(token, 'boardIndex');
+    const denied = await api(token, 'boardRead').then(
+      () => false,
+      (e) => e.status === 403 || e.status === 401
+    );
+    return {
+      id,
+      board,
+      placed: moved.membership[id],
+      found: index.membership[id],
+      private: !index.grants && !index.joined && denied
+    };
+  });
+  assert(testBoard.private);
+  assert.equal(testBoard.placed, testBoard.board);
+  assert.equal(testBoard.found, testBoard.board);
+  await sync.locator('#refresh').click();
+  await expect
+    .poll(async () =>
+      (await localNotes(worker)).some((n) => n.id === testBoard.id)
+    )
+    .toBeTruthy();
+  await popup.locator('#query').fill('Board membership');
+  await button(popup, 'Edit Board membership').click();
+  popup.once('dialog', (d) => d.accept());
+  await popup.locator('#more').click();
+  await button(popup, 'Delete note').click();
+  await sync.locator('[data-section=trash]').click();
+  const trashRow = sync
+    .locator('.bin-row')
+    .filter({ hasText: 'Board membership' });
+  await expect(trashRow).toContainText('Research');
+  await expect
+    .poll(
+      async () =>
+        (await localNotes(worker)).find((n) => n.id === testBoard.id)?.cloud?.op
+    )
+    .toBeUndefined();
+  sync.once('dialog', (d) => d.accept());
+  await button(trashRow, 'Delete forever').click();
+  await expect(trashRow).toHaveCount(0, { timeout: 9000 });
+  assert(
+    !(await post(page, account, 'pull')).notes.some(
+      (n) => n.id === testBoard.id
+    )
+  );
+  await sync.locator('[data-section=sync]').click();
+  console.log(
+    'Passed scoped synced board membership and permanent removal via extension Trash.'
   );
   const rejected = await other.evaluate(
     async (account) =>

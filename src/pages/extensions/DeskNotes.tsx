@@ -27,6 +27,7 @@ import {
   SyncRounded
 } from '@mui/icons-material';
 import './desk-notes.css';
+import './note-trash.css';
 import { MoreHorizRounded } from '@mui/icons-material';
 import NoteWorkspace from './NoteWorkspace';
 import type { Design } from './noteCanvas';
@@ -168,6 +169,32 @@ async function bridge(payload: object, id = extId) {
   return result;
 }
 
+type LinkReply = {
+  intent?: { owner: string; id?: string; board?: string };
+  ids?: string[];
+  ok?: boolean;
+  file?: Awaited<ReturnType<typeof files.localTransfer>>;
+  snapshot?: { install: string; files: Record<string, string[]> };
+  version?: string;
+  retry?: boolean;
+  error?: string;
+  unchanged?: boolean;
+  disabled?: boolean;
+};
+async function contactBoard(action: string, data: object = {}) {
+  const chrome = (
+    window as Window & {
+      chrome?: {
+        runtime?: {
+          sendMessage: (id: string, data: object) => Promise<LinkReply>;
+        };
+      };
+    }
+  ).chrome;
+  return chrome?.runtime
+    ?.sendMessage(extId, { type: 'localBoard', action, ...data })
+    .catch(() => undefined);
+}
 export default function DeskNotes({ app = false }: { app?: boolean }) {
   const [local, setLocal] = useState(() => app && !navigator.onLine);
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -305,6 +332,44 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (!app || !protectedPage) return;
+    let alive = true,
+      inFlight = false;
+    async function listen() {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      const reply = await contactBoard('hello');
+      inFlight = false;
+      if (!alive || !reply?.intent) return;
+      const { owner, id, board } = reply.intent;
+      if (owner !== 'device' && owner !== session?.account) {
+        setError('Sign in to the same Desk account to open that board.');
+        return;
+      }
+      sessionStorage.setItem(
+        'board.destination',
+        JSON.stringify({
+          account: owner === 'device' ? deviceId : owner,
+          id,
+          board,
+          at: Date.now()
+        })
+      );
+      setLocal(owner === 'device');
+      location.hash = 'notes';
+      window.dispatchEvent(new Event('desk-board-open'));
+    }
+    if (busy) return;
+    void listen();
+    const t = setInterval(listen, 1200);
+    document.addEventListener('visibilitychange', listen);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', listen);
+    };
+  }, [app, session?.account, busy]);
   const onDevice = app && local;
   const current = onDevice ? { account: deviceId, devices: [] } : session;
   const synced = !!session && (app ? !onDevice : syncTimer);
@@ -780,6 +845,89 @@ function Library({
     };
   }, [pull, invalidate, todo, local]);
 
+  useEffect(() => {
+    if (todo || !protectedPage) return;
+    let alive = true,
+      running = false,
+      dirty = true,
+      version: string | undefined,
+      timer: number;
+    const exchange = async () => {
+      if (!alive || running || !local) return;
+      running = true;
+      const force = dirty;
+      dirty = false;
+      try {
+        const reply = await contactBoard('read', {
+          version: force ? undefined : version
+        });
+        if (reply?.error) throw Error(reply.error);
+        if (!reply?.snapshot || !alive) return;
+        const command = { action: 'linkNotes', snapshot: reply.snapshot };
+        const result = await deviceRequest('/api/notes', command);
+        const done = await contactBoard('commit', {
+          ...result,
+          version: reply.version
+        });
+        if (!done || done.retry || done.disabled || done.error) {
+          dirty = true;
+          if (done?.error) throw Error(done.error);
+          return;
+        }
+        const { install, files: manifest } = reply.snapshot;
+        if (done.ids)
+          await files.mirrorFiles(install, done.ids, manifest, (data) =>
+            contactBoard('file', { ...data, install })
+          );
+        version = reply.version;
+        if (alive) {
+          await pull();
+          window.dispatchEvent(new Event('desk-board-refresh'));
+        }
+      } catch (e) {
+        version = undefined;
+        if (alive)
+          setError(
+            e instanceof Error ? e.message : 'Could not connect Sticky Notes.'
+          );
+      } finally {
+        running = false;
+      }
+    };
+    const editLocal = () => {
+      dirty = true;
+      clearTimeout(timer);
+      timer = window.setTimeout(exchange, 100);
+    };
+    const reveal = () => {
+      const dest = JSON.parse(
+        sessionStorage.getItem('board.destination') || 'null'
+      );
+      if (dest?.account !== account || Date.now() - dest.at > 30000) return;
+      setView('All');
+      search('');
+      void pull();
+      editLocal();
+    };
+    reveal();
+    void exchange();
+    const t = local
+      ? setInterval(() => {
+          if (!document.hidden || dirty) void exchange();
+        }, 2400)
+      : undefined;
+    window.addEventListener('desk-device-edit', editLocal);
+    window.addEventListener('desk-board-open', reveal);
+    document.addEventListener('visibilitychange', editLocal);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      clearInterval(t);
+      window.removeEventListener('desk-device-edit', editLocal);
+      window.removeEventListener('desk-board-open', reveal);
+      document.removeEventListener('visibilitychange', editLocal);
+    };
+  }, [account, local, todo, pull]);
   function change(n: Note, patch: Partial<Note>, permanent = false) {
     const command = {
       account,
@@ -861,6 +1009,62 @@ function Library({
     .sort(
       (a, b) => Number(b.pinned) - Number(a.pinned) || b.updated - a.updated
     );
+  const bin = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (view !== 'Trash' || todo) return;
+    let live = true;
+    void (async () => {
+      const index = await request<{
+        value: {
+          nodes: Record<string, { board: string }>;
+          boards: { name: string; id: string }[];
+        };
+      }>('boardRead', { account })
+        .then((r) => r.value)
+        .catch(() => null);
+      const entries = await Promise.all(
+        visible.map(async (n) => ({
+          id: n.id,
+          title: paper.name(n),
+          text: n.text,
+          tone: n.tone,
+          until: n.updated + 30 * 86400000,
+          synced: !local,
+          scope: n.link ? scope(n) : '',
+          files: (await files.localMedia(account, n.id)).length,
+          board:
+            index?.boards.find(
+              (b) => b.id === (index.nodes[n.id]?.board || 'inbox')
+            )?.name || 'My board'
+        }))
+      );
+      if (!live || !bin.current) return;
+      paper.trashList(bin.current, entries, (items, purge) =>
+        run(async () => {
+          try {
+            for (const item of items) {
+              const n = visible.find((n) => n.id === item.id)!;
+              await request(purge ? 'purge' : 'save', {
+                account,
+                id: n.id,
+                op: crypto.randomUUID(),
+                base: n.rev,
+                patch: { deleted: false }
+              });
+              if (purge) await files.clearNote(account, n.id);
+            }
+          } finally {
+            await pull();
+          }
+        })
+      );
+    })().catch(() => {
+      if (live) setError('Could not load Trash.');
+    });
+    return () => {
+      live = false;
+    };
+  }, [account, notes, view, query, todo, local, pull, run]);
   const latest = notes.find((n) => n.id === draft?.id);
   const original = useRef<Note>();
   const open = (note: Note) => {
@@ -1001,14 +1205,14 @@ function Library({
                   key={v}
                   onClick={() => setView(v)}
                 >
-                  {v}
+                  {v === 'Trash' && notes.some((n) => n.deleted)
+                    ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
+                    : v}
                 </Button>
               ))}
             </Stack>
           </div>
-          {view === 'Trash' && (
-            <p>Trash is permanently removed after 30 days.</p>
-          )}
+          {view === 'Trash' && <p>Deleted notes stay here for 30 days.</p>}
           <NoteWorkspace
             account={account}
             local={local}
@@ -1034,89 +1238,7 @@ function Library({
               updated: 0
             })}
           />
-          {view === 'Trash' &&
-            (visible.length ? (
-              <div className="dn-grid">
-                {visible.map((n) => (
-                  <article
-                    data-tone={n.tone}
-                    style={paper.notePaint(n.tone)}
-                    key={n.id}
-                  >
-                    <div>
-                      <small>{scope(n)}</small>
-                      {!n.deleted ? (
-                        <IconButton
-                          size="small"
-                          disabled={busy}
-                          aria-label={n.pinned ? 'Unpin' : 'Pin'}
-                          onClick={() => change(n, { pinned: !n.pinned })}
-                        >
-                          {n.pinned ? <PushPinRounded /> : <PushPinOutlined />}
-                        </IconButton>
-                      ) : (
-                        <Button
-                          startIcon={<RestoreFromTrashRounded />}
-                          disabled={busy}
-                          onClick={() => change(n, { deleted: false })}
-                        >
-                          Restore
-                        </Button>
-                      )}
-                    </div>
-                    <button
-                      className="dn-body"
-                      disabled={n.deleted || busy}
-                      onClick={() => open(n)}
-                      dir="auto"
-                    >
-                      {paper.name(n) !== n.text.trim() && (
-                        <strong className="dn-name">{paper.name(n)}</strong>
-                      )}
-                      <span style={paper.typography(n)}>{n.text.trim()}</span>
-                    </button>
-                    <div>
-                      <small>{new Date(n.updated).toLocaleDateString()}</small>
-                      {n.deleted ? (
-                        <Button
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              confirm(
-                                local
-                                  ? 'Permanently delete this local note?'
-                                  : 'Permanently delete this note on all devices?'
-                              )
-                            )
-                              change(n, {}, true);
-                          }}
-                        >
-                          Delete forever
-                        </Button>
-                      ) : (
-                        <IconButton
-                          disabled={busy}
-                          size="small"
-                          title={
-                            local ? 'Move to trash' : 'Move to trash everywhere'
-                          }
-                          aria-label={
-                            local ? 'Move to trash' : 'Move to trash everywhere'
-                          }
-                          onClick={() => change(n, { deleted: true })}
-                        >
-                          <DeleteOutlineRounded />
-                        </IconButton>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="dn-empty">
-                {query ? 'No matching notes.' : 'Trash is empty.'}
-              </div>
-            ))}
+          {view === 'Trash' && <div ref={bin} />}
           <Dialog
             fullWidth
             maxWidth="sm"

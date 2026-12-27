@@ -109,7 +109,7 @@ async function clearAccount(desk) {
       });
     await persist(null, n);
   }
-  await storage.remove('desk');
+  await storage.remove(['desk', boardStore(desk.account)]);
   await chrome.alarms.clear('desk-sync');
   await status('Disconnected');
 }
@@ -210,7 +210,23 @@ async function cycle() {
     for (const n of await records()) {
       if (n.cloud?.owner !== desk.account || !n.cloud.op) continue;
       try {
-        await upload(desk, n);
+        if (n.cloud.purge) {
+          const result = await callDesk(desk, 'purge', {
+            id: n.id,
+            op: n.cloud.op,
+            base: n.cloud.rev
+          });
+          await schedule(async () => {
+            const old = (await storage.get(n.id))[n.id];
+            if (old?.cloud?.op !== n.cloud.op) return;
+            if (result.note)
+              await persist(fromServer(result.note, old, desk.account), old);
+            else {
+              await persist(null, old);
+              await noteFiles.clearNote(desk.account, n.id);
+            }
+          });
+        } else await upload(desk, n);
       } catch (e) {
         if (![400, 413, 422].includes(e.status)) throw e;
         // A rejected edit should never block the rest of the queue or sign-out.
@@ -234,6 +250,7 @@ async function cycle() {
         skipped = true;
       }
     }
+    await syncBoards(desk).catch(() => {});
     const result = await callDesk(desk, 'pull', { cursor: desk.cursor });
     await schedule(async () => {
       const current = (await storage.get('desk')).desk;
@@ -299,6 +316,7 @@ async function syncCommand(m) {
   if (m.type === 'summary') {
     const notes = await records();
     return {
+      boards: boardState(await storage.get(null)),
       account: desk?.account,
       last: desk?.last,
       automatic: !!desk?.automatic,

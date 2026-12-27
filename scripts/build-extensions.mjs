@@ -190,13 +190,20 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
   if (['sticky-notes','pocket'].includes(ext.slug)) {
     const files = await esbuild.build({
       entryPoints: ['src/pages/extensions/noteFiles.ts'], bundle: true,
-      define:{__NOTE_PLAYER__:JSON.stringify(process.argv.includes('--local-sticky-notes')?'http://localhost:8794':'https://toolso.me')},
+      define:{__NOTE_PLAYER__:JSON.stringify(process.argv.includes('--local-sticky-notes')?(process.env.STICKY_PREVIEW_ORIGIN||'http://localhost:8794'):'https://toolso.me')},
       format: 'iife', globalName: 'noteFiles', write: false, target: 'chrome110'
     });
     zip.file(ext.zipFolder + '/files.js', files.outputFiles[0].contents);
     zip.file(ext.zipFolder + '/pocket-copy.js', fs.readFileSync(path.join(SHARED_DIR, 'pocket-copy.js')));
   }
   if (ext.slug === 'sticky-notes') {
+    const previewOrigin=process.env.STICKY_PREVIEW_ORIGIN||'http://localhost:8794';
+    if(!/^http:\/\/localhost:\d{4,5}$/.test(previewOrigin))throw Error('Invalid local Sticky Notes origin');
+    const core=await esbuild.build({entryPoints:['worker/note-link.mjs'],bundle:true,format:'iife',globalName:'noteLink',write:false,target:'chrome110',treeShaking:true});
+    zip.file(ext.zipFolder + '/board-core.js',core.outputFiles[0].contents);
+    zip.file(ext.zipFolder + '/note-trash.css',fs.readFileSync('src/pages/extensions/note-trash.css'));
+    zip.file(ext.zipFolder + '/dm-sans.woff2',fs.readFileSync('src/pages/extensions/todo/dm-sans.woff2'));
+    zip.file(ext.zipFolder + '/dm-sans-LICENSE.txt',fs.readFileSync('public/extensions/dm-sans-LICENSE.txt'));
     for (const suffix of ['', '.worker']) {
       zip.file(ext.zipFolder + '/sticky-pdf' + (suffix ? '-worker' : '') + '.mjs', fs.readFileSync(path.join(ROOT, 'node_modules/pdfjs-dist/build/pdf'+suffix+'.min.mjs')));
     }
@@ -215,7 +222,7 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
     if (!inline.includes('src="inline.js"') || inline.includes('src="popup.js"')) throw Error('Check the private Sticky Notes frame entry');
     zip.file(ext.zipFolder + '/inline.html', inline);
     if (process.argv.includes('--local-sticky-notes')) {
-      const local = 'http://localhost:8794';
+      const local = previewOrigin;
       manifest.externally_connectable.matches = ['http://localhost/*'];
       manifest.name += ' (Local preview)';
       zip.file(ext.zipFolder + '/manifest.json', JSON.stringify(manifest, null, 2));
