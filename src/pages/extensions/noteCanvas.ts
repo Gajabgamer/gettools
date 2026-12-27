@@ -1,3 +1,4 @@
+import { mountWriting, focusWriting } from './noteWriting';
 import { noteLines } from './noteMarkup';
 // Shared by the extension's isolated page, floating window and Desk.
 // The text remains plain text for older clients. No user markup is inserted as HTML.
@@ -77,7 +78,17 @@ export const surfaceCSS = `
 .ns-sheet[hidden],.ns-hide{display:none!important}
 .ns-sheet *{box-sizing:border-box}.ns-inline [hidden]{display:none!important}
 .ns-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.ns-text mark{background:#ffc54099;color:inherit;border-radius:3px}
+.ns-source,.ns-write[hidden]{display:none!important}
+.ns-write{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;cursor:text;outline:none;scrollbar-width:thin;user-select:text;box-sizing:border-box}
+.ns-write:empty::before{content:attr(data-hint);opacity:.62;pointer-events:none}
+.ns-write strong{font-weight:700}
+.ns-write .ns-edit-check{display:inline-block;position:relative;vertical-align:-2px;overflow:hidden;white-space:nowrap;width:15px;height:15px;margin-right:7px;border-radius:4px;border:1.4px solid #55452e85;background:#ffffff59;color:transparent;cursor:pointer;box-sizing:border-box;user-select:none}
+.ns-write .ns-edit-check:hover{border-color:#685735}
+.ns-write .ns-edit-check[aria-checked=true]{background:#3f56bb;border-color:#3f56bb}
+.ns-write .ns-edit-check[aria-checked=true]::after{content:"";position:absolute;top:1px;left:4px;width:4px;height:8px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ns-inline button.ns-btn[aria-pressed=true]:not(:first-child){background:#44321122;box-shadow:inset 0 0 0 1px #44321132}
+.ns-inline button.ns-btn[aria-label="Highlight selection"][aria-pressed=true]{background:#ffbd368c}
+.ns-text mark,.ns-write mark{background:#ffc54099;color:inherit;border-radius:3px}
 .ns-sheet .ns-tick{display:flex;align-items:baseline;gap:7px;cursor:pointer;font:inherit;margin:0}
 .ns-sheet .ns-tick input{appearance:none;display:inline-grid;place-content:center;align-self:flex-start;flex:none;margin:calc((1lh - 15px)/2) 0 0;font:inherit;width:15px;height:15px;border-radius:4px;border:1.4px solid #55452e85;background:#ffffff59;cursor:pointer}
 .ns-sheet .ns-tick input:enabled:hover{border-color:#685735;background:#ffffff9c}
@@ -629,7 +640,7 @@ export function mountSurface(
         }
         reading = !reading;
         render();
-        if (!reading) editor.focus();
+        if (!reading) focusWriting(editor);
       })
     : null;
   function write(text: string) {
@@ -645,90 +656,30 @@ export function mountSurface(
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     plain = text;
   }
-  function insert(prefix: string, suffix = '', sample = '') {
-    if (!editor || design.locked) return;
-    const { selectionStart: a, selectionEnd: b, value } = editor;
-    const middle = value.slice(a, b) || sample;
-    let from = a,
-      to = b;
-    let replacement = prefix + middle + suffix;
-    let selectionFrom = a + prefix.length,
-      selectionTo = selectionFrom + middle.length;
-    if (suffix && a !== b) {
-      // A second press removes the style. Keep checklist prefixes and media
-      // references intact when formatting a selection across several rows.
-      if (
-        value.slice(0, a).endsWith(prefix) &&
-        value.slice(b).startsWith(suffix)
-      ) {
-        from -= prefix.length;
-        to += suffix.length;
-        replacement = middle;
-      } else if (
-        middle.includes('\n') &&
-        middle.startsWith(prefix) &&
-        middle.indexOf(suffix, prefix.length) === middle.length - suffix.length
-      ) {
-        // Remove a legacy marker pair spanning multiple rows.
-        replacement = middle.slice(prefix.length, -suffix.length);
-      } else {
-        const parts = middle.split(/(\n|\[\[media:(?:[\da-f-]{36}|\d+)\]\])/gi);
-        const rows = parts.map((part, i) => {
-          if (i % 2 || !part.trim()) return { head: part, body: '' };
-          const atStart = i
-            ? parts[i - 1] === '\n'
-            : !a || value[a - 1] === '\n';
-          const head = atStart
-            ? part.match(/^(?:- )?\[[ xX]\] /)?.[0] || ''
-            : '';
-          return { head, body: part.slice(head.length) };
-        });
-        const other = prefix === '==' ? '**' : '==';
-        const unwrap = (s: string) => {
-          if (s.length > 4 && s.startsWith(prefix) && s.endsWith(suffix))
-            return s.slice(2, -2);
-          if (
-            s.length > 8 &&
-            s.startsWith(other + prefix) &&
-            s.endsWith(suffix + other)
-          )
-            return other + s.slice(4, -4) + other;
-          return s;
-        };
-        const remove = rows.every(({ body }) => !body || unwrap(body) !== body);
-        replacement = rows
-          .map(({ head, body }) => {
-            if (remove) return head + unwrap(body);
-            if (!body || unwrap(body) !== body) return head + body;
-            return head + prefix + body + suffix;
-          })
-          .join('');
-      }
-      selectionFrom = from;
-      selectionTo = from + replacement.length;
-    }
-    const next = value.slice(0, from) + replacement + value.slice(to);
+  let writing: ReturnType<typeof mountWriting> | undefined;
+  function insert(value: string) {
+    if (!editor || design.locked || writing?.insert(value)) return;
+    const { selectionStart: a, selectionEnd: b } = editor;
+    if (value === '[ ] ' && a && editor.value[a - 1] !== '\n')
+      value = '\n' + value;
+    const next = editor.value.slice(0, a) + value + editor.value.slice(b);
     if (next.length > 12000) return;
     write(next);
     reading = false;
     activated = true;
     render();
-    editor.focus();
-    editor.setSelectionRange(selectionFrom, selectionTo);
+    focusWriting(editor, a + value.length);
   }
-  if (editor) {
-    tool(bar, 'check', 'Add checklist item', () =>
-      insert(
-        editor.selectionStart &&
-          editor.value[editor.selectionStart - 1] !== '\n'
-          ? '\n[ ] '
-          : '[ ] '
-      )
+  if (editor && editorBox) {
+    tool(bar, 'check', 'Add checklist item', () => insert('[ ] '));
+    const mark = tool(
+      bar,
+      'mark',
+      'Highlight selection',
+      () => writing?.format(1)
     );
-    tool(bar, 'mark', 'Highlight selection', () =>
-      insert('==', '==', 'Highlight')
-    );
-    tool(bar, 'title', 'Bold selection', () => insert('**', '**', 'Heading'));
+    const bold = tool(bar, 'title', 'Bold selection', () => writing?.format(2));
+    writing = mountWriting(editor, editorBox, write, bold, mark);
     tool(bar, 'link', 'Insert link or video', () => {
       const href = prompt('Paste a link, YouTube or Vimeo URL');
       if (href && web(href)) {
@@ -763,6 +714,10 @@ export function mountSurface(
     surface.hidden = !reading && !hasMedia;
     applyDesign(surface, design);
     if (editor) applyDesign(editor, design);
+    if (writing) {
+      writing.update(reading);
+      applyDesign(writing.field, design);
+    }
     if (editor) {
       const computed = getComputedStyle(editor);
       surface.style.fontFamily = computed.fontFamily;
@@ -864,6 +819,7 @@ export function mountSurface(
   }
   function input() {
     if (reading) render();
+    else if (writing?.active()) writing.update(false);
   }
   editor?.addEventListener('input', input);
   return {
@@ -888,6 +844,7 @@ export function mountSurface(
           (!editor.value.trim() &&
             files.some((f) => mediaKind(f.type) !== 'file')) ||
           (!editor.matches(':focus') &&
+            !writing?.active() &&
             /\[.\] |https?:\/\/|==[\s\S]+?==|\*\*[\s\S]+?\*\*|\[\[media:/.test(
               editor.value
             ));
@@ -900,6 +857,10 @@ export function mountSurface(
         applyDesign(editor, d);
       }
       applyDesign(surface, d);
+      if (writing) {
+        writing.update(reading);
+        applyDesign(writing.field, d);
+      }
       if (editor) {
         const t = getComputedStyle(editor);
         surface.style.fontFamily = t.fontFamily;
@@ -907,6 +868,7 @@ export function mountSurface(
         surface.style.lineHeight = t.lineHeight;
       }
     },
+    insert,
     place(id: string) {
       insert('[[media:' + id + ']]');
     },
@@ -926,6 +888,7 @@ export function mountSurface(
     },
     dispose() {
       cleanup();
+      writing?.dispose();
       editor?.removeEventListener('input', input);
       editorBox?.classList.remove('ns-hide');
       paper?.classList.remove('ns-reference');

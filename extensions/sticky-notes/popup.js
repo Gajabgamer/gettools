@@ -184,7 +184,7 @@ async function revisit(note) {
             window.close();
           }
         ],
-        ['Edit here', () => editor.focus()]
+        ['Edit here', () => noteTools.focusWriting(editor)]
       ]);
       warn(Error('No saved link. Visit the exact page to remember it.'));
       return;
@@ -238,8 +238,7 @@ function select(note) {
   $('#saved').textContent = saveLabel(current);
   controls();
   list();
-  editor.focus();
-  editor.setSelectionRange(editor.value.length, editor.value.length);
+  noteTools.focusWriting(editor, editor.value.length);
   editor.scrollTop = 0;
 }
 async function write(message) {
@@ -309,11 +308,11 @@ title.onkeydown = (e) => {
     e.preventDefault();
     e.stopPropagation();
     title.value = current.title || '';
-    editor.focus();
+    noteTools.focusWriting(editor);
   }
   if (e.key === 'Enter') {
     e.preventDefault();
-    editor.focus();
+    noteTools.focusWriting(editor);
   }
 };
 $('#style').onclick = (e) =>
@@ -459,7 +458,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !query.hidden) {
     e.preventDefault();
     filter(false);
-    editor.focus();
+    noteTools.focusWriting(editor);
   }
 });
 $('#show').onclick = async () => {
@@ -1110,8 +1109,7 @@ $('#attachments').addEventListener('click', (e) => {
     const caret = noteTools.writingPosition(e, current.text);
     if (caret === null) return;
     mode(false);
-    editor.focus();
-    editor.setSelectionRange(caret, caret);
+    noteTools.focusWriting(editor, caret);
     return;
   }
   const caret = noteTools.writingPosition(e, current.text);
@@ -1376,11 +1374,10 @@ async function openMode(action) {
       controls();
       mode(false);
       if (inline) await resizeFor('write');
-      editor.focus({ preventScroll: true });
       const pos = Number.isInteger(action?.caret)
         ? action.caret
         : editor.value.length;
-      editor.setSelectionRange(pos, pos);
+      noteTools.focusWriting(editor, pos);
       stopWriting = noteTools.watchWriting(paper, () => {
         if (!draft) void finish();
       });

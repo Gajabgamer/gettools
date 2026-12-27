@@ -419,7 +419,13 @@
   background: transparent;
   padding: 0;
 }
-.nw-paper textarea:focus-visible {
+.nw-paper .ns-write {
+  min-height: 5lh;
+  max-height: 12lh;
+  margin: 12px 0 6px;
+  color: var(--ink);
+}
+.nw-paper :is(textarea, .ns-write):focus-visible {
   outline: 1px solid #42381445;
   outline-offset: 3px;
 }
@@ -543,7 +549,7 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-.nw .nw-writing textarea {
+.nw .nw-writing :is(textarea, .ns-write) {
   width: 100%;
   min-height: 44px;
   flex: 1;
@@ -606,6 +612,6 @@
   color: var(--ink);
   --ruling: #52411724;
 }
-.nw .nw-writing textarea[data-paper='rules'] {
+.nw .nw-writing :is(textarea, .ns-write)[data-paper='rules'] {
   background-clip: content-box;
 }
