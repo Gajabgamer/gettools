@@ -6,6 +6,8 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse
 } from '@simplewebauthn/server';
+import { boards, shared } from './note-boards.mjs';
+import { fileAction } from './note-files.mjs';
 import { DAY, library, sweep } from './note-library.mjs';
 import { tasks, sweepTasks } from './task-library.mjs';
 import { timerAction, nextTimer, finishTimer, dropPush } from './timer.mjs';
@@ -102,10 +104,19 @@ export async function notesRoute(request, env, allow) {
   )
     return reply({ error: 403 });
   const length = Number(request.headers.get('content-length'));
-  if (!length || length > 85000) return reply({ error: 413 });
+  const files = url.pathname === '/api/notes/files';
+  if (
+    !length ||
+    length > (files ? 11200000 : !ext && product === 'notes' ? 250000 : 85000)
+  )
+    return reply({ error: 413 });
   const data = await request.json().catch(() => null);
   if (!data || typeof data.action !== 'string') return reply({ error: 400 });
   const { action } = data;
+  if (
+    files !== ['fileList', 'filePut', 'fileGet', 'fileDelete'].includes(action)
+  )
+    return reply({ error: 400 });
   if (
     product === 'timer' &&
     ![
@@ -204,6 +215,10 @@ export async function notesRoute(request, env, allow) {
     // Never apply edits from a tab that belongs to a previous signed-in account.
     if (!ext && action !== 'session' && data.account !== handle)
       return reply(denied);
+    const invite =
+      action === 'boardInvite' && !ext && product === 'notes' ? random() : null;
+    if (invite) data.secretHash = await hash(invite);
+    if (action === 'boardJoin') data.secretHash = await hash(String(data.code));
     const result = await account(handle).act(
       handle,
       id,
@@ -213,7 +228,9 @@ export async function notesRoute(request, env, allow) {
       product
     );
     return reply(
-      result,
+      invite && result.id
+        ? { code: [handle, result.id, invite].join('.') }
+        : result,
       !ext && action === 'logout' && !result.error
         ? [cookie(cookieName, '', 0)]
         : []
@@ -324,6 +341,11 @@ export class NoteBook extends DurableObject {
       ...(ext ? { refresh: prefix + refresh, account: handle } : {})
     };
   }
+  visit(member, d) {
+    return this.ctx.storage.transactionSync(() =>
+      shared(this.kv, member, d, Date.now())
+    );
+  }
   async act(handle, id, proof, ext, data, product = 'notes') {
     const pairingKey = product === 'notes' ? 'pair' : 'pair:' + product;
     const { action } = data;
@@ -392,6 +414,29 @@ export class NoteBook extends DurableObject {
         }))
       };
     }
+    if (product === 'notes' && action.startsWith('board')) {
+      if (ext) return denied;
+      if (
+        ['boardJoin', 'boardVisit', 'boardEdit', 'boardMedia'].includes(action)
+      ) {
+        const joining = action === 'boardJoin';
+        const owner = joining
+          ? data.owner
+          : this.kv.get('joined:' + data.grant)?.owner;
+        if (!keyPattern.test(owner) || owner === handle || (!joining && !owner))
+          return { error: 403 };
+        if (joining && this.kv.list({ prefix: 'joined:' }).size >= 50)
+          return { error: 422 };
+        const peer = this.env.NOTE_BOOKS.get(
+          this.env.NOTE_BOOKS.idFromName('account:' + owner)
+        );
+        const result = await peer.visit(handle, data);
+        if (joining && result.id)
+          this.kv.put('joined:' + result.id, { ...result, owner });
+        return result;
+      }
+      return this.ctx.storage.transactionSync(() => boards(this.kv, data, now));
+    }
     if (product === 'timer') {
       const result = this.ctx.storage.transactionSync(() =>
         timerAction(this.kv, data, now, id, ext, this.env)
@@ -406,7 +451,9 @@ export class NoteBook extends DurableObject {
     const result = this.ctx.storage.transactionSync(() =>
       product === 'tasks'
         ? tasks(this.kv, data, now)
-        : library(this.kv, data, now)
+        : ['fileList', 'filePut', 'fileGet', 'fileDelete'].includes(action)
+          ? fileAction(this.kv, data)
+          : library(this.kv, data, now)
     );
     if ((result.note?.deleted || result.task?.deleted) && !result.error) {
       const next = now + 30 * DAY;

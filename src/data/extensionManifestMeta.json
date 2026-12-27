@@ -138,9 +138,9 @@
   },
   "sticky-notes": {
     "slug": "sticky-notes",
-    "version": "0.3.0",
-    "sizeBytes": 77573,
-    "sizeLabel": "75.8 KB",
+    "version": "0.10.0",
+    "sizeBytes": 668114,
+    "sizeLabel": "652.5 KB",
     "zipFile": "toolsome-sticky-notes-extension.zip",
     "downloadUrl": "/downloads/toolsome-sticky-notes-extension.zip",
     "optionalHosts": ["https://*/*", "http://*/*"],
@@ -149,7 +149,8 @@
       "scripting",
       "storage",
       "contextMenus",
-      "alarms"
+      "alarms",
+      "notifications"
     ]
   },
   "to-do": {

@@ -15,7 +15,6 @@ import {
   TextField
 } from '@mui/material';
 import {
-  AddRounded,
   CheckRounded,
   CloudDoneOutlined,
   DeleteOutlineRounded,
@@ -29,6 +28,9 @@ import {
 } from '@mui/icons-material';
 import './desk-notes.css';
 import { MoreHorizRounded } from '@mui/icons-material';
+import NoteWorkspace from './NoteWorkspace';
+import type { Design } from './noteCanvas';
+import * as files from './noteFiles';
 import * as paper from './noteTools';
 function defaultPaper() {
   try {
@@ -63,7 +65,8 @@ function DeskTools({ children }: { children: React.ReactNode }) {
 }
 const todoId = 'dncfopkafgdjhifbnmabcnkhdcgmcalb';
 
-type Note = paper.NoteStyle & {
+export type Note = paper.NoteStyle & {
+  design?: Design;
   title?: string;
   id: string;
   text: string;
@@ -84,7 +87,7 @@ type Device = {
 type Session = { account: string; devices: Device[] };
 type Feed = { full: boolean; cursor: number; notes: Note[] };
 const extId = 'nbmaahjadljjfedhbpgjkonehinpgppj';
-const colors = ['Honey', 'Mint', 'Sky', 'Rose'];
+const colors = paper.noteTones.map((tone) => tone.name);
 const label = (account: string) => 'Desk ' + account.slice(0, 6);
 const scope = (note: Note) =>
   note.link
@@ -213,6 +216,8 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
   }, []);
   useEffect(() => {
     const change = () => {
+      if (mode() === 'timer' && sessionStorage.getItem('desk.note.focus'))
+        setSyncTimer(true);
       setMode(mode());
       setPairTimer(location.hash === '#connect-timer');
       requestAnimationFrame(
@@ -615,6 +620,88 @@ function Library({
   const [view, setView] = useState('All');
   const [devices, showDevices] = useState(false);
   const [draft, edit] = useState<Note | null>(null);
+  const [fileHost, attachHost] = useState<HTMLDivElement | null>(null);
+  const [fileCount, setFileCount] = useState(0);
+  const noteId = draft?.id,
+    saved = !!draft?.rev;
+  useEffect(() => {
+    setFileCount(0);
+    if (!fileHost || !noteId) return;
+    return files.mount(fileHost, {
+      id: noteId,
+      owner: account,
+      drop: fileHost.parentElement || fileHost,
+      count: setFileCount,
+      draft: !saved,
+      design: original.current?.design,
+      remote:
+        local || !saved
+          ? undefined
+          : (action, data) =>
+              request(
+                action,
+                { ...data, id: noteId, account },
+                '/api/notes/files'
+              )
+    });
+  }, [fileHost, noteId, saved, account, local]);
+  useEffect(() => {
+    fileHost?.dispatchEvent(
+      new CustomEvent('note-design', { detail: draft?.design || {} })
+    );
+  }, [fileHost, draft?.design]);
+  useEffect(() => {
+    if (todo) return;
+    const check = () => {
+      for (const n of notes)
+        if (!n.deleted && n.design?.remind && n.design.remind <= Date.now()) {
+          const interval =
+            n.design.repeat === 'daily'
+              ? 86400000
+              : n.design.repeat === 'weekly'
+                ? 604800000
+                : 0;
+          const tick = interval
+            ? Math.floor((Date.now() - n.design.remind) / interval)
+            : 0;
+          const key = 'desk-alert:' + account + ':' + n.id;
+          const tag = String(n.design.remind + interval * tick);
+          if (localStorage.getItem(key) === tag) continue;
+          localStorage.setItem(key, tag);
+          setError('Reminder · ' + paper.name(n));
+          if (
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          )
+            void navigator.serviceWorker
+              ?.getRegistration()
+              .then((reg) =>
+                reg
+                  ? reg.showNotification('Sticky Notes', {
+                      body: paper.name(n),
+                      tag: n.id,
+                      silent: !n.design?.sound
+                    })
+                  : void new Notification('Sticky Notes', {
+                      body: paper.name(n),
+                      silent: !n.design?.sound
+                    })
+              )
+              .catch(() => {});
+        }
+    };
+    check();
+    const t = setInterval(check, 10000);
+    return () => clearInterval(t);
+  }, [notes, account, todo]);
+  function cancelDraft() {
+    if (draft && !draft.rev) {
+      if (fileCount && !confirm('Discard this draft and its files?')) return;
+      void files.clearNote(account, draft.id);
+    }
+    edit(null);
+    setError('');
+  }
   const [conflict, setConflict] = useState(false);
   const [linking, link] = useState(
     !local && location.hash === (todo ? '#connect-todo' : '#connect')
@@ -654,6 +741,13 @@ function Library({
       });
       if (turn !== seq.current) return;
       cursor.current = result.cursor;
+      if (result.full && !document.querySelector('[data-note-files]'))
+        void files
+          .prune(
+            account,
+            result.notes.map((n) => n.id)
+          )
+          .catch(() => {});
       setNotes((prev) => {
         const map = new Map((result.full ? [] : prev).map((n) => [n.id, n]));
         result.notes.forEach((n) => map.set(n.id, n));
@@ -697,6 +791,7 @@ function Library({
     void run(async () => {
       try {
         await request(permanent ? 'purge' : 'save', command);
+        if (permanent) await files.clearNote(account, n.id);
         edit(null);
         setConflict(false);
         if (!n.rev) {
@@ -751,7 +846,15 @@ function Library({
       (n) =>
         n.deleted === (view === 'Trash') &&
         (view !== 'Pinned' || n.pinned) &&
-        (paper.name(n) + ' ' + n.text + ' ' + scope(n))
+        (
+          paper.name(n) +
+          ' ' +
+          n.text +
+          ' ' +
+          scope(n) +
+          ' ' +
+          (n.design?.tags || '')
+        )
           .toLowerCase()
           .includes(query.trim().toLowerCase())
     )
@@ -885,6 +988,12 @@ function Library({
               onChange={(e) => search(e.target.value)}
             />
             <Stack direction="row" gap={0.5}>
+              <Button
+                size="small"
+                onClick={(ev) => files.pocket(ev.currentTarget, account)}
+              >
+                Pocket
+              </Button>
               {['All', 'Pinned', 'Trash'].map((v) => (
                 <Button
                   size="small"
@@ -896,125 +1005,132 @@ function Library({
                 </Button>
               ))}
             </Stack>
-            <Button
-              variant="contained"
-              startIcon={<AddRounded />}
-              onClick={() =>
-                open({
-                  id: crypto.randomUUID(),
-                  text: '',
-                  title: '',
-                  ...defaultPaper(),
-                  tone: 0,
-                  pinned: false,
-                  link: null,
-                  deleted: false,
-                  rev: 0,
-                  updated: 0
-                })
-              }
-            >
-              New note
-            </Button>
           </div>
           {view === 'Trash' && (
             <p>Trash is permanently removed after 30 days.</p>
           )}
-          {visible.length ? (
-            <div className="dn-grid">
-              {visible.map((n) => (
-                <article data-tone={n.tone} key={n.id}>
-                  <div>
-                    <small>{scope(n)}</small>
-                    {!n.deleted ? (
-                      <IconButton
-                        size="small"
-                        disabled={busy}
-                        aria-label={n.pinned ? 'Unpin' : 'Pin'}
-                        onClick={() => change(n, { pinned: !n.pinned })}
-                      >
-                        {n.pinned ? <PushPinRounded /> : <PushPinOutlined />}
-                      </IconButton>
-                    ) : (
-                      <Button
-                        startIcon={<RestoreFromTrashRounded />}
-                        disabled={busy}
-                        onClick={() => change(n, { deleted: false })}
-                      >
-                        Restore
-                      </Button>
-                    )}
-                  </div>
-                  <button
-                    className="dn-body"
-                    disabled={n.deleted || busy}
-                    onClick={() => open(n)}
-                    dir="auto"
+          <NoteWorkspace
+            account={account}
+            local={local}
+            all={notes}
+            notes={visible}
+            active={view !== 'Trash'}
+            error={setError}
+            api={request}
+            pull={pull}
+            open={open}
+            save={change}
+            fresh={() => ({
+              id: crypto.randomUUID(),
+              text: '',
+              title: '',
+              ...defaultPaper(),
+              tone: 0,
+              design: { paper: 'rules' },
+              pinned: false,
+              link: null,
+              deleted: false,
+              rev: 0,
+              updated: 0
+            })}
+          />
+          {view === 'Trash' &&
+            (visible.length ? (
+              <div className="dn-grid">
+                {visible.map((n) => (
+                  <article
+                    data-tone={n.tone}
+                    style={paper.notePaint(n.tone)}
+                    key={n.id}
                   >
-                    {paper.name(n) !== n.text.trim() && (
-                      <strong className="dn-name">{paper.name(n)}</strong>
-                    )}
-                    <span style={paper.typography(n)}>{n.text.trim()}</span>
-                  </button>
-                  <div>
-                    <small>{new Date(n.updated).toLocaleDateString()}</small>
-                    {n.deleted ? (
-                      <Button
-                        disabled={busy}
-                        onClick={() => {
-                          if (
-                            confirm(
-                              local
-                                ? 'Permanently delete this local note?'
-                                : 'Permanently delete this note on all devices?'
+                    <div>
+                      <small>{scope(n)}</small>
+                      {!n.deleted ? (
+                        <IconButton
+                          size="small"
+                          disabled={busy}
+                          aria-label={n.pinned ? 'Unpin' : 'Pin'}
+                          onClick={() => change(n, { pinned: !n.pinned })}
+                        >
+                          {n.pinned ? <PushPinRounded /> : <PushPinOutlined />}
+                        </IconButton>
+                      ) : (
+                        <Button
+                          startIcon={<RestoreFromTrashRounded />}
+                          disabled={busy}
+                          onClick={() => change(n, { deleted: false })}
+                        >
+                          Restore
+                        </Button>
+                      )}
+                    </div>
+                    <button
+                      className="dn-body"
+                      disabled={n.deleted || busy}
+                      onClick={() => open(n)}
+                      dir="auto"
+                    >
+                      {paper.name(n) !== n.text.trim() && (
+                        <strong className="dn-name">{paper.name(n)}</strong>
+                      )}
+                      <span style={paper.typography(n)}>{n.text.trim()}</span>
+                    </button>
+                    <div>
+                      <small>{new Date(n.updated).toLocaleDateString()}</small>
+                      {n.deleted ? (
+                        <Button
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              confirm(
+                                local
+                                  ? 'Permanently delete this local note?'
+                                  : 'Permanently delete this note on all devices?'
+                              )
                             )
-                          )
-                            change(n, {}, true);
-                        }}
-                      >
-                        Delete forever
-                      </Button>
-                    ) : (
-                      <IconButton
-                        disabled={busy}
-                        size="small"
-                        title={
-                          local ? 'Move to trash' : 'Move to trash everywhere'
-                        }
-                        aria-label={
-                          local ? 'Move to trash' : 'Move to trash everywhere'
-                        }
-                        onClick={() => change(n, { deleted: true })}
-                      >
-                        <DeleteOutlineRounded />
-                      </IconButton>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="dn-empty">
-              {query
-                ? 'No matching notes.'
-                : view === 'All'
-                  ? local
-                    ? 'Create a note to keep on this device.'
-                    : 'Create a note here, or open Sync in Sticky Notes on the device with your local notes.'
-                  : view === 'Pinned'
-                    ? 'Pin a note to keep it here.'
-                    : 'Trash is empty.'}
-            </div>
-          )}
+                              change(n, {}, true);
+                          }}
+                        >
+                          Delete forever
+                        </Button>
+                      ) : (
+                        <IconButton
+                          disabled={busy}
+                          size="small"
+                          title={
+                            local ? 'Move to trash' : 'Move to trash everywhere'
+                          }
+                          aria-label={
+                            local ? 'Move to trash' : 'Move to trash everywhere'
+                          }
+                          onClick={() => change(n, { deleted: true })}
+                        >
+                          <DeleteOutlineRounded />
+                        </IconButton>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="dn-empty">
+                {query ? 'No matching notes.' : 'Trash is empty.'}
+              </div>
+            ))}
           <Dialog
             fullWidth
             maxWidth="sm"
-            PaperProps={{
-              sx: { m: 1.5, width: 'calc(100% - 24px)', borderRadius: '18px' }
-            }}
+            PaperProps={
+              {
+                className: 'nw-paper ns-paper',
+                'data-tone': draft?.tone,
+                style: paper.notePaint(draft?.tone),
+                sx: { m: 1.5, width: 'calc(100% - 24px)', borderRadius: '18px' }
+              } as React.HTMLAttributes<HTMLDivElement>
+            }
             open={!!draft}
             onClose={() => {
-              if (!busy && draft === original.current) edit(null);
+              if (!busy && draft === original.current) cancelDraft();
             }}
           >
             {draft && (
@@ -1027,16 +1143,70 @@ function Library({
                     pb: 1
                   }}
                 >
-                  {draft.rev ? 'Edit note' : 'New note'}
+                  {draft.link
+                    ? new URL(draft.link.origin).hostname
+                    : 'Quick note'}
                   <IconButton
                     aria-label="Note options"
                     onClick={(e) => {
                       const at = e.currentTarget;
                       paper.menu(at, [
+                        [
+                          'Paper and reminders',
+                          () =>
+                            paper.customize(at, draft.design || {}, (d) =>
+                              edit({ ...draft, design: d })
+                            )
+                        ],
+                        [
+                          'Change placement',
+                          () =>
+                            paper.placement(
+                              at,
+                              draft.link?.kind || 'quick',
+                              (kind) => {
+                                if (kind === 'quick')
+                                  edit({ ...draft, link: null });
+                                else
+                                  window.alert(
+                                    'Open Sticky Notes from your browser toolbar on the target website to attach this note.'
+                                  );
+                              }
+                            )
+                        ],
                         ['Share note', () => paper.shareNote(at, draft)],
+                        [
+                          'Back up notes and local files',
+                          () => {
+                            if (
+                              confirm(
+                                'Download all loaded notes and their files stored here, including Pocket and Trash?'
+                              )
+                            )
+                              void files
+                                .backup([account], notes)
+                                .catch(() =>
+                                  setError('Could not create a backup.')
+                                );
+                          }
+                        ],
                         [
                           'Use automatic title',
                           () => edit({ ...draft, title: '' })
+                        ],
+                        [
+                          'Delete note',
+                          () => {
+                            if (!draft.rev) return cancelDraft();
+                            if (
+                              confirm(
+                                local
+                                  ? 'Move this note to Trash?'
+                                  : 'Move this note to Trash on all devices?'
+                              )
+                            )
+                              change(draft, { deleted: true });
+                          }
                         ]
                       ]);
                     }}
@@ -1076,15 +1246,19 @@ function Library({
                   />
                   <TextField
                     margin="dense"
+                    variant="standard"
+                    InputProps={{ disableUnderline: true }}
                     sx={{ '& textarea': paper.typography(draft) }}
                     autoFocus
                     fullWidth
                     multiline
                     minRows={5}
                     maxRows={12}
-                    label="Note"
+                    placeholder="Write a note…"
                     value={draft.text}
                     inputProps={{
+                      'aria-label': 'Note',
+                      readOnly: !!draft.design?.locked,
                       maxLength: 12000,
                       dir: 'auto',
                       spellCheck: false,
@@ -1092,11 +1266,13 @@ function Library({
                     }}
                     onChange={(e) => edit({ ...draft, text: e.target.value })}
                   />
+                  <div data-note-files ref={attachHost} />
                   <div className="dn-colors">
                     {colors.map((name, tone) => (
                       <button
                         type="button"
                         data-tone={tone}
+                        style={paper.notePaint(tone)}
                         aria-label={name}
                         key={name}
                         aria-pressed={draft.tone === tone}
@@ -1176,18 +1352,12 @@ function Library({
                   )}
                 </DialogContent>
                 <DialogActions>
-                  <Button
-                    disabled={busy}
-                    onClick={() => {
-                      edit(null);
-                      setError('');
-                    }}
-                  >
+                  <Button disabled={busy} onClick={cancelDraft}>
                     Cancel
                   </Button>
                   <Button
                     variant="contained"
-                    disabled={busy || !draft.text.trim()}
+                    disabled={busy || (!draft.text.trim() && !fileCount)}
                     onClick={() => {
                       const source = conflict
                         ? { ...draft, id: crypto.randomUUID(), rev: 0 }
@@ -1199,6 +1369,7 @@ function Library({
                         text: draft.text,
                         tone: draft.tone,
                         pinned: draft.pinned,
+                        design: draft.design,
                         link: draft.link
                       };
                       if (source.rev && original.current) {
@@ -1209,6 +1380,7 @@ function Library({
                           'text',
                           'tone',
                           'pinned',
+                          'design',
                           'link'
                         ] as const)
                           if (

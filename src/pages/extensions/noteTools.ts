@@ -1,3 +1,10 @@
+export {
+  mountSurface,
+  applyDesign,
+  texture,
+  writingPosition,
+  watchWriting
+} from './noteCanvas';
 import handwriting from './kalam.woff2';
 import { quickTitle } from './noteTitles';
 export { shortLabel, quickTitle } from './noteTitles';
@@ -17,7 +24,23 @@ const fonts = [
   ['mono', 'Mono', 'Consolas, monospace']
 ];
 const sizes = ['small', 'regular', 'large'];
-const papers = ['#fff1bb', '#d5f5df', '#daecff', '#ffe0e6'];
+// The North Ridge demo, Desk, extensions and image exports share the same pairs.
+export const noteTones = [
+  { name: 'Honey', band: '#ffd160', paper: '#fff0b5', ink: '#332a13' },
+  { name: 'Mint', band: '#78d7a4', paper: '#d5f5df', ink: '#153d2d' },
+  { name: 'Sky', band: '#89bffd', paper: '#daecff', ink: '#183551' },
+  { name: 'Rose', band: '#fa9fb1', paper: '#ffe0e6', ink: '#502031' },
+  { name: 'Lilac', band: '#b69aef', paper: '#e8e1ff', ink: '#342053' },
+  { name: 'Peach', band: '#ffa863', paper: '#ffe0be', ink: '#4d2b13' }
+];
+export function notePaint(tone = 0) {
+  const { band, paper, ink } = noteTones[tone] || noteTones[0];
+  return {
+    '--spot': band,
+    '--paper': paper,
+    '--ink': ink
+  } as import('react').CSSProperties;
+}
 let face: Promise<unknown> | undefined;
 function loadFont() {
   if (!face) {
@@ -108,7 +131,7 @@ function sheet(at: HTMLElement, label: string) {
   dialog.setAttribute('aria-label', label);
   const root = at.getRootNode();
   if (root instanceof ShadowRoot) root.append(dialog);
-  else (at.closest('[role=dialog]') || document.body).append(dialog);
+  else (at.closest('[role=dialog]') || at.ownerDocument.body).append(dialog);
   add(dialog, 'style', sheetCSS);
   const line = add(dialog, 'div', '', 'nt-line');
   add(line, 'strong', label);
@@ -140,7 +163,7 @@ export function chooseStyle(
     'nt-preview'
   );
   preview.dir = 'auto';
-  preview.style.background = papers[note.tone];
+  preview.style.background = noteTones[note.tone].paper;
   const value = { font: note.font || 'clean', size: note.size || 'regular' };
   const choices: (() => void)[] = [];
   function render() {
@@ -201,10 +224,43 @@ export function chooseStyle(
   );
   render();
 }
-export function menu(at: HTMLElement, items: [string, () => void][]) {
-  const dialog = sheet(at, 'Note options');
-  for (const [text, fn] of items)
-    action(
+const optionIcons: Record<string, string> = {
+  'Change placement':
+    'M12 22s7-7.5 7-13a7 7 0 0 0-14 0c0 5.5 7 13 7 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  'Delete note': 'M3 6h18M9 6V3h6v3m-10 0 1 14h12l1-14M10 10v7m4-7v7',
+  'Share note':
+    'M9 11l6-4m-6 6 6 4M9 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0M21 5a3 3 0 1 0-6 0 3 3 0 1 0 6 0M21 19a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+  Attachments:
+    'M20 11 11 20A6 6 0 0 1 3 12L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3L15 6',
+  Pocket: 'M3 4h18v8a9 9 0 0 1-18 0zM8 10l4 4 4-4',
+  Quick: 'M3 3h18v12l-6 6H3zM15 21v-6h6M7 8h9m-9 4h5',
+  Page: 'M5 3h9l5 5v13H5ZM14 3v6h5M9 14h6m-6 3h4',
+  Site: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3q-8 9 0 18 8-9 0-18',
+  Element: 'M3 9V3h6m6 0h6v6m-18 6v6h6m1-11 11 4-5 2-2 5z',
+  'Use automatic title': 'M4 6V4h16v2M12 4v16M8 20h8',
+  'Back up notes and local files': 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  'Show on next visit': 'M4 17h16l-2-4V9a6 6 0 1 0-12 0v4ZM10 21h4',
+  'Cancel next visit reminder':
+    'M4 17h16l-2-4V9a6 6 0 1 0-12 0v4ZM10 21h4M3 3l18 18',
+  'Remember this page': 'M6 3h12v18l-6-4-6 4z',
+  'Forget page link': 'M6 3h12v18l-6-4-6 4zM3 3l18 18'
+};
+function menuIcon(path: string) {
+  return (
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+    path +
+    '"/></svg>'
+  );
+}
+export function menu(
+  at: HTMLElement,
+  items: [string, () => void][],
+  label = 'Note options',
+  selected = ''
+) {
+  const dialog = sheet(at, label);
+  for (const [text, fn] of items) {
+    const button = action(
       dialog,
       text,
       () => {
@@ -213,6 +269,35 @@ export function menu(at: HTMLElement, items: [string, () => void][]) {
       },
       'nt-wide'
     );
+    button.style.justifyContent = 'flex-start';
+    if (optionIcons[text])
+      button.insertAdjacentHTML('afterbegin', menuIcon(optionIcons[text]));
+    if (text === 'Delete note') {
+      button.style.color = 'light-dark(#ae2836,#ff9999)';
+      button.style.borderTop = '1px solid #8883';
+    }
+    if (text === selected || text === 'Change placement') {
+      button.insertAdjacentHTML(
+        'beforeend',
+        menuIcon(text === selected ? 'M4 12l5 5L20 6' : 'M9 6l6 6-6 6')
+      );
+      (button.lastElementChild as SVGElement).style.marginLeft = 'auto';
+      if (text === selected) button.setAttribute('aria-pressed', 'true');
+    }
+  }
+}
+export function placement(
+  at: HTMLElement,
+  kind: string,
+  choose: (type: string) => void
+) {
+  const names = ['Quick', 'Page', 'Site', 'Element'];
+  menu(
+    at,
+    names.map((n) => [n, () => choose(n.toLowerCase())]),
+    'Change placement',
+    names.find((n) => n.toLowerCase() === kind)
+  );
 }
 
 // Draw only sender-approved fields. Never rasterize the page or the editor.
@@ -251,6 +336,8 @@ function renderImage(n: Paper, title: string, source: string) {
     y += 14;
   }
   wrap(title, 'bold 23px system-ui', 34);
+  const bandHeight = title ? y - 4 : 9;
+  if (title) y += 19;
   wrap(
     n.text,
     style.fontSize + 4 + 'px ' + style.fontFamily,
@@ -261,11 +348,11 @@ function renderImage(n: Paper, title: string, source: string) {
   canvas.width = 1100;
   canvas.height = Math.ceil(Math.max(220, y + 25) * 2);
   ctx.scale(2, 2);
-  ctx.fillStyle = papers[n.tone];
+  ctx.fillStyle = noteTones[n.tone].paper;
   ctx.fillRect(0, 0, 550, canvas.height / 2);
-  ctx.fillStyle = ['#ffca43', '#78d7a4', '#89bffd', '#fa9fb1'][n.tone];
-  ctx.fillRect(0, 0, 550, 9);
-  ctx.fillStyle = '#28251e';
+  ctx.fillStyle = noteTones[n.tone].band;
+  ctx.fillRect(0, 0, 550, bandHeight);
+  ctx.fillStyle = noteTones[n.tone].ink;
   ctx.textBaseline = 'top';
   for (const line of lines) {
     ctx.font = line.font;
@@ -277,7 +364,12 @@ function renderImage(n: Paper, title: string, source: string) {
   return canvas;
 }
 export function shareNote(at: HTMLElement, input: Paper) {
-  const n = { ...input },
+  const n = {
+      ...input,
+      text: input.text
+        .replace(/\[\[media:(?:[\da-f-]{36}|\d+)\]\]/gi, '')
+        .trim()
+    },
     origin = n.link ? new URL(n.link.origin).origin : '';
   const dialog = sheet(at, 'Share a copy');
   const options = add(dialog, 'div');
@@ -363,4 +455,107 @@ export function shareNote(at: HTMLElement, input: Paper) {
     });
   }
   void preview();
+}
+
+import type { Design } from './noteCanvas';
+export function customize(
+  at: HTMLElement,
+  design: Design,
+  apply: (next: Design) => void
+) {
+  const d = sheet(at, 'Paper and reminders'),
+    next = { ...design };
+  add(
+    d,
+    'style',
+    '.nt-sheet .np-input{width:100%;height:38px;border:1px solid #8993aa55;border-radius:9px;font:14px system-ui;padding:7px 10px;color:inherit;background:transparent}.nt-sheet .np-group{display:flex;flex-wrap:wrap;gap:4px}'
+  );
+  function choice(
+    key: 'paper' | 'align' | 'repeat',
+    label: string,
+    values: string[]
+  ) {
+    add(d, 'div', label, 'nt-caption');
+    const row = add(d, 'div', '', 'np-group');
+    for (const v of values) {
+      const name =
+        v === 'plain'
+          ? 'Boring'
+          : v === 'rules'
+            ? 'Ruled'
+            : v[0].toUpperCase() + v.slice(1);
+      const b = action(row, name, () => {
+        Object.assign(next, { [key]: v });
+        for (const item of row.children)
+          item.setAttribute('aria-pressed', String(item === b));
+      });
+      b.setAttribute(
+        'aria-pressed',
+        String((design[key] || (key === 'paper' ? 'plain' : values[0])) === v)
+      );
+    }
+  }
+  choice('paper', 'Paper', ['rules', 'dots', 'grid', 'plain']);
+  choice('align', 'Alignment', ['left', 'center', 'right']);
+  add(d, 'div', 'Opacity', 'nt-caption');
+  const alpha = add(d, 'input', '', 'np-input');
+  alpha.type = 'range';
+  alpha.min = '45';
+  alpha.max = '100';
+  alpha.value = String((design.alpha || 1) * 100);
+  alpha.setAttribute('aria-label', 'Opacity');
+  const lock = add(d, 'label');
+  const locked = add(lock, 'input');
+  locked.type = 'checkbox';
+  locked.checked = !!design.locked;
+  lock.append('Lock note text');
+  const tags = add(d, 'input', '', 'np-input');
+  tags.placeholder = 'Tags, separated by commas';
+  tags.maxLength = 180;
+  tags.value = design.tags || '';
+  tags.setAttribute('aria-label', 'Tags');
+  add(d, 'div', 'Reminder · local time', 'nt-caption');
+  const when = add(d, 'input', '', 'np-input');
+  when.type = 'datetime-local';
+  when.setAttribute('aria-label', 'Reminder time');
+  if (design.remind) {
+    const dt = new Date(design.remind);
+    when.value = new Date(+dt - dt.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  }
+  choice('repeat', 'Repeat', ['once', 'daily', 'weekly']);
+  const line = add(d, 'label'),
+    sound = add(line, 'input');
+  sound.type = 'checkbox';
+  sound.checked = !!design.sound;
+  line.append('Notification sound');
+  const actions = add(d, 'div', '', 'nt-actions');
+  action(actions, 'Clear reminder', () => {
+    when.value = '';
+  });
+  action(
+    actions,
+    'Apply',
+    async () => {
+      const remind = when.value ? new Date(when.value).getTime() : 0;
+      if (
+        remind &&
+        location.protocol !== 'chrome-extension:' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'default'
+      )
+        await Notification.requestPermission().catch(() => {});
+      apply({
+        ...next,
+        tags: tags.value.trim(),
+        alpha: +alpha.value / 100,
+        locked: locked.checked,
+        remind,
+        sound: sound.checked
+      });
+      d.close();
+    },
+    'nt-primary'
+  );
 }

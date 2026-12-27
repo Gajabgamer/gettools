@@ -1,3 +1,7 @@
+/* Don't briefly expose a blank editor while the saved note is loading. */
+main[inert] > :not(#message) {
+  visibility: hidden;
+}
 :root {
   --bg: #faf9f6;
   --surface: #fff;
@@ -454,5 +458,905 @@ p {
   }
   #paper .palette [aria-pressed='true'] {
     outline-color: #fff;
+  }
+}
+
+.floating body {
+  width: 100%;
+  padding: 0;
+}
+html:not(.floating)
+  #paper:has(#editor.ns-hide)
+  :is(.palette, #style, .nf-bar > button) {
+  display: none;
+}
+.toolbar-settings body {
+  width: 390px;
+}
+.toolbar-settings #paper.studio {
+  height: min(500px, 90vh);
+  min-height: 450px;
+}
+.attached #paper {
+  min-height: 0;
+}
+.attached body {
+  overflow: hidden;
+}
+.floating header,
+.floating main > :not(#paper, #message, #retry-edit),
+.floating #paper :is(#float, #del, #detach) {
+  display: none !important;
+}
+.floating #paper {
+  box-sizing: border-box;
+  min-height: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  border: none;
+  margin: 0;
+  box-shadow: none;
+}
+.floating #editor {
+  flex: 1;
+  min-height: 40px;
+}
+#backToWindow {
+  background: var(--accent);
+  color: var(--surface);
+  padding: 10px 14px;
+  margin: 30vh auto 0;
+}
+#paper.movable :is(#moveWindow, #scope) {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+#paper.movable #moveWindow {
+  flex: none;
+  width: 24px;
+}
+#paper.movable :is(#moveWindow, #scope):active {
+  cursor: grabbing;
+}
+#paper:not(.reader) :is(#switchQuick, #top),
+.floating #paper.writing #scope,
+#paper.movable #scope svg,
+.attached #paper.studio #scope svg,
+#paper:not(.reader) #resizeWindow {
+  display: none;
+}
+#paper #resizeWindow {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  z-index: 3;
+  color: var(--ink);
+  opacity: 0.55;
+  cursor: nwse-resize;
+  touch-action: none;
+  width: 20px;
+  height: 20px;
+  justify-content: center;
+}
+#paper #resizeWindow:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.attached #paper.studio > .row:first-child {
+  padding-left: 29px;
+}
+#paper.movable.studio > .row:first-child {
+  gap: 5px;
+}
+#paper.movable.studio #scope {
+  flex: 1;
+}
+.floating #paper.movable.reader > .row:first-child {
+  padding: 3px 5px;
+  gap: 1px;
+}
+.floating #paper.movable.reader #scope {
+  padding-left: 2px;
+}
+.floating #paper.movable.reader #attachments {
+  padding: 9px 12px 13px;
+}
+.floating #paper.movable.writing > .row:first-child {
+  padding-left: 5px;
+}
+@media (max-width: 300px) {
+  .floating #paper.movable.reader .row > button {
+    width: 26px;
+  }
+  .floating #paper.movable.reader #scope {
+    font-size: 12px;
+  }
+}
+.attached #paper.writing > .row:first-child {
+  padding-left: 35px;
+}
+.floating #paper.reader > .row:first-child {
+  padding: 4px 8px 4px 12px;
+}
+.floating #paper.reader .row > button {
+  flex: none;
+}
+.floating #paper.reader #scope {
+  flex: 1;
+}
+.floating #paper #top[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.floating #paper #top[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.on-top #paper.studio {
+  min-height: 0;
+}
+.on-top #paper.studio #ns-config {
+  min-height: 0;
+  overflow-y: auto;
+}
+.on-top #paper.studio > .row:first-child {
+  padding: 4px 0;
+}
+.on-top #paper.studio #ns-actions {
+  padding: 6px 0;
+}
+.floating dialog.nt-sheet .nt-wide {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.floating #message {
+  position: fixed;
+  bottom: 40px;
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  background: var(--surface);
+  padding: 10px;
+  border-radius: 8px;
+}
+#saved {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#attachments {
+  font-size: 12px;
+}
+@media (max-width: 340px) {
+  .floating #saved {
+    display: none;
+  }
+}
+
+#paper #more {
+  order: 2;
+  margin: 0;
+}
+#paper #pin {
+  margin-left: auto;
+}
+#paper #top {
+  order: 1;
+}
+#paper #del {
+  display: none;
+}
+#paper .row.bottom {
+  gap: 6px;
+  padding: 4px 0 0;
+}
+#paper .palette button {
+  width: 18px;
+  height: 18px;
+}
+#attachments {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#attachments .ns-sheet {
+  max-height: 268px;
+}
+.floating #attachments .ns-sheet {
+  max-height: none;
+}
+#paper .ns-sheet .ns-btn {
+  min-width: 26px;
+  width: 26px;
+}
+#paper .ns-sheet button:not(.ns-play) {
+  color: inherit;
+}
+#paper .ns-sheet .ns-overlay button {
+  color: white;
+}
+#paper .ns-reference .nf-bar {
+  display: flex;
+}
+
+#scope {
+  flex: 1;
+}
+#paper .row > #noteSettings {
+  margin-left: auto;
+}
+#paper .ns-sheet {
+  color: inherit;
+}
+.floating body {
+  background: var(--bg);
+}
+.floating #paper {
+  padding: 0;
+  overflow: hidden;
+}
+.floating #paper > .row:first-child {
+  padding: 6px 9px 6px 13px;
+  background: var(--spot);
+  flex-shrink: 0;
+}
+.floating #paper #scope {
+  font-size: 13px;
+  letter-spacing: -0.1px;
+  font-weight: 650;
+}
+.floating #paper :is(#pin, #style, .palette):not(#ns-config *) {
+  display: none !important;
+}
+.floating #paper.reader {
+  background: color-mix(in srgb, var(--paper) var(--alpha, 100%), transparent);
+  color: #30291e;
+}
+.floating #paper.reader :is(#scope, .row > button, #saved) {
+  color: var(--ink);
+}
+.floating
+  #paper.reader
+  :is(#title, #editor, .nf-bar, .nf-list, .ns-inline, .bottom) {
+  display: none !important;
+}
+.floating #paper.reader.pending .bottom {
+  display: flex !important;
+  padding: 3px 14px 8px;
+}
+.floating #paper.reader #attachments {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+}
+.floating #paper.reader .ns-sheet {
+  max-height: none;
+  overflow: visible;
+}
+.floating #paper.reader .nf {
+  margin: 0;
+}
+.floating #paper.reader .ns-text {
+  user-select: text;
+}
+#paper.studio {
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: light dark;
+}
+#paper.studio > .row:first-child {
+  background: none;
+  padding: 10px 0;
+  border: none;
+}
+#paper.studio .row > button,
+#paper.studio #scope,
+#paper.studio #saved {
+  color: var(--text);
+}
+#paper.studio #scope {
+  font-weight: 650;
+  font-size: 16px;
+}
+#paper.studio #more {
+  display: none;
+}
+#paper.studio:not([data-tab='write'])
+  > :is(#editor, #attachments, #title, .bottom) {
+  display: none;
+}
+#paper.studio #title {
+  font-size: 18px;
+  margin: 15px 0 6px;
+  padding: 7px 2px;
+}
+#paper.studio #editor {
+  margin: 0;
+  padding: 8px 2px;
+  resize: none;
+  min-height: 82px;
+  height: auto;
+  flex: 1;
+  color: inherit;
+}
+#paper.studio #editor::placeholder {
+  color: var(--muted);
+}
+#paper.studio #attachments {
+  max-height: 50dvh;
+  color: inherit;
+}
+#paper.studio .bottom {
+  padding-block: 4px;
+}
+#paper.studio .nf-bar {
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+#paper.studio .ns-text {
+  color: var(--text);
+}
+#ns-tabs,
+.choices,
+#ns-actions,
+.pref,
+#ns-config .option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#ns-tabs,
+.choices {
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 10px;
+}
+#ns-tabs {
+  flex-shrink: 0;
+  overflow: auto;
+}
+#ns-tabs button,
+.choices button {
+  flex: 1;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--muted);
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 7px;
+}
+#ns-tabs button[aria-pressed='true'],
+.choices button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 1px 4px #1820461a;
+  color: var(--accent);
+}
+#ns-config {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 72px;
+  padding: 12px 2px;
+}
+#ns-config .sample-note {
+  margin: 2px 0 10px;
+  box-shadow: 0 3px 9px #37332515;
+  color: var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+}
+#ns-config .sample-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--spot);
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.sample-head svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.sample-head span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#ns-config .sample {
+  min-height: 66px;
+  max-height: 116px;
+  overflow: auto;
+  padding: 7px 14px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pref {
+  min-height: 50px;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  flex-wrap: wrap;
+}
+.pref > span {
+  margin-right: auto;
+}
+.pref input {
+  accent-color: #5562d8;
+  max-width: 64%;
+  font: inherit;
+}
+.pref input:is([type='text'], [type='datetime-local']) {
+  background: var(--soft);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.pref input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+.pref output {
+  width: 35px;
+  text-align: right;
+}
+.pref .palette {
+  gap: 10px;
+  padding-right: 4px;
+}
+#ns-config h2 {
+  font-size: 14px;
+  letter-spacing: -0.2px;
+  margin: 16px 0 10px;
+}
+#ns-config .option {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 12px;
+  width: 100%;
+  border: 1px solid var(--line);
+  margin-bottom: 7px;
+  border-radius: 12px;
+}
+#ns-config .option svg {
+  width: 19px;
+  height: 19px;
+}
+#ns-config .option span {
+  flex: 1;
+}
+#ns-config small,
+#ns-config p {
+  display: block;
+  font: 12px/1.5 system-ui;
+  color: var(--muted);
+}
+#ns-config .option[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+#ns-config .clear {
+  margin: 10px 0;
+  color: var(--accent);
+}
+#ns-actions {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+#ns-actions button {
+  padding: 9px 16px;
+}
+#ns-actions #ns-reset {
+  margin-right: auto;
+  color: var(--muted);
+  padding-left: 4px;
+}
+#ns-actions #ns-apply {
+  background: #4b59d4;
+  color: white;
+}
+@media (max-width: 400px) {
+  #paper.studio {
+    padding: 0 9px;
+  }
+  #ns-tabs button,
+  .choices button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .choices {
+    gap: 1px;
+  }
+}
+@media (min-width: 760px) {
+  #paper.studio[data-tab='look'] #ns-config {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) 365px;
+    gap: 0 24px;
+    align-content: start;
+  }
+  #ns-config .sample-note {
+    grid-row: 1/10;
+    align-self: start;
+  }
+}
+
+header .wordmark {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: -0.3px;
+  color: var(--text);
+  font-weight: 700;
+}
+header .wordmark span {
+  color: var(--primary);
+}
+header .wordmark:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--primary);
+}
+header .wordmark:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+#paper .row #pin {
+  margin-left: 0;
+}
+#paper #noteSettings[aria-label] {
+  margin-left: auto;
+}
+#paper .row #scope {
+  font-size: 12px;
+}
+#paper.reader .row #scope {
+  font-size: 13px;
+}
+#paper.reader .ns-sheet button.ns-file {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  line-height: 1.45;
+}
+#paper.studio #saved {
+  color: var(--muted);
+}
+#paper.studio .nf-panel {
+  color-scheme: light dark;
+}
+#paper.studio .ns-hint {
+  color: inherit;
+}
+#paper.reader .ns-frame[data-kind='stream'] .ns-play {
+  height: auto;
+}
+@media (prefers-color-scheme: dark) {
+  #paper.studio .ns-watch {
+    color: var(--accent);
+  }
+}
+
+.floating #paper.writing {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) var(--alpha, 100%), transparent);
+}
+#paper.writing :is(#scope, .row button, #title, #editor) {
+  color: var(--ink);
+}
+#paper.writing #scope span,
+#paper.writing #more,
+#paper.writing .bottom {
+  display: none;
+}
+#paper.writing > .row:first-child {
+  padding: 5px 10px;
+  gap: 4px;
+}
+#paper.writing #scope {
+  flex: 0 0 auto;
+  padding: 0;
+}
+#paper.writing #title {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 0;
+}
+#paper.writing #editor {
+  margin: 0;
+  padding: 12px 14px;
+  height: auto;
+  resize: none;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+#paper.writing #editor:focus,
+#paper.writing #title:focus {
+  outline: none;
+}
+#paper.writing #attachments {
+  margin: 0;
+  max-height: 45dvh;
+  overflow: auto;
+  padding: 0 10px 6px;
+}
+#paper.writing #attachments .nf {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+#paper.writing .nf .nf-bar {
+  order: -1;
+  padding-block: 5px;
+  border-top: 1px solid #30291e20;
+  flex-wrap: nowrap;
+  gap: 2px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+  overflow-x: auto;
+}
+#paper.writing .nf-bar .ns-inline {
+  display: contents;
+}
+#paper.writing .nf-bar .ns-inline button:first-child {
+  order: 2;
+  background: var(--spot);
+  color: var(--ink);
+  margin-left: auto;
+}
+#paper.writing .nf-bar button {
+  min-width: 32px;
+  min-height: 32px;
+  justify-content: center;
+  color: var(--ink);
+}
+#paper.reader #attachments {
+  cursor: text;
+}
+#retry-edit:not([hidden]) {
+  position: fixed;
+  bottom: 6px;
+  right: 10px;
+  display: block !important;
+  background: #4553bf;
+  color: white;
+  z-index: 6;
+}
+#paper.studio {
+  padding: 0 12px;
+}
+#paper.studio #ns-tabs {
+  gap: 1px;
+  padding: 3px;
+  scrollbar-width: thin;
+}
+#paper.studio #ns-tabs button {
+  padding: 0 4px;
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: -0.18px;
+}
+#ns-config .reset-message {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+  margin: 6px 0 8px;
+}
+#ns-config .pref {
+  min-height: 42px;
+  gap: 6px;
+  padding: 5px 0;
+}
+#ns-config .pref > span,
+#ns-config h2,
+.site-help {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#ns-config .info,
+#ns-config .clear-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  height: 26px;
+  width: 26px;
+  color: var(--muted);
+  border-radius: 7px;
+}
+#ns-config .info svg,
+#ns-config .clear-key svg {
+  width: 15px;
+  height: 15px;
+}
+#ns-config .info:hover,
+#ns-config .clear-key:hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+#ns-config .info-tip,
+.notice {
+  position: fixed;
+  background: #20253a;
+  color: #fff;
+  box-shadow: 0 4px 16px #0002;
+  border-radius: 9px;
+  max-width: min(240px, 85vw);
+  padding: 9px 12px;
+  z-index: 10;
+  font: 500 12px/1.5 system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  pointer-events: none;
+}
+.notice {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.site-help {
+  font-size: 12px;
+  color: var(--muted);
+}
+#ns-config .key-status:not(:empty) {
+  display: block;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: 6px;
+  color: var(--accent);
+}
+#ns-config button.key {
+  font: 600 11.5px system-ui;
+  letter-spacing: 0;
+  background: var(--soft);
+  padding: 6px 9px;
+  color: var(--text);
+  border-radius: 7px;
+  box-shadow: 0 1px 1px #0001;
+}
+#ns-config button.key[aria-pressed='true'] {
+  color: white;
+  background: #4855ca;
+}
+#ns-config button.clear {
+  min-height: 34px;
+}
+#ns-actions {
+  padding: 8px 0;
+}
+@media (max-width: 370px) {
+  #paper.studio #ns-tabs button {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  #paper.studio {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 318px) {
+  #paper.studio #ns-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.access-focus body :is(button, input, textarea, a, [tabindex]):focus-visible,
+.access-focus #paper.writing :is(#title, #editor):focus-visible {
+  outline: 3px solid #185bf2 !important;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff !important;
+}
+.access-large body #paper button {
+  min-height: 38px;
+}
+.access-large #paper :is(.row button, .nf-bar button, .ns-overlay button) {
+  min-width: 38px;
+}
+.access-large #ns-config .pref {
+  min-height: 50px;
+  font-size: 14px;
+}
+.access-large #paper input[type='checkbox'] {
+  width: 21px;
+  height: 21px;
+}
+.access-motion *,
+.access-motion *::before,
+.access-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+#paper.reader #attachments .nf,
+#paper.reader #attachments .ns-sheet[data-paper='rules'] {
+  min-height: 100%;
+}
+#paper.reader #attachments .nf {
+  display: flex;
+  flex-direction: column;
+}
+#paper.reader #attachments .ns-sheet[data-paper='rules'] {
+  flex: 1;
+}
+.floating #paper.writing #editor {
+  --ruling: #52411724;
+  background-clip: content-box !important;
+}
+#paper .sample[data-paper='rules'] {
+  --ruling: #52411724;
+}
+
+/* The note keeps its paper color even when the surrounding app is dark. */
+html:not(.floating) #paper {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 14px #3733251c;
+  padding-top: 0;
+  color-scheme: light;
+}
+html:not(.floating) #paper > .row:first-child {
+  margin: 0 -14px 7px;
+  padding: 6px 10px 6px 14px;
+  border-radius: 14px 14px 0 0;
+  background: var(--spot);
+}
+#paper:not(.studio)
+  :is(.ns-sheet, #editor, #scope, #saved, .row > button, #title) {
+  color: var(--ink);
+  --ruling: #52411724;
+}
+#paper:not(.studio) #editor::placeholder {
+  color: var(--ink);
+  opacity: 0.65;
+}
+#paper:not(.studio) .row > button:hover {
+  background: #39290e12;
+}
+#paper:not(.studio) .palette [aria-pressed='true'] {
+  outline-color: var(--ink);
+}
+#paper:not(.studio) #editor:focus-visible {
+  outline-color: var(--ink);
+}
+#paper #ns-config .palette {
+  gap: 7px;
+}
+#paper #ns-config .palette button,
+html:not(.floating) #paper .bottom .palette button {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+}
+#paper #ns-config .palette button[aria-pressed='true'] {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+#paper #ns-config .palette button:hover {
+  box-shadow: 0 0 0 3px #89898928;
+}
+@media (max-width: 360px) {
+  #paper #ns-config .palette {
+    gap: 5px;
   }
 }

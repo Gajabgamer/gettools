@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="popup.css" />
     <link rel="stylesheet" href="sync.css" />
     <script src="note-tools.js" defer></script>
+    <script src="files.js" defer></script>
     <script src="common.js" defer></script>
     <script src="sync-ui.js" defer></script>
   </head>
@@ -76,9 +77,10 @@
         </div>
         <p>
           Selected notes and future edits sync through Cloudflare. Toolso.me can
-          read the text, manual title, style, pin and attachment details,
+          read the text, manual title, style, pin and placement details,
           including the site, page fingerprint and element selector. These can
-          reveal browsing context.
+          reveal browsing context. Files stay local unless you sync them
+          individually.
         </p>
         <div id="items"></div>
         <label
@@ -94,6 +96,17 @@
           ><button id="cancel">Keep local</button>
         </div>
       </section>
+      <section id="pocket">
+        <h2>Pocket</h2>
+        <div id="deviceFiles"></div>
+        <div id="accountFiles"></div>
+      </section>
+      <section id="trash" hidden>
+        <h2>Local trash</h2>
+        <p>Notes and their files stay here for 30 days.</p>
+        <div id="trashItems"></div>
+      </section>
+      <button id="backup">Back up notes and local files</button>
       <p class="hint">
         Signing out of Desk on the web leaves this extension connected.
         Disconnect here on a shared computer. Export a backup before changing

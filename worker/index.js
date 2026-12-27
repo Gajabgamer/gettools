@@ -1,3 +1,4 @@
+import {stickyPlayer} from './sticky-player.js';
 import { tables } from './tables.js';
 import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
@@ -143,8 +144,9 @@ export default {
       request = new Request(url, request);
     }
     const pathname = url.pathname;
+    if(pathname==='/extensions/sticky-player') return stickyPlayer();
 
-    if (['/api/notes', '/api/tasks', '/api/timer'].includes(pathname)) {
+    if (['/api/notes', '/api/notes/files', '/api/tasks', '/api/timer'].includes(pathname)) {
       const ip = request.headers.get('CF-Connecting-IP');
       return notesRoute(request, env, (auth) =>
         allowRate(ip, auth ? 'notes-login' : 'notes', auth ? 20 : 180, 60000)

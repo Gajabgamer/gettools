@@ -2,16 +2,26 @@
   "manifest_version": 3,
   "name": "Toolso.me Sticky Notes",
   "description": "Write notes on this device or sync selected notes with your Toolso.me Desk. Attach reminders to pages, sites and elements.",
-  "version": "0.3.0",
+  "version": "0.10.0",
+  "web_accessible_resources": [
+    {
+      "resources": ["inline.html"],
+      "matches": ["https://*/*", "http://*/*"]
+    }
+  ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw0QRoJOynfy8//6LQeZDT+4IpMoumIHNuGbqEqqmraRfgiH99s7YZCbVKFTn2VafKkehIFMLfMjzA75K0EipYZrOCwn6gIpfLIJZ20sXR75158KKJXjrmB/xMc3vE/GYegA7if8NvN7VqTRo85ukgUin8Thyv10gnHNH3XZ2fLsQgp0bdBVhYXOuTfhPKyB0UdQbHeEqBF4BeEAQEGu7AMTJ9IA31np97HOXZIAcQksAf+za/5Iz6XBEJVv/Bp1CRRcdAwVy8f4KmGTENhdCJIGlFPZxKsRpv+FILZnzwjWLdw96yCN2Grs8vG/EtpuSoaFqCynDqGM59kxdBwrtuQIDAQAB",
-  "externally_connectable": { "matches": ["https://toolso.me/*"] },
+  "externally_connectable": {
+    "ids": ["ldaapfcpmlkdainpkcojlkiifckhmbne"],
+    "matches": ["https://toolso.me/*"]
+  },
   "minimum_chrome_version": "110",
   "permissions": [
     "activeTab",
     "scripting",
     "storage",
     "contextMenus",
-    "alarms"
+    "alarms",
+    "notifications"
   ],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "action": {

@@ -1,3 +1,4 @@
+import { purgeFiles } from './note-files.mjs';
 export const DAY = 86400000;
 const idPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const fields = [
@@ -8,11 +9,32 @@ const fields = [
   'tone',
   'pinned',
   'link',
+  'design',
   'deleted'
 ];
 const values = (kv) => Array.from(kv.list({ prefix: 'n:' }), ([, n]) => n);
 const publicNote = ({ changes, lastOp, ...n }) => n;
 
+function validDesign(d) {
+  const rules = {
+    paper: (v) => ['plain', 'dots', 'grid', 'rules'].includes(v),
+    align: (v) => ['left', 'right', 'center'].includes(v),
+    alpha: (v) => Number.isFinite(v) && v >= 0.45 && v <= 1,
+    locked: (v) => typeof v === 'boolean',
+    tags: (v) => typeof v === 'string' && v.length <= 180,
+    remind: (v) => Number.isSafeInteger(v) && v >= 0 && v < 8640000000000000,
+    repeat: (v) => ['once', 'daily', 'weekly'].includes(v),
+    sound: (v) => typeof v === 'boolean',
+    width: (v) => Number.isInteger(v) && v >= 200 && v <= 2400,
+    height: (v) => Number.isInteger(v) && v >= 110 && v <= 2400
+  };
+  return (
+    d &&
+    typeof d === 'object' &&
+    !Array.isArray(d) &&
+    Object.entries(d).every(([k, v]) => Object.hasOwn(rules, k) && rules[k](v))
+  );
+}
 function validLink(l) {
   if (l === null) return true;
   if (
@@ -61,6 +83,16 @@ function tick(kv) {
 }
 
 function purge(kv, id) {
+  const w = kv.get('workspace');
+  if (w?.value.nodes[id]) {
+    delete w.value.nodes[id];
+    w.value.edges = w.value.edges.filter((e) => e.a !== id && e.b !== id);
+    w.rev++;
+    kv.put('workspace', w);
+  }
+  for (const [key, g] of kv.list({ prefix: 'grant:' }))
+    if (g.note === id) kv.delete(key);
+  purgeFiles(kv, id);
   kv.delete('n:' + id);
   kv.put('reset', tick(kv));
 }
@@ -148,7 +180,8 @@ export function library(kv, data, now) {
     note.text.length > 12000 ||
     !Number.isInteger(note.tone) ||
     note.tone < 0 ||
-    note.tone > 3 ||
+    note.tone > 5 ||
+    (note.design !== undefined && !validDesign(note.design)) ||
     typeof note.pinned !== 'boolean' ||
     typeof note.deleted !== 'boolean' ||
     !validLink(note.link)

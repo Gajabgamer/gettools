@@ -16,6 +16,7 @@ export function shortLabel(value: string, max = 48) {
 export function quickTitle(body: string) {
   const bullet = /^(?:[-*•]|\d+[.)])\s+(?:\[[ x]\]\s*)?/i;
   const lines = body
+    .replace(/\[\[media:(?:[\da-f-]{36}|\d+)\]\]/gi, ' ')
     .split(/\r?\n/)
     .map((t) => t.trim())
     .filter(Boolean);

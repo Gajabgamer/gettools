@@ -5,8 +5,9 @@
   overflow-wrap: anywhere;
 }
 #preview {
-  background: #fff1bb;
-  color: #29231b;
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 10px solid var(--spot);
   border-radius: 10px;
   padding: 14px;
   margin-top: 12px;

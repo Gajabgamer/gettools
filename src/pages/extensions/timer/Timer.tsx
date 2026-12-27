@@ -236,16 +236,19 @@ export default function Timer({
     set({ ...data, prefs, alertError: '' });
     await port.save(prefs);
   }
-  function act(command: Command) {
-    if (
-      (command.type === 'start' || command.type === 'resume') &&
-      !extension &&
-      !demo &&
-      customTone(p)
-    )
-      void unlock().catch(() => {});
-    void task(command, s.rev);
-  }
+  const act = useCallback(
+    (command: Command) => {
+      if (
+        (command.type === 'start' || command.type === 'resume') &&
+        !extension &&
+        !demo &&
+        customTone(p)
+      )
+        void unlock().catch(() => {});
+      void task(command, s.rev);
+    },
+    [demo, extension, p, s.rev, task]
+  );
   function change(next: Mode | 'reset', approved = false) {
     if (s.id && !ended && !approved) {
       confirm(next);
@@ -265,6 +268,24 @@ export default function Timer({
       );
     setOffer(false);
   }
+  useEffect(() => {
+    if (!active || extension || demo || !data.owner) return;
+    const key = 'desk.note.focus',
+      source = sessionStorage.getItem(key);
+    if (!source) return;
+    sessionStorage.removeItem(key);
+    const info = JSON.parse(source);
+    if (
+      info.account !== (account || 'this-device') ||
+      Date.now() - info.at > 15000
+    )
+      return;
+    if (!ready) {
+      warn('Finish your current timer before starting a new focus session.');
+      return;
+    }
+    act({ type: 'start', mode: 'focus', seconds: duration(p, 'focus') });
+  }, [active, data.owner, account, extension, demo, ready, act, p]);
   function begin() {
     const next = ended
       ? mode === 'focus'

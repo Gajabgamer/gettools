@@ -113,7 +113,14 @@ try {
   await authenticator(phone, await passkey());
   await phone.goto(desk);
   await button(phone, 'Sign in').click();
-  await phone.getByText('Trail map', { exact: true }).click();
+  // A click on text starts inline writing. Use Edit note for the title,
+  // formatting and file management dialog.
+  const fullEditor = (p, text) =>
+    button(
+      p.locator('.nw article').filter({ hasText: text }),
+      'Edit note'
+    ).click();
+  await fullEditor(phone, 'Trail map');
   await phone
     .getByLabel('Note', { exact: true })
     .fill('Trail map updated on phone');
@@ -150,10 +157,40 @@ try {
       (n) => n.title === 'Trail guide' && n.font === 'hand'
     )
   );
-  await popup
-    .locator('#notes button')
-    .filter({ hasText: 'Trail guide' })
-    .click();
+  await button(popup, 'Edit Trail guide').click();
+  await expect(popup.locator('#editor')).toHaveValue(
+    'Trail map updated on phone'
+  );
+  await popup.locator('.nf input[type=file]').setInputFiles({
+    name: 'ticket.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Sync only this file')
+  });
+  await expect(popup.locator('.nf-list')).toContainText('On this device');
+  await fullEditor(phone, 'Trail map updated on phone');
+  await expect(phone.locator('.nf-item')).toHaveCount(0);
+  await button(phone, 'Cancel').click();
+  await button(popup, 'File options').click();
+  popup.once('dialog', (d) => d.accept());
+  await button(popup, 'Sync this file').click();
+  await expect(popup.locator('.nf-list')).toContainText('Synced', {
+    timeout: 10000
+  });
+  await fullEditor(phone, 'Trail map updated on phone');
+  await expect(phone.locator('.nf-item')).toContainText('ticket.txt');
+  await phone.waitForTimeout(400);
+  await phone.screenshot({ path: 'build/sticky-files-phone.png' });
+  await button(phone, 'File options').click();
+  const dl = phone.waitForEvent('download');
+  await button(phone, 'Download').click();
+  assert.equal(
+    await readFile(await (await dl).path(), 'utf8'),
+    'Sync only this file'
+  );
+  await button(phone, 'Cancel').click();
+  console.log(
+    'Passed per-file consent, cross-device list and authenticated byte download'
+  );
   // Simulate a network outage in this isolated extension process only.
   await worker.evaluate(() => {
     globalThis.fetchOnline = globalThis.fetch;
@@ -161,6 +198,16 @@ try {
       throw new TypeError('offline');
     };
   });
+  await popup.locator('.nf input[type=file]').setInputFiles({
+    name: 'offline.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('offline upload')
+  });
+  const offline = popup.locator('.nf-item').filter({ hasText: 'offline.txt' });
+  await offline.getByLabel('File options').click();
+  popup.once('dialog', (d) => d.accept());
+  await button(popup, 'Sync this file').click();
+  await expect(offline).toContainText('Upload pending');
   await popup.locator('#editor').fill('Offline edit');
   await expect(sync.locator('#progress')).toContainText('Waiting to sync');
   assert(
@@ -179,13 +226,15 @@ try {
       )
     )
     .toBe(true);
-  console.log('Passed open popup update and offline retry');
+  await popup.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(offline).toContainText('Synced');
+  console.log('Passed open popup update and offline retry for text and files');
   await button(page, 'Refresh notes').click();
   await page.getByText('Offline edit', { exact: true }).waitFor();
   await page.screenshot({ path: 'build/notes-desktop.png' });
-  await page.getByText('Packing list', { exact: true }).click();
+  await fullEditor(page, 'Packing list');
   await page.getByLabel('Note', { exact: true }).fill('Laptop edit');
-  await phone.getByText('Packing list', { exact: true }).click();
+  await fullEditor(phone, 'Packing list');
   await phone.getByLabel('Note', { exact: true }).fill('Phone edit');
   await button(phone, 'Save note').click();
   await phone.getByText('Phone edit', { exact: true }).waitFor();
@@ -196,7 +245,7 @@ try {
   await page
     .locator('.dn-grid article')
     .filter({ hasText: 'Laptop edit' })
-    .getByLabel('Move to trash everywhere')
+    .getByRole('button', { name: 'Move to trash everywhere', exact: true })
     .click();
   await button(page, 'Trash').click();
   await button(page, 'Restore').click();
@@ -213,6 +262,91 @@ try {
   await other.locator('.dn-empty').waitFor();
   const account = await worker.evaluate(
     async () => (await chrome.storage.local.get('desk')).desk.account
+  );
+  const post = async (p, who, action, params = {}, status = 200) => {
+    const res = await p.evaluate(
+      async (data) => {
+        const r = await fetch('/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Desk': '1' },
+          body: JSON.stringify(data)
+        });
+        return [r.status, await r.json()];
+      },
+      { account: who, action, ...params }
+    );
+    assert.equal(res[0], status, action + ' got ' + res[0]);
+    return res[1];
+  };
+  const guest = (await post(other, null, 'session')).account;
+  const target = (await post(page, account, 'pull')).notes.find(
+    (n) => n.text === 'Offline edit'
+  );
+  assert(target);
+  const guestRequest = (action, params, status) =>
+    post(other, guest, action, params, status);
+  for (const role of ['read', 'edit']) {
+    const { code: invite } = await post(page, account, 'boardInvite', {
+      board: 'inbox',
+      note: target.id,
+      role,
+      media: role === 'edit'
+    });
+    const [owner, grant, code] = invite.split('.');
+    await guestRequest('boardJoin', { owner, grant, code: 'bad' }, 403);
+    await guestRequest('boardJoin', { owner, grant, code });
+    await guestRequest('boardJoin', { owner, grant, code }, 403);
+    const result = await guestRequest('boardVisit', { grant });
+    assert.deepEqual(
+      result.notes.map((n) => n.id),
+      [target.id]
+    );
+    assert(!('link' in result.notes[0]));
+    const files = await guestRequest(
+      'boardMedia',
+      { grant, id: target.id },
+      role === 'edit' ? 200 : 403
+    );
+    if (role === 'edit') {
+      const fileId = files.files.find((f) => f.name === 'ticket.txt').id;
+      const data = await guestRequest('boardMedia', {
+        grant,
+        id: target.id,
+        fileId
+      });
+      assert.equal(
+        Buffer.from(data.bytes, 'base64').toString(),
+        'Sync only this file'
+      );
+    }
+    const patch = {
+      grant,
+      id: target.id,
+      base: target.rev,
+      op: crypto.randomUUID()
+    };
+    await guestRequest(
+      'boardEdit',
+      { ...patch, patch: { deleted: true } },
+      403
+    );
+    await guestRequest(
+      'boardEdit',
+      { ...patch, patch: { text: 'Collaborator edit' } },
+      role === 'edit' ? 200 : 403
+    );
+    if (role === 'edit')
+      assert.equal(
+        (await post(page, account, 'pull')).notes.find(
+          (n) => n.id === target.id
+        ).text,
+        'Collaborator edit'
+      );
+    await post(page, account, 'boardRevoke', { grant });
+    await guestRequest('boardVisit', { grant }, 403);
+  }
+  console.log(
+    'Passed one-use invites, access scope, file consent, guest edits and revocation'
   );
   const rejected = await other.evaluate(
     async (account) =>
