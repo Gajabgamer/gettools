@@ -1,3 +1,4 @@
+import { noteLines } from './noteMarkup';
 const sensitive =
   /https?:\/\/|www\.|[\w.+-]+@[\w.-]+|\b(?:otp|password|passcode|secret|token|pin code|api key|verification code)\b|\d{6,}/i;
 export function shortLabel(value: string, max = 48) {
@@ -14,11 +15,11 @@ export function shortLabel(value: string, max = 48) {
   return end ? text.slice(0, end).trimEnd() + '…' : '';
 }
 export function quickTitle(body: string) {
-  const bullet = /^(?:[-*•]|\d+[.)])\s+(?:\[[ x]\]\s*)?/i;
-  const lines = body
-    .replace(/\[\[media:(?:[\da-f-]{36}|\d+)\]\]/gi, ' ')
-    .split(/\r?\n/)
-    .map((t) => t.trim())
+  const bullet = /^(?:(?:[-*•]|\d+[.)])\s+(?:\[[ x]\]\s*)?|\[[ x]\]\s+)/i;
+  const lines = noteLines(
+    body.replace(/\[\[media:(?:[\da-f-]{36}|\d+)\]\]/gi, ' ')
+  )
+    .map(({ line }) => line.trim())
     .filter(Boolean);
   let value = '';
   if (lines.length > 1 && lines.slice(0, 2).every((t) => bullet.test(t))) {
