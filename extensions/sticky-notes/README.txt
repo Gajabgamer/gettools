@@ -1,4 +1,4 @@
-Toolso.me Sticky Notes • Beta 0.10.0
+Toolso.me Sticky Notes • Beta 0.10.1
 
 To install, extract the ZIP to a folder you plan to keep. Open
 chrome://extensions or edge://extensions, turn on Developer mode and choose
