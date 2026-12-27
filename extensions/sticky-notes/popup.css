@@ -529,6 +529,7 @@ html:not(.floating)
   display: none;
 }
 #paper #resizeWindow {
+  background: transparent;
   position: fixed;
   bottom: 0;
   right: 0;
@@ -542,7 +543,7 @@ html:not(.floating)
   justify-content: center;
 }
 #paper #resizeWindow:is(:hover, :focus-visible) {
-  opacity: 1;
+  opacity: 0.72;
 }
 .attached #paper.studio > .row:first-child {
   padding-left: 29px;

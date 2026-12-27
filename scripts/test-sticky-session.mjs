@@ -6,7 +6,9 @@ const context = await chromium.launchPersistentContext('', {
   headless: true,
   viewport: null,
   args: [
-    '--screen-info={1920x1080 devicePixelRatio=1.5}',
+    `--screen-info={1920x1080 devicePixelRatio=${
+      process.env.STICKY_SCALE || 1.5
+    }}`,
     '--disable-extensions-except=' + ext,
     '--load-extension=' + ext
   ]
@@ -50,7 +52,7 @@ try {
       w: outerWidth,
       h: outerHeight
     }));
-  const drag = async (selector, dx, dy) => {
+  const drag = async (selector, dx, dy, steps = 1) => {
     const grip = pip.locator(selector);
     await expect(grip).toBeVisible();
     const b = await grip.boundingBox();
@@ -58,13 +60,13 @@ try {
       y = b.y + b.height / 2;
     await pip.mouse.move(x, y);
     await pip.mouse.down();
-    await pip.mouse.move(x + dx, y + dy);
+    await pip.mouse.move(x + dx, y + dy, { steps });
     await pip.mouse.up();
   };
   const move = async () => {
     const b = await bounds();
-    const dx = b.x > 55 ? -32 : 32,
-      dy = b.y > 44 ? -26 : 26;
+    const dx = b.x > 55 ? -31 : 31,
+      dy = b.y > 44 ? -25 : 25;
     await drag('#moveWindow', dx, dy);
     await expect
       .poll(async () => Math.abs((await bounds()).x - b.x - dx))
@@ -72,6 +74,7 @@ try {
     await expect
       .poll(async () => Math.abs((await bounds()).y - b.y - dy))
       .toBeLessThan(3);
+    await expect.poll(bounds).toMatchObject({ w: b.w, h: b.h });
   };
   await expect(pip.locator('#moveWindow')).toBeVisible();
   const start = await bounds();
@@ -84,9 +87,27 @@ try {
     )
     .toBeLessThanOrEqual(1);
   await snap('read');
-  await move();
+  await pip.locator('#moveWindow').click();
+  await drag('#moveWindow', 1, 1);
+  expect(await bounds()).toEqual(start);
+  for (const colorScheme of ['dark', 'light']) {
+    await pip.emulateMedia({ colorScheme });
+    const grip = pip.locator('#resizeWindow');
+    await grip.hover();
+    await expect(grip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  for (let i = 0; i < 5; i++) await move();
+  // Playwright's pointer coordinates are relative to the moving window.
+  // A continuous drag should preserve its size regardless of travel distance.
+  const before = await bounds();
+  await drag('#moveWindow', -12, -9, 7);
+  await expect.poll(async () => (await bounds()).x).toBeLessThan(before.x);
+  await expect.poll(bounds).toMatchObject({ w: start.w, h: start.h });
   await drag('#resizeWindow', 24, 20);
-  await expect.poll(async () => (await bounds()).w).toBeGreaterThan(start.w);
+  await expect
+    .poll(async () => (await bounds()).w)
+    .toBeGreaterThanOrEqual(start.w + 23);
+  await move();
   const resized = await bounds();
   await pip.locator('.ns-text').click();
   await pip.locator('#editor').fill('Pack water and snacks');

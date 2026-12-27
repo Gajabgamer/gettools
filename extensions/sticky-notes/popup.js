@@ -1123,15 +1123,45 @@ $('#retry-edit').onclick = async () => {
     await finish();
   }
 };
-// All coordinates are screen pixels in the current window's coordinate space.
-function adjustWindow(view, bounds) {
+// At fractional display scales Chromium rounds outer bounds outwards, even
+// on position-only updates. Keep the original dimensions throughout a drag.
+async function moveWindow(id, bounds, origin) {
+  // Reuse the measured frame correction for subsequent pointer events.
+  const request = { ...bounds, ...origin.frame };
+  let moved = await chrome.windows.update(id, request);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const dw = moved.width - bounds.width;
+    const dh = moved.height - bounds.height;
+    if ((!dw && !dh) || Math.abs(dw) > 2 || Math.abs(dh) > 2) break;
+    // Some fractional pixel positions skip the requested size entirely.
+    // Try the adjacent pixel on the affected axis before the last correction.
+    if (attempt === 2) {
+      const screen = origin.view.screen;
+      if (dw) request.left += request.left > screen.availLeft ? -1 : 1;
+      if (dh) request.top += request.top > screen.availTop ? -1 : 1;
+    }
+    request.width -= dw;
+    request.height -= dh;
+    moved = await chrome.windows.update(id, request);
+  }
+  if (moved.width === bounds.width && moved.height === bounds.height)
+    origin.frame = { width: request.width, height: request.height };
+  return moved;
+}
+function adjustWindow(origin, bounds) {
+  const { view } = origin;
   const id = view === window ? sessionTab?.windowId : pipWindowId;
   if (id == null) return;
+  origin.latest = bounds;
   sizeTask = sizeTask
     .catch(() => {})
     .then(async () => {
-      if ((pip || window) !== view || view.closed) return;
-      const moved = await chrome.windows.update(id, bounds);
+      if ((pip || window) !== view || view.closed || origin.latest !== bounds)
+        return;
+      const moved =
+        bounds.left == null
+          ? await chrome.windows.update(id, bounds)
+          : await moveWindow(id, bounds, origin);
       if (previousBounds && bounds.left != null)
         Object.assign(previousBounds, { left: moved.left, top: moved.top });
     })
@@ -1145,7 +1175,7 @@ function enableGrip(handle, resize = false) {
   function update(o, dx, dy) {
     const s = o.view.screen;
     if (resize) {
-      adjustWindow(o.view, {
+      adjustWindow(o, {
         width: Math.min(s.availWidth, Math.max(248, Math.round(o.width + dx))),
         height: Math.min(
           s.availHeight,
@@ -1153,27 +1183,35 @@ function enableGrip(handle, resize = false) {
         )
       });
     } else {
-      adjustWindow(o.view, {
-        left: Math.max(
+      // Move by whole physical pixels so both edges retain their alignment.
+      const snap = (pos, delta, min, max) => {
+        const units = Math.max(
+          Math.ceil((min - pos) / o.step),
+          Math.min(Math.round(delta / o.step), Math.floor((max - pos) / o.step))
+        );
+        return pos + units * o.step;
+      };
+      adjustWindow(o, {
+        width: o.width,
+        height: o.height,
+        left: snap(
+          o.left,
+          dx,
           s.availLeft,
-          Math.min(
-            Math.round(o.left + dx),
-            s.availLeft + s.availWidth - o.width
-          )
+          s.availLeft + s.availWidth - o.width
         ),
-        top: Math.max(
-          s.availTop,
-          Math.min(
-            Math.round(o.top + dy),
-            s.availTop + s.availHeight - o.height
-          )
-        )
+        top: snap(o.top, dy, s.availTop, s.availTop + s.availHeight - o.height)
       });
     }
   }
   function start(view) {
+    const step =
+      [1, 2, 3, 4, 5].find((n) =>
+        Number.isInteger(n * view.devicePixelRatio)
+      ) || 1;
     return {
       view,
+      step,
       left: view.screenX,
       top: view.screenY,
       width: view.outerWidth,
@@ -1190,7 +1228,12 @@ function enableGrip(handle, resize = false) {
     origin = null;
   };
   handle.onpointermove = (ev) => {
-    if (origin) update(origin, ev.screenX - origin.x, ev.screenY - origin.y);
+    if (!origin) return;
+    const dx = ev.screenX - origin.x,
+      dy = ev.screenY - origin.y;
+    if (!origin.dragging && Math.hypot(dx, dy) < 3) return;
+    origin.dragging = true;
+    update(origin, dx, dy);
   };
   handle.onkeydown = (ev) => {
     const delta = {
