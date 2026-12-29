@@ -1,6 +1,15 @@
 // Only trusted extension UI may opt in. Never export account records, page
 // addresses, device positions, Pocket contents, or extension credentials.
-const boardApp = deskUrl + '?app=1';
+const boardApp = deskOrigin + '/board';
+function boardDocument(url) {
+  const page = url?.split('#')[0];
+  return (
+    page === deskUrl + '?app=1' ||
+    page === boardApp ||
+    (page?.startsWith(boardApp + '/') &&
+      /^(inbox|[a-f0-9-]{36})$/.test(page.slice(boardApp.length + 1)))
+  );
+}
 const emptyIndex = {
   boards: [{ id: 'inbox', name: 'My board' }],
   membership: {},
@@ -106,11 +115,16 @@ async function openBoard(m) {
     ? await chrome.tabs.get(boardTab.id).catch(() => null)
     : null;
   const tab =
-    candidate && (!candidate.url || candidate.url.split('#')[0] === boardApp)
+    candidate &&
+    (!candidate.url ||
+      (boardDocument(candidate.url) && candidate.url.startsWith(boardApp)))
       ? candidate
       : null;
   const target =
-    tab || (await chrome.tabs.create({ url: boardApp + '#notes' }));
+    tab ||
+    (await chrome.tabs.create({
+      url: boardApp + (owner === 'device' ? '#device' : '')
+    }));
   await session.set({
     boardIntent: {
       tab: target.id,
@@ -211,7 +225,7 @@ chrome.runtime.onMessageExternal.addListener((m, sender, respond) => {
     sender.id ||
     sender.frameId !== 0 ||
     sender.origin !== deskOrigin ||
-    sender.url?.split('#')[0] !== boardApp ||
+    !boardDocument(sender.url) ||
     !sender.tab?.id ||
     m?.type !== 'localBoard'
   )
@@ -222,7 +236,8 @@ chrome.runtime.onMessageExternal.addListener((m, sender, respond) => {
     const session = chrome.storage.session;
     if (m.action === 'hello') {
       const { boardTab } = await session.get('boardTab');
-      if (boardTab?.id !== tab) await session.set({ boardTab: { id: tab } });
+      if (sender.url.startsWith(boardApp) && boardTab?.id !== tab)
+        await session.set({ boardTab: { id: tab } });
       const { boardIntent } = await session.get('boardIntent');
       if (boardIntent?.tab === tab && boardIntent.expires > Date.now()) {
         await session.remove('boardIntent');

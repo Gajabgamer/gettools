@@ -7,7 +7,9 @@ export function boardIndex(kv) {
     rev,
     boards: value.boards.map(({ id, name }) => ({ id, name })),
     membership: Object.fromEntries(
-      Object.entries(value.nodes).map(([id, n]) => [id, n.board])
+      Object.entries(value.nodes)
+        .filter(([, n]) => !n.kind)
+        .map(([id, n]) => [id, n.board])
     )
   };
 }
@@ -39,6 +41,7 @@ export function moveCard(kv, { id, board, name }, now) {
     h: 238,
     locked: false,
     ...next.nodes[id],
+    group: undefined,
     board,
     lane: 0,
     z: Math.max(0, ...others.map((n) => n.z)) + 1

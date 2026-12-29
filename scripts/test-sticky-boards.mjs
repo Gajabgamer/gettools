@@ -34,6 +34,8 @@ try {
   const d = await newPage;
   const cards = d.locator('.nw article');
   await button(d, 'New note').click();
+  await button(d, 'Honey note').click();
+  await expect(d).toHaveURL(/\/board\/inbox#device$/);
   await d.getByLabel('Note', { exact: true }).fill('Packing list');
   await button(d, 'Save note').click();
   await expect(cards).toHaveCount(1);
@@ -157,12 +159,14 @@ try {
   await s.locator('#trashItems [aria-label=Restore]').click();
   await d.bringToFront();
   await expect(s.locator('#trashItems')).toContainText('Trash is empty');
-  await button(d, 'Kanban').click();
+  await button(d, 'Board options').click();
+  await d.getByRole('menuitem', { name: 'Kanban', exact: true }).click();
   const lanes = d.locator('.nw-columns>section');
   await cards.locator('.nw-grab').dragTo(lanes.nth(1));
   await expect(lanes.nth(1).locator('article')).toHaveCount(1);
   await expect(cards).toHaveCount(1);
-  await button(d, 'Board').click();
+  await button(d, 'Board options').click();
+  await d.getByRole('menuitem', { name: 'Board', exact: true }).click();
   await expect(cards).toHaveCount(1);
   await p.bringToFront();
   await p.locator('#find').click();

@@ -65,7 +65,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
         t.closest('video,audio,iframe,.ns-expanded,.ns-view,dialog,.nw-writing')
       )
         return;
-      const body = t.closest('.dn-body');
+      const body = t.closest('.dn-body,.bp-inner');
       const pinch = e.ctrlKey || e.metaKey;
       if (body && !pinch && body.scrollHeight > body.clientHeight + 2) return;
       e.preventDefault();
@@ -139,6 +139,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       };
       frame = requestAnimationFrame(move);
     };
+    let primary: PointerEvent | undefined;
     const down = (e: PointerEvent) => {
       if (
         ![0, 1].includes(e.button) ||
@@ -146,6 +147,31 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       )
         return;
       if (
+        e.pointerType === 'touch' &&
+        !e.isPrimary &&
+        primary &&
+        !points.size
+      ) {
+        el.dispatchEvent(new Event('board-cancel'));
+        try {
+          el.setPointerCapture(primary.pointerId);
+          points.set(primary.pointerId, local(primary));
+        } catch {
+          primary = undefined;
+        }
+      }
+      if (e.pointerType === 'touch' && e.isPrimary) primary = e;
+      if (
+        !space &&
+        !e.button &&
+        !points.size &&
+        (el.classList.contains('bw-select') ||
+          el.classList.contains('bw-draw') ||
+          (e.shiftKey && !el.classList.contains('bw-pan')))
+      )
+        return;
+      if (
+        !el.classList.contains('bw-pan') &&
         !space &&
         !e.button &&
         !points.size &&
@@ -162,6 +188,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       stop();
     };
     const move = (e: PointerEvent) => {
+      if (e.pointerId === primary?.pointerId) primary = e;
       const a = current.current,
         old = points.get(e.pointerId);
       if (!old) {
@@ -182,6 +209,8 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       } else go({ ...a, x: a.x + old.x - p.x, y: a.y + old.y - p.y });
     };
     const end = (e: PointerEvent) => {
+      if (e.type === 'lostpointercapture' && e.target !== el) return;
+      if (primary?.pointerId === e.pointerId) primary = undefined;
       points.delete(e.pointerId);
       if (!points.size) el.classList.remove('nw-moving');
     };
@@ -190,13 +219,24 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
     };
     const blur = () => {
       reset();
+      primary = undefined;
       points.clear();
       stop();
       el.classList.remove('nw-moving');
     };
+    const preventPanClick = (e: MouseEvent) => {
+      if (e.detail && (space || el.classList.contains('bw-pan'))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    el.addEventListener('click', preventPanClick, true);
+    el.addEventListener('dblclick', preventPanClick, true);
     el.addEventListener('pointerdown', down, true);
     el.addEventListener('pointermove', move);
     el.addEventListener('lostpointercapture', end);
+    el.addEventListener('pointerup', end, true);
+    el.addEventListener('pointercancel', end, true);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('keydown', keyDown);
@@ -207,9 +247,13 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       save();
       blur();
       ro.disconnect();
+      el.removeEventListener('click', preventPanClick, true);
+      el.removeEventListener('dblclick', preventPanClick, true);
       el.removeEventListener('pointerdown', down, true);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('lostpointercapture', end);
+      el.removeEventListener('pointerup', end, true);
+      el.removeEventListener('pointercancel', end, true);
       el.removeEventListener('pointerleave', leave);
       el.removeEventListener('wheel', wheel);
       window.removeEventListener('keydown', keyDown);

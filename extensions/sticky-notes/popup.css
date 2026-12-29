@@ -790,7 +790,7 @@ html:not(.floating)
   min-width: 26px;
   width: 26px;
 }
-#paper .ns-sheet button:not(.ns-play) {
+#paper .ns-sheet button:not(.nl-btn) {
   color: inherit;
 }
 #paper .ns-sheet .ns-overlay button {
@@ -1160,9 +1160,6 @@ header .wordmark:focus-visible {
 }
 #paper.studio .ns-hint {
   color: inherit;
-}
-#paper.reader .ns-frame[data-kind='stream'] .ns-play {
-  height: auto;
 }
 @media (prefers-color-scheme: dark) {
   #paper.studio .ns-watch {

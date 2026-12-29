@@ -273,20 +273,33 @@
   max-height: none;
 }
 .nw button.nw-resize.nw-resize {
-  width: 19px;
-  height: 19px;
+  width: 26px;
+  height: 26px;
   position: absolute;
-  right: 4px;
-  bottom: 4px;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   cursor: nwse-resize;
   touch-action: none;
+  background: transparent;
+  opacity: 0.56;
+}
+/* Clip the decoration only, so the full corner accepts a drag. */
+.nw button.nw-resize.nw-resize::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 3px 4px 4px 3px;
   background: repeating-linear-gradient(
     135deg,
     transparent 0 3px,
     currentColor 3px 4.5px
   );
   clip-path: polygon(100% 20%, 100% 100%, 20% 100%);
-  opacity: 0.56;
+}
+.nw button.nw-resize.nw-resize:enabled:hover {
+  opacity: 0.92;
+  background: transparent;
 }
 .nw-lines {
   position: absolute;

@@ -144,7 +144,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     networkLabel: 'Optional Desk sync',
     features: [
       'Quick, page, site and element notes',
-      'Search, color and pin notes',
+      'Organize notes on a board with shapes, frames and a calendar',
       'Optional passkey sign-in and sync'
     ],
     permissionNotes: [
@@ -163,7 +163,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
           'Restore notes on chosen sites and connect to Toolso.me when you enable sync.'
       }
     ],
-    webAppLink: { label: 'Manage notes', path: '/extensions/desk' }
+    webAppLink: { label: 'Open Board', path: '/board' }
   },
   {
     slug: 'online-clipboard',

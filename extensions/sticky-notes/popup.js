@@ -586,6 +586,12 @@ $('#more').onclick = (e) => {
   }
   noteTools.menu(at, items);
 };
+$('#attachments').addEventListener('note-links', ({ detail }) => {
+  patch({
+    text: detail.text,
+    design: { ...current.design, links: detail.links }
+  });
+});
 editor.oninput = () => patch({ text: editor.value });
 palette($('.palette'), (tone) => patch({ tone }));
 $('#pin').onclick = () => patch({ pinned: !current.pinned });
@@ -1625,16 +1631,14 @@ async function openMode(action) {
     return openMode(action);
   } else if (Number.isInteger(action)) {
     for (let i = 0; i < 40; i++) {
-      const box = ownerDoc().querySelectorAll('[data-kind="stream"]')[action];
-      if (box?.querySelector('iframe')) return;
-      const link = box?.querySelector('.ns-play');
+      const link = ownerDoc().querySelectorAll('.nl-launch')[action];
       if (link) {
         link.click();
         return;
       }
       await new Promise((r) => setTimeout(r, 70));
     }
-    warn(Error('Reopen this note to play the video.'));
+    warn(Error('Reopen this note to view the link.'));
   }
 }
 async function finish() {

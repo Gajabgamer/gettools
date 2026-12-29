@@ -967,6 +967,7 @@ export default function ExtensionsPage() {
                 {selected.webAppLink && (
                   <Button
                     component={Link}
+                    reloadDocument={selected.webAppLink.path === '/board'}
                     to={selected.webAppLink.path}
                     variant="outlined"
                     size="large"

@@ -116,7 +116,7 @@ const safeName = (name: string) =>
     .trim()
     .slice(0, 200)
     .replace(/^\.+$/, 'file') || 'file';
-async function encode(blob: Blob) {
+export async function encode(blob: Blob) {
   const a = new Uint8Array(await blob.arrayBuffer());
   let data = '';
   for (let i = 0; i < a.length; i += 16384)
@@ -160,7 +160,6 @@ const css = `
 .nf .nf-bar .ns-inline{margin-right:auto}
 .nf .nf-bar>.ns-inline button{border-radius:7px}
 .nf .ns-sheet .ns-overlay{color:white}
-.nf .ns-sheet .ns-play{color:white;background:#172033}
 .nf .ns-sheet .ns-frame{overflow:hidden}
 .nf .nf-list:empty{display:none}
 .nf{font:500 13px/1.35 system-ui;color:inherit;min-width:0}
@@ -278,6 +277,9 @@ export function mount(
     design = (event as CustomEvent).detail;
     surface?.update(design || {});
   };
+  root.addEventListener('note-links', (e) => {
+    design = { ...design, links: (e as CustomEvent).detail.links };
+  });
   const mode = (ev: Event) => surface?.mode(!!(ev as CustomEvent).detail);
   host.addEventListener('reading', mode);
   host.addEventListener('note-design', refreshDesign);

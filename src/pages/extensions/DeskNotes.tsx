@@ -29,7 +29,13 @@ import {
 import './desk-notes.css';
 import './note-trash.css';
 import { MoreHorizRounded } from '@mui/icons-material';
-import NoteWorkspace from './NoteWorkspace';
+import NoteWorkspace, { SharedBoard } from './NoteWorkspace';
+import {
+  standalone,
+  invitation,
+  publicView,
+  deviceRoute
+} from './boardLocation';
 import type { Design } from './noteCanvas';
 import * as files from './noteFiles';
 import * as paper from './noteTools';
@@ -196,7 +202,16 @@ async function contactBoard(action: string, data: object = {}) {
     .catch(() => undefined);
 }
 export default function DeskNotes({ app = false }: { app?: boolean }) {
-  const [local, setLocal] = useState(() => app && !navigator.onLine);
+  useEffect(() => {
+    if (!standalone) return;
+    // Fragment links can open in the current tab without a document navigation.
+    const navigate = () => location.reload();
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  const [local, setLocal] = useState(
+    () => app && (!navigator.onLine || deviceRoute)
+  );
   const [offline, setOffline] = useState(!navigator.onLine);
 
   const [reload, refresh] = useState(0);
@@ -214,11 +229,13 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     };
   }, [app]);
   const mode = () =>
-    ['#timer', '#connect-timer'].includes(location.hash)
-      ? 'timer'
-      : ['#tasks', '#connect-todo'].includes(location.hash)
-        ? 'tasks'
-        : 'notes';
+    standalone
+      ? 'notes'
+      : ['#timer', '#connect-timer'].includes(location.hash)
+        ? 'timer'
+        : ['#tasks', '#connect-todo'].includes(location.hash)
+          ? 'tasks'
+          : 'notes';
   const [tab, setMode] = useState(mode);
   const todo = tab === 'tasks',
     timing = tab === 'timer';
@@ -266,7 +283,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
   const [error, setError] = useState('');
   const [create, setCreate] = useState(false);
   useEffect(() => {
-    if (!protectedPage) return;
+    if (!protectedPage || publicView) return;
     let live = true;
     if (app && !navigator.onLine) {
       setBusy(false);
@@ -282,7 +299,8 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         .catch((e) => {
           if (!live) return;
           if (e.status === 401) setSession(null);
-          if (app && !reload) setLocal(true);
+          if (app && !reload && !invitation && location.hash !== '#sync')
+            setLocal(true);
           if (e.status !== 401)
             setError(
               'Desk is unavailable. Check your connection and try again.'
@@ -333,7 +351,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     }
   }
   useEffect(() => {
-    if (!app || !protectedPage) return;
+    if (!app || !protectedPage || invitation || publicView) return;
     let alive = true,
       inFlight = false;
     async function listen() {
@@ -357,7 +375,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         })
       );
       setLocal(owner === 'device');
-      location.hash = 'notes';
+      if (!standalone) location.hash = 'notes';
       window.dispatchEvent(new Event('desk-board-open'));
     }
     if (busy) return;
@@ -370,7 +388,16 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       document.removeEventListener('visibilitychange', listen);
     };
   }, [app, session?.account, busy]);
-  const onDevice = app && local;
+  const onDevice = app && local && !invitation;
+  useEffect(() => {
+    if (!standalone || !onDevice) return;
+    // A passkey may have been approved in another tab during Share.
+    const checkAccount = () => {
+      if (!document.hidden && navigator.onLine) refresh((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', checkAccount);
+    return () => document.removeEventListener('visibilitychange', checkAccount);
+  }, [onDevice]);
   const current = onDevice ? { account: deviceId, devices: [] } : session;
   const synced = !!session && (app ? !onDevice : syncTimer);
   async function approveTimer() {
@@ -398,6 +425,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       setBusy(false);
     }
   }
+  if (publicView) return <SharedBoard api={request} code={publicView} />;
   return (
     <section
       id={tab}
@@ -436,15 +464,18 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           </div>,
           document.body
         )}
-      <Stack
-        component="nav"
-        aria-label="Desk tools"
-        direction="row"
-        gap={1}
-        mb={2.5}
-      >
-        {(app ? ['To-Do', 'Notes', 'Timer'] : ['Notes', 'To-Do', 'Timer']).map(
-          (title) => (
+      {!standalone && (
+        <Stack
+          component="nav"
+          aria-label="Desk tools"
+          direction="row"
+          gap={1}
+          mb={2.5}
+        >
+          {(app
+            ? ['To-Do', 'Notes', 'Timer']
+            : ['Notes', 'To-Do', 'Timer']
+          ).map((title) => (
             <Button
               key={title}
               startIcon={
@@ -480,10 +511,10 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
             >
               {title}
             </Button>
-          )
-        )}
-      </Stack>
-      {app && (
+          ))}
+        </Stack>
+      )}
+      {app && !standalone && (
         <>
           <footer className="desk-status">
             <button
@@ -541,32 +572,34 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           )}
         </>
       )}
-      <div
-        className="tm-frame"
-        hidden={!timing || pairTimer || (app && !current)}
-      >
-        <Timer
-          key={synced ? session?.account : 'local'}
-          account={synced ? session?.account : undefined}
-          active={timing}
-        />
-        {timing && !app && session && (
-          <Stack alignItems="center" mt={2}>
-            <Button
-              size="small"
-              onClick={() => setSyncTimer(!syncTimer)}
-              startIcon={<Icon name={synced ? 'device' : 'cloud'} />}
-            >
-              {synced ? 'Use local timer' : 'Open synced timer'}
-            </Button>
-            {paired && (
-              <small role="status">
-                Timer connected. You can close this tab.
-              </small>
-            )}
-          </Stack>
-        )}
-      </div>
+      {!standalone && (
+        <div
+          className="tm-frame"
+          hidden={!timing || pairTimer || (app && !current)}
+        >
+          <Timer
+            key={synced ? session?.account : 'local'}
+            account={synced ? session?.account : undefined}
+            active={timing}
+          />
+          {timing && !app && session && (
+            <Stack alignItems="center" mt={2}>
+              <Button
+                size="small"
+                onClick={() => setSyncTimer(!syncTimer)}
+                startIcon={<Icon name={synced ? 'device' : 'cloud'} />}
+              >
+                {synced ? 'Use local timer' : 'Open synced timer'}
+              </Button>
+              {paired && (
+                <small role="status">
+                  Timer connected. You can close this tab.
+                </small>
+              )}
+            </Stack>
+          )}
+        </div>
+      )}
       {timing && pairTimer && session ? (
         <Stack spacing={1} alignItems="flex-start">
           <h2>Connect Timer?</h2>
@@ -583,25 +616,42 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         <Library
           key={current.account + todo}
           todo={todo}
+          syncedAccount={session?.account}
           session={current}
           update={setSession}
         />
       ) : (
         <>
+          {standalone && (
+            <a href="/board" className="bw-return">
+              Toolso.me Board
+            </a>
+          )}
           <div className="dn-welcome">
             <div>
               <h2>
-                {timing
-                  ? pairTimer
-                    ? 'Connect Timer'
-                    : 'Sync Timer'
-                  : todo
-                    ? 'My tasks'
-                    : 'My notes'}
+                {invitation
+                  ? 'Join a shared board'
+                  : standalone
+                    ? 'Open synced boards'
+                    : timing
+                      ? pairTimer
+                        ? 'Connect Timer'
+                        : 'Sync Timer'
+                      : todo
+                        ? 'My tasks'
+                        : 'My notes'}
               </h2>
               <p>
                 Use your passkey to sync{' '}
-                {timing ? 'a timer' : todo ? 'tasks' : 'notes'} across devices.
+                {standalone
+                  ? 'boards'
+                  : timing
+                    ? 'a timer'
+                    : todo
+                      ? 'tasks'
+                      : 'notes'}{' '}
+                across devices.
               </p>
             </div>
             {protectedPage ? (
@@ -657,7 +707,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           </Dialog>
         </>
       )}
-      {onDevice && (
+      {onDevice && !standalone && (
         <DeskTools>
           <small>Local items stay in this browser after sign-out.</small>
         </DeskTools>
@@ -667,10 +717,12 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
 }
 
 function Library({
+  syncedAccount,
   todo,
   session,
   update
 }: {
+  syncedAccount?: string;
   todo: boolean;
   session: Session;
   update: (s: Session | null) => void;
@@ -710,6 +762,17 @@ function Library({
               )
     });
   }, [fileHost, noteId, saved, account, local]);
+  useEffect(() => {
+    if (!fileHost) return;
+    const update = (e: Event) => {
+      const { text, links } = (e as CustomEvent).detail;
+      edit((prev) =>
+        prev ? { ...prev, text, design: { ...prev.design, links } } : prev
+      );
+    };
+    fileHost.addEventListener('note-links', update);
+    return () => fileHost.removeEventListener('note-links', update);
+  }, [fileHost]);
   useEffect(() => {
     fileHost?.dispatchEvent(
       new CustomEvent('note-design', { detail: draft?.design || {} })
@@ -1084,7 +1147,7 @@ function Library({
         ['Storage unavailable', 'Offline · retrying'].includes(status) && (
           <Alert severity="warning">{status}</Alert>
         )}
-      {!(local && todo) && (
+      {!standalone && !(local && todo) && (
         <DeskTools>
           <div className="dn-top">
             <div>
@@ -1182,38 +1245,45 @@ function Library({
         <DeskTasks account={account} update={update} />
       ) : (
         <>
-          <div className="dn-bar">
-            <TextField
-              label="Search notes or sites"
-              autoComplete="off"
-              type="search"
-              size="small"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <Stack direction="row" gap={0.5}>
-              <Button
+          {(!standalone || view === 'Trash') && (
+            <div className="dn-bar">
+              <TextField
+                label="Search notes or sites"
+                autoComplete="off"
+                type="search"
                 size="small"
-                onClick={(ev) => files.pocket(ev.currentTarget, account)}
-              >
-                Pocket
-              </Button>
-              {['All', 'Pinned', 'Trash'].map((v) => (
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <Stack direction="row" gap={0.5}>
                 <Button
                   size="small"
-                  aria-pressed={view === v}
-                  key={v}
-                  onClick={() => setView(v)}
+                  onClick={(ev) => files.pocket(ev.currentTarget, account)}
                 >
-                  {v === 'Trash' && notes.some((n) => n.deleted)
-                    ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
-                    : v}
+                  Pocket
                 </Button>
-              ))}
-            </Stack>
-          </div>
+                {['All', 'Pinned', 'Trash'].map((v) => (
+                  <Button
+                    size="small"
+                    aria-pressed={view === v}
+                    key={v}
+                    onClick={() => setView(v)}
+                  >
+                    {v === 'Trash' && notes.some((n) => n.deleted)
+                      ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
+                      : v}
+                  </Button>
+                ))}
+              </Stack>
+            </div>
+          )}
           {view === 'Trash' && <p>Deleted notes stay here for 30 days.</p>}
           <NoteWorkspace
+            syncedAccount={syncedAccount}
+            trash={() => {
+              search('');
+              setView('Trash');
+            }}
             account={account}
             local={local}
             all={notes}

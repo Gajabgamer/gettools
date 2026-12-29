@@ -1,3 +1,4 @@
+import { currentLinks } from '../src/pages/extensions/noteLinkKeys.js';
 import { library } from './note-library.mjs';
 import { fileAction } from './note-files.mjs';
 
@@ -14,6 +15,11 @@ const invalid = { error: 400 },
   denied = { error: 403 },
   conflict = { error: 409 };
 
+function publicRect(rect) {
+  if (!rect) return null;
+  const { day, taskIds, list, ...view } = rect;
+  return view;
+}
 export function validWorkspace(w) {
   if (
     !allowed(w, ['boards', 'nodes', 'edges']) ||
@@ -50,12 +56,69 @@ export function validWorkspace(w) {
   for (const [id, n] of Object.entries(w.nodes)) {
     if (
       !uuid(id) ||
-      !allowed(n, ['x', 'y', 'w', 'h', 'z', 'board', 'lane', 'locked']) ||
+      !allowed(n, [
+        'x',
+        'y',
+        'w',
+        'h',
+        'z',
+        'board',
+        'lane',
+        'locked',
+        'group',
+        'kind',
+        'label',
+        'tone',
+        'stroke',
+        'weight',
+        'hollow',
+        'day',
+        'taskIds',
+        'list'
+      ]) ||
+      (n.stroke !== undefined &&
+        (!Number.isInteger(n.stroke) || !number(n.stroke, 5))) ||
+      (n.weight !== undefined && ![1, 2, 4, 6].includes(n.weight)) ||
+      (n.hollow !== undefined && typeof n.hollow !== 'boolean') ||
+      (n.day !== undefined &&
+        (typeof n.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(n.day))) ||
+      (n.taskIds !== undefined &&
+        (n.kind !== 'tasks' ||
+          !Array.isArray(n.taskIds) ||
+          n.taskIds.length > 300 ||
+          !n.taskIds.every(uuid))) ||
+      (n.list !== undefined &&
+        (n.kind !== 'tasks' ||
+          typeof n.list !== 'string' ||
+          n.list.length > 80)) ||
+      (n.group !== undefined && !uuid(n.group)) ||
+      (n.kind !== undefined
+        ? ![
+            'text',
+            'frame',
+            'rectangle',
+            'ellipse',
+            'diamond',
+            'rounded',
+            'triangle',
+            'star',
+            'hexagon',
+            'arrow',
+            'bubble',
+            'cylinder',
+            'calendar',
+            'tasks'
+          ].includes(n.kind) ||
+          typeof n.label !== 'string' ||
+          n.label.length > 500 ||
+          !Number.isInteger(n.tone) ||
+          !number(n.tone, 5)
+        : n.label !== undefined || n.tone !== undefined) ||
       !ids.has(n.board) ||
       !number(n.x, 1e10, -1e10) ||
       !number(n.y, 1e10, -1e10) ||
-      !number(n.w, 2400, 180) ||
-      !number(n.h, 2400, 110) ||
+      !number(n.w, n.kind ? 8000 : 2400, n.kind ? 64 : 180) ||
+      !number(n.h, n.kind ? 8000 : 2400, n.kind ? 36 : 110) ||
       !number(n.z, 1e9, -1e9) ||
       !number(n.lane, 11) ||
       !Number.isInteger(n.lane) ||
@@ -105,12 +168,13 @@ export function boards(kv, data, now) {
       return {
         ...w,
         grants: all(kv, 'grant:').map(
-          ({ id, name, board, note, role, member }) => ({
+          ({ id, name, board, note, role, member, publicLink }) => ({
             id,
             name,
             board,
             note,
             role,
+            publicLink: !!publicLink,
             joined: !!member
           })
         ),
@@ -123,9 +187,69 @@ export function boards(kv, data, now) {
       kv.put('workspace', saved);
       return saved;
     }
+    case 'boardImport': {
+      // Stage new records before touching the account. A validation or quota
+      // failure must never leave a partially imported board in the inbox.
+      const { board, nodes, edges, notes } = data;
+      if (
+        !board ||
+        !Array.isArray(edges) ||
+        !Array.isArray(notes) ||
+        !nodes ||
+        notes.length > 300 ||
+        Object.entries(nodes).some(
+          ([id, r]) =>
+            !r || r.board !== board.id || w.value.nodes[id] || kv.get('n:' + id)
+        ) ||
+        edges.some((e) => !e || !nodes[e.a] || !nodes[e.b])
+      )
+        return invalid;
+      const value = {
+        boards: [...w.value.boards, board],
+        nodes: { ...w.value.nodes, ...nodes },
+        edges: [...w.value.edges, ...edges]
+      };
+      if (!validWorkspace(value)) return invalid;
+      const staged = new Map(kv.list({ prefix: 'n:' }));
+      const original = kv.get('cursor') || 0;
+      const memory = {
+        get: (k) => staged.get(k),
+        put: (k, v) => staged.set(k, v),
+        list: ({ prefix }) =>
+          Array.from(staged).filter(([k]) => k.startsWith(prefix))
+      };
+      staged.set('cursor', original);
+      for (const entry of notes) {
+        if (
+          !entry ||
+          !uuid(entry.id) ||
+          !nodes[entry.id] ||
+          nodes[entry.id].kind ||
+          staged.has('n:' + entry.id)
+        )
+          return invalid;
+        const result = library(
+          memory,
+          {
+            action: 'save',
+            id: entry.id,
+            op: crypto.randomUUID(),
+            base: 0,
+            patch: entry.patch
+          },
+          now
+        );
+        if (result.error) return result;
+      }
+      for (const { id } of notes) kv.put('n:' + id, staged.get('n:' + id));
+      kv.put('cursor', staged.get('cursor'));
+      kv.put('workspace', { rev: w.rev + 1, value });
+      return { id: board.id };
+    }
     case 'boardInvite': {
       const { board, note, role, media } = data;
       if (
+        (data.publicLink && (role !== 'read' || media || note)) ||
         !['read', 'edit'].includes(role) ||
         typeof media !== 'boolean' ||
         (!uuid(note) && board === 'inbox')
@@ -135,7 +259,8 @@ export function boards(kv, data, now) {
       const n = uuid(note) && kv.get('n:' + note);
       if (!b || (note && (!n || n.deleted))) return invalid;
       for (const row of all(kv, 'grant:'))
-        if (!row.member && row.expires < now) kv.delete('grant:' + row.id);
+        if (!row.member && !row.publicLink && row.expires < now)
+          kv.delete('grant:' + row.id);
       if (all(kv, 'grant:').length >= 50) return { error: 422 };
       const id = crypto.randomUUID();
       const name = note ? n.title || 'Shared note' : b.name;
@@ -146,6 +271,7 @@ export function boards(kv, data, now) {
         note: note || null,
         role,
         media,
+        publicLink: !!data.publicLink,
         expires: now + 86400000,
         secret: data.secretHash
       });
@@ -170,10 +296,18 @@ export function boards(kv, data, now) {
 // Called only via an authenticated web session's Durable Object. The caller identity
 // is taken from its verified session, never from fields supplied by the guest.
 export function shared(kv, member, d, now) {
-  if (!key(member) || !uuid(d.grant)) return denied;
+  if (!uuid(d.grant)) return denied;
   const k = 'grant:' + d.grant,
     g = kv.get(k);
   if (!g) return denied;
+  if (g.publicLink) {
+    if (
+      d.action !== 'boardPublic' ||
+      !key(d.secretHash) ||
+      g.secret !== d.secretHash
+    )
+      return denied;
+  } else if (!key(member) || d.action === 'boardPublic') return denied;
   if (d.action === 'boardJoin') {
     if (
       g.member ||
@@ -185,10 +319,13 @@ export function shared(kv, member, d, now) {
     kv.put(k, { ...g, member, secret: null });
     return { id: g.id, name: g.name, role: g.role };
   }
-  if (g.member !== member) return denied;
+  if (!g.publicLink && g.member !== member) return denied;
   const w = workspace(kv);
   const access = (id) =>
-    uuid(id) && (g.note ? g.note === id : w.value.nodes[id]?.board === g.board);
+    uuid(id) &&
+    (g.note
+      ? g.note === id
+      : !w.value.nodes[id]?.kind && w.value.nodes[id]?.board === g.board);
   if (d.action === 'boardEdit') {
     if (
       g.role !== 'edit' ||
@@ -209,10 +346,15 @@ export function shared(kv, member, d, now) {
       action: d.fileId ? 'fileGet' : 'fileList'
     });
   }
-  if (d.action !== 'boardVisit') return invalid;
+  if (d.action !== 'boardVisit' && d.action !== 'boardPublic') return invalid;
   const notes = all(kv, 'n:')
     .filter((n) => !n.deleted && access(n.id))
-    .map(({ id, text, title, font, size, tone, rev }) => ({
+    .map(({ id, text, title, font, size, tone, rev, design }) => ({
+      design: {
+        paper: design?.paper || 'rules',
+        align: design?.align || 'left',
+        ...(design?.links ? { links: currentLinks(text, design.links) } : {})
+      },
       id,
       text,
       title,
@@ -220,10 +362,27 @@ export function shared(kv, member, d, now) {
       size,
       tone,
       rev,
-      rect: g.note ? null : w.value.nodes[id]
+      rect: g.note ? null : publicRect(w.value.nodes[id])
     }));
   const visible = new Set(notes.map((n) => n.id));
+  const objects = g.note
+    ? {}
+    : Object.fromEntries(
+        Object.entries(w.value.nodes)
+          .filter(
+            ([id, n]) =>
+              n.kind &&
+              !['calendar', 'tasks'].includes(n.kind) &&
+              n.board === g.board
+          )
+          .map(([id, n]) => [id, publicRect(n)])
+      );
+  for (const id of Object.keys(objects)) visible.add(id);
   return {
+    objects,
+    background: g.note
+      ? 'dots'
+      : w.value.boards.find((b) => b.id === g.board)?.background,
     notes,
     role: g.role,
     media: g.media,

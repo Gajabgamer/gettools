@@ -9,8 +9,18 @@ Open the popup and start typing. New starts a separate note. Use the pin
 to keep a note near the top of the list. Find notes searches titles, text, tags
 and sites. Filter by page, board or colour. Escape closes the drawer.
 
-My Board opens the Desk app. In Settings, choose Boards to link the
-extension to the device board in this browser profile. While the device
+My Board opens https://toolso.me/board. Double-click the board name to
+rename it. Use V to select, H to pan and F to draw a frame. Insert adds a
+calendar, To-Do, a timer or an audio note. Audio stays local unless synced.
+Use Board options to download a PNG or save a board archive. Cloud-only
+files, private task lists and focus history are excluded from the archive.
+Anyone with a public board link can read the board and future additions
+until access is revoked. Check the content before sharing.
+
+Use a link's menu to choose how it appears. Choose Play video when ready.
+Opening a link or a media preview contacts the provider.
+
+In Settings, choose Boards to link the extension to the device board in this browser profile. While the device
 board is open, notes, attached files and Trash are copied both ways.
 This includes site names and placement metadata. Saved return URLs and
 Pocket stay separate. Disconnecting keeps the existing copies in each store.
