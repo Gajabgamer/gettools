@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { build } from 'esbuild';
 import { deskHeaders } from '../worker/desk-policy.mjs';
 const read = (file) => readFileSync(file, 'utf8');
 const hub = 'dist/extensions/desk/index.html';
@@ -24,7 +25,57 @@ if (!html.includes('href="/extensions/desk.webmanifest"'))
   throw Error('Desk manifest missing');
 writeFileSync(hub, html);
 // Embed a static, non-personalized entry so no Desk document or API response needs to be cached.
-const shell = read('dist/desk-app.html').replace(
+// An incomplete set of shared chunks can strand the private app before React mounts.
+// Keep the public site split, but ship one independent module to Board and offline Desk.
+const documentPath = 'dist/desk-app.html';
+const original = read(documentPath);
+const entry = original.match(
+  /<script type="module"[^>]* src="(\/assets\/desk-[\w-]+\.js)"><\/script>/
+);
+if (!entry) throw Error('Missing Desk module entry');
+const app = await build({
+  entryPoints: ['dist' + entry[1]],
+  bundle: true,
+  format: 'esm',
+  target: 'es2020',
+  minify: true,
+  write: false,
+  metafile: true
+});
+if (Object.values(app.metafile.outputs).some((out) => out.imports.length))
+  throw Error('Standalone Desk still requires external modules');
+function asset(name, data) {
+  const digest = createHash('sha256').update(data).digest('hex').slice(0, 16);
+  const url = '/assets/' + name + '-' + digest + '.js';
+  writeFileSync('dist' + url, data);
+  return url;
+}
+const modulePath = asset('workspace', app.outputFiles[0].contents);
+const boot = asset(
+  'workspace-start',
+  read('scripts/desk-start.js').replace(
+    "'__WORKSPACE_MODULE__'",
+    JSON.stringify(modulePath)
+  )
+);
+const standalone = original
+  .replace(/<link rel="modulepreload"[^>]+>/g, '')
+  .replace(
+    entry[0],
+    '<link rel="modulepreload" crossorigin href="' + modulePath + '">'
+  )
+  .replace(
+    /<link rel="stylesheet"[^>]+href="(\/assets\/[\w.-]+\.css)"[^>]*>/g,
+    (_, url) => {
+      const css = read('dist' + url);
+      if (/<\/style|url\((?!['"]?(?:\/|data:))/i.test(css))
+        throw Error('Unexpected Desk stylesheet content');
+      return '<style>' + css + '</style>';
+    }
+  )
+  .replace('</body>', '<script async src="' + boot + '"></script></body>');
+writeFileSync(documentPath, standalone);
+const shell = standalone.replace(
   '<html lang="en"',
   '<html lang="en" data-private-desk="yes"'
 );
@@ -44,7 +95,11 @@ const files = [
     .filter((name) => /^kalam-[\w-]+\.woff2$/.test(name))
     .map((name) => '/assets/' + name),
   ...new Set(
-    [...shell.matchAll(/(?:src|href)="(\/[^"]+)"/g)]
+    [
+      ...shell.matchAll(
+        /<(?:link|script|img)\b[^>]*?\s(?:src|href)="(\/[^"]+)"/g
+      )
+    ]
       .map((match) => match[1])
       .concat('/images/desk/app-512.png', '/images/desk/app-maskable.png')
   )
