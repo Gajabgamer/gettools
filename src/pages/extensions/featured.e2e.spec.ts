@@ -163,6 +163,9 @@ test('reduced motion, category routes and the standalone note demo', async ({
   await expect(
     page.getByRole('link', { name: /Download ZIP/ })
   ).toHaveAttribute('href', '/downloads/toolsome-sticky-notes-extension.zip');
+  await expect(
+    page.getByRole('link', { name: 'Open Board', exact: true })
+  ).toHaveAttribute('href', '/board');
   const editor = page.getByRole('textbox', { name: 'Sample sticky note' });
   await editor.fill('Pack water');
   await page.getByRole('button', { name: 'Mint' }).click();

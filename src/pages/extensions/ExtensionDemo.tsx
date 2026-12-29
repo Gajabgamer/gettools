@@ -29,6 +29,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
   const { palette } = useTheme();
   const todo = slug === 'to-do';
   const timer = slug === 'timer';
+  const board = slug === 'sticky-notes';
   const card = shareInfo(slug);
   const product = card.name;
   const section = timer ? 'timer' : todo ? 'tasks' : 'notes';
@@ -254,11 +255,11 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           <Button
             variant="outlined"
             size="small"
-            href={'/extensions/desk#' + section}
-            aria-label={'Open Desk · Manage my ' + section}
+            href={board ? '/board' : '/extensions/desk#' + section}
+            aria-label={board ? 'Open Board' : 'Open Desk · Manage my ' + section}
             startIcon={<DashboardOutlined />}
           >
-            Open Desk
+            {board ? 'Open Board' : 'Open Desk'}
           </Button>
           <DeskShare key={slug} slug={slug} productPage />
         </div>
