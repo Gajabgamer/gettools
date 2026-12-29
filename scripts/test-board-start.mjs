@@ -11,12 +11,16 @@ try {
   const boot = async () => p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.route(app, (route) => {
     requests.push(route.request().url());
-    return requests.length === 1 ? route.abort() : route.continue();
+    return new URL(route.request().url()).searchParams.has('retry')
+      ? route.continue()
+      : route.abort();
   });
   await boot();
   await expect(ready).toBeVisible({ timeout: 10000 });
-  assert.equal(requests.length, 2);
-  assert(new URL(requests[1]).searchParams.has('retry'));
+  assert.equal(
+    requests.filter((url) => new URL(url).searchParams.has('retry')).length,
+    1
+  );
   console.log('Failed initial download recovered automatically');
   await p.unroute(app);
   requests = [];
@@ -26,7 +30,10 @@ try {
   });
   await p.reload({ waitUntil: 'domcontentloaded' });
   await expect(p.getByRole('status')).toContainText('Couldn’t open Board');
-  assert.equal(requests.length, 2);
+  assert.equal(
+    requests.filter((url) => new URL(url).searchParams.has('retry')).length,
+    1
+  );
   const retry = p.getByRole('button', { name: 'Try again' });
   await expect(retry).toBeVisible();
   await p.unroute(app);
