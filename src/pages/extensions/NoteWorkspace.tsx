@@ -9,7 +9,8 @@ import {
   Menu,
   MenuItem,
   TextField,
-  Tooltip
+  Tooltip,
+  Snackbar
 } from '@mui/material';
 import {
   AddRounded,
@@ -47,12 +48,70 @@ import {
 import { useNoteCamera } from './useNoteCamera';
 import * as paper from './noteTools';
 import * as files from './noteFiles';
-import { mountSurface, Medium } from './noteCanvas';
+import { mountSurface, Medium, Design } from './noteCanvas';
 import type { Note } from './DeskNotes';
 import './note-workspace.css';
+import './board.css';
+import {
+  Calendar,
+  TaskWidget,
+  useAgenda,
+  Planner,
+  matches
+} from './BoardAgenda';
+import { BoardFocus, FocusRequest } from './BoardFocus';
+import { BoardExport } from './BoardExport';
+import { BoardAudio } from './BoardAudio';
+import './board-widgets.css';
+import {
+  CalendarMonthOutlined,
+  ChecklistRounded,
+  TagRounded,
+  ImageOutlined
+} from '@mui/icons-material';
+import { Drawing, Geometry, paths, paints } from './BoardGeometry';
+import {
+  BoardTools,
+  Extra,
+  BoardMark,
+  EmptyBoard,
+  Tool,
+  Shape
+} from './BoardTools';
+import {
+  standalone,
+  boardUrl,
+  overviewUrl,
+  requestedBoard,
+  invitation,
+  startNote,
+  startCamera,
+  cameraAt,
+  cameraLink
+} from './boardLocation';
+import {
+  MapOutlined,
+  FullscreenRounded,
+  DashboardCustomizeOutlined,
+  GroupWorkOutlined,
+  CheckRounded,
+  NorthEastRounded,
+  HomeOutlined
+} from '@mui/icons-material';
 
-type Area = { id: string; name: string; background: string; lanes: string[] };
-type Rect = {
+export type Area = {
+  id: string;
+  name: string;
+  background: string;
+  lanes: string[];
+};
+export type Rect = {
+  stroke?: number;
+  weight?: number;
+  hollow?: boolean;
+  day?: string;
+  taskIds?: string[];
+  list?: string;
   board: string;
   x: number;
   y: number;
@@ -61,8 +120,12 @@ type Rect = {
   z: number;
   lane: number;
   locked: boolean;
+  kind?: Shape;
+  label?: string;
+  tone?: number;
+  group?: string;
 };
-type Edge = {
+export type Edge = {
   id: string;
   a: string;
   b: string;
@@ -76,16 +139,19 @@ type Grant = {
   name: string;
   role: 'read' | 'edit';
   joined?: boolean;
+  publicLink?: boolean;
   board?: string;
   note?: string;
 };
 type Store = { value: Layout; rev: number; joined: Grant[]; grants: Grant[] };
-type Api = <T>(
+export type Api = <T>(
   action: string,
   fields?: object,
   endpoint?: string
 ) => Promise<T>;
 type Props = {
+  syncedAccount?: string;
+  trash: () => void;
   account: string;
   local: boolean;
   notes: Note[];
@@ -150,7 +216,7 @@ function Preview({
 }: {
   note: Note;
   account: string;
-  update?: (text: string) => void;
+  update?: (text: string, design?: Design) => void;
   items?: Medium[];
   api?: Api;
 }) {
@@ -160,7 +226,7 @@ function Preview({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ui = mountSurface(el, null, account + note.id, true);
+    const ui = mountSurface(el, null, account + ':' + note.id, true);
     let disposed = false;
     const show = (media: Medium[]) => {
       if (!disposed)
@@ -168,7 +234,9 @@ function Preview({
           media,
           note.text,
           note.design,
-          callback.current ? (text) => callback.current?.(text) : undefined
+          callback.current
+            ? (text, d) => callback.current?.(text, d)
+            : undefined
         );
     };
     show(items || []);
@@ -219,8 +287,16 @@ function Preview({
           { rootMargin: '120px' }
         )
       : null;
+    const linked = (event: Event) => {
+      if ((event as CustomEvent).detail === note.id)
+        void files.localMedia(account, note.id).then((rows) => {
+          if (!disposed) show(rows);
+        });
+    };
+    window.addEventListener('board-media', linked);
     observer?.observe(el);
     return () => {
+      window.removeEventListener('board-media', linked);
       disposed = true;
       observer?.disconnect();
       ui.dispose();
@@ -336,7 +412,7 @@ function CardContent({
         aria-hidden={caret !== null}
         style={caret === null ? undefined : { visibility: 'hidden' }}
         onClick={(e) => {
-          if (!note.design?.locked)
+          if (!window.getSelection()?.toString() && !note.design?.locked)
             start(paper.writingPosition(e.nativeEvent, note.text));
         }}
         onKeyDown={(e) => {
@@ -352,7 +428,9 @@ function CardContent({
           note={note}
           account={account}
           api={api}
-          update={(text) => save(note, { text })}
+          update={(text, design) =>
+            save(note, design ? { text, design } : { text })
+          }
         />
       </div>
       {caret !== null && (
@@ -483,8 +561,29 @@ type Command =
   | 'move'
   | 'copy'
   | 'lanes';
-type Box = 'name' | 'new' | 'edge' | 'invite' | 'join' | 'lane' | 'share';
+type Box =
+  | 'object'
+  | 'copyBoard'
+  | 'name'
+  | 'new'
+  | 'edge'
+  | 'invite'
+  | 'join'
+  | 'lane'
+  | 'share';
+function objectStyle(r: Rect): React.CSSProperties {
+  return {
+    ...paper.notePaint(r.tone),
+    left: r.x,
+    top: r.y,
+    width: r.w,
+    height: r.h,
+    zIndex: r.kind === 'frame' ? -1 : r.z
+  };
+}
 export default function NoteWorkspace({
+  syncedAccount,
+  trash,
   account,
   local,
   notes,
@@ -508,9 +607,14 @@ export default function NoteWorkspace({
     alive = useRef(true);
   const history = useRef<Layout[]>([]),
     future = useRef<Layout[]>([]);
-  const [area, choose] = useState('inbox'),
+  const [area, choose] = useState(
+      () =>
+        (requestedBoard && requestedBoard !== 'share' ? requestedBoard : '') ||
+        localStorage.getItem('notes.area.' + account) ||
+        'inbox'
+    ),
     [mode, switchMode] = useState<Mode>(() =>
-      matchMedia('(max-width:700px)').matches ? 'Grid' : 'Board'
+      !standalone && matchMedia('(max-width:700px)').matches ? 'Grid' : 'Board'
     );
   const [selection, select] = useState<string[]>([]),
     [wire, connect] = useState(''),
@@ -529,6 +633,57 @@ export default function NoteWorkspace({
     [code, display] = useState(''),
     [media, include] = useState(false),
     [role, permit] = useState('read');
+  const [marquee, mark] = useState<React.CSSProperties>();
+  const ignoreClick = useRef(false);
+  const [tool, setTool] = useState<Tool>('select');
+  const [drawing, arm] = useState<Drawing>();
+  const [preview, drawPreview] = useState<Rect>();
+  const [pen, setPen] = useState<Pick<Rect, 'stroke' | 'weight' | 'hollow'>>(
+    {}
+  );
+  const [mini, toggleMap] = useState(!standalone);
+  const [object, editObject] = useState('');
+  const [tone, paint] = useState(2);
+  const [publicLink, publish] = useState(false);
+  const [shareView, withView] = useState(false);
+  const [working, work] = useState(false);
+  const [notice, notify] = useState('');
+  const pinQueue = useRef(new Map<string, { desired: boolean }>());
+  const [, paintPins] = useState(0);
+  const isPinned = (note: Note) =>
+    pinQueue.current.get(note.id)?.desired ?? note.pinned;
+  async function togglePin(note: Note) {
+    const current = pinQueue.current.get(note.id);
+    paintPins((x) => x + 1);
+    if (current) {
+      current.desired = !current.desired;
+      return;
+    }
+    const job = { desired: !note.pinned };
+    pinQueue.current.set(note.id, job);
+    let confirmed = note;
+    try {
+      do {
+        while (confirmed.pinned !== job.desired) {
+          const { note: next } = await apiCall<{ note: Note }>('save', {
+            id: note.id,
+            base: confirmed.rev,
+            op: uid(),
+            patch: { pinned: job.desired }
+          });
+          confirmed = next;
+        }
+        await pull();
+      } while (confirmed.pinned !== job.desired);
+    } catch {
+      error('Pin could not be saved. Check the latest note.');
+      await pull().catch(() => {});
+    } finally {
+      pinQueue.current.delete(note.id);
+      paintPins((x) => x + 1);
+    }
+  }
+  const gallery = location.pathname === '/boards';
   const [guides, guide] = useState<{ x?: number; y?: number }>({});
   const apiCall = useCallback(
     <T,>(action: string, data: object = {}) =>
@@ -562,10 +717,12 @@ export default function NoteWorkspace({
     check();
     const t = setInterval(check, 15000);
     window.addEventListener('online', check);
+    window.addEventListener('desk-board-refresh', check);
     return () => {
       alive.current = false;
       clearInterval(t);
       window.removeEventListener('online', check);
+      window.removeEventListener('desk-board-refresh', check);
     };
   }, [refresh, error]);
   const board = layout.boards.find((b) => b.id === area) || layout.boards[0];
@@ -580,8 +737,8 @@ export default function NoteWorkspace({
     go,
     magnify
   } = useNoteCamera(
-    account + '.' + board.id,
-    mode === 'Board' && active,
+    (standalone ? 'board.' : '') + account + '.' + board.id,
+    mode === 'Board' && active && !gallery && !grant,
     !!wire
   );
   const zoom = scroll.z;
@@ -611,6 +768,17 @@ export default function NoteWorkspace({
     );
   }
   function change(next: Layout, remember = true) {
+    if (
+      Object.keys(next.nodes).length > 300 ||
+      next.boards.length > 40 ||
+      next.edges.length > 500
+    ) {
+      set(latest.current);
+      error(
+        'Workspace limit reached. Remove unused objects or connections to make room.'
+      );
+      return;
+    }
     if (remember) {
       history.current = [...history.current.slice(-29), latest.current];
       future.current = [];
@@ -657,6 +825,8 @@ export default function NoteWorkspace({
   const reset = (id: string) => {
     guide({});
     choose(id);
+    arm(undefined);
+    setTool('select');
     select([]);
     connect('');
     if (mode !== 'Board') canvas.current?.scrollTo(0, 0);
@@ -670,7 +840,59 @@ export default function NoteWorkspace({
   }
   const limit =
     Math.max(1, ...Object.values(layout.nodes).map((n) => n.z), all.length) + 1;
-  const boxes = rows.map((n) => rect(n.id));
+  const shapes = Object.keys(layout.nodes).filter(
+    (id) => layout.nodes[id].kind && layout.nodes[id].board === board.id
+  );
+  const idsOnBoard = [...rows.map((n) => n.id), ...shapes];
+  const visibleIds = new Set(idsOnBoard);
+  const widget = (r: Rect) => r.kind === 'calendar' || r.kind === 'tasks';
+  const [exporting, exportBoard] = useState<
+    'png' | 'library' | 'archive' | 'restore'
+  >();
+  const [scheduleId, setSchedule] = useState('');
+  const [framePlan, plan] = useState('');
+  const [microphone, audio] = useState(false);
+  const [timerRequest, timing] = useState<FocusRequest>();
+  const [, refreshHistory] = useState(0);
+  const agenda = useAgenda(
+    api,
+    account,
+    !!active &&
+      !grant &&
+      !gallery &&
+      (!!framePlan || shapes.some((k) => widget(rect(k)))),
+    notify
+  );
+  const beginFocus = (label: string) =>
+    timing({ label, board: board.id, start: true });
+  const inside = (frame: string, id: string) => {
+    const a = rect(frame),
+      b = rect(id);
+    return (
+      a.x <= b.x &&
+      a.y <= b.y &&
+      a.x + a.w >= b.x + b.w &&
+      a.y + a.h >= b.y + b.h
+    );
+  };
+  function extra(x: Extra) {
+    if (x === 'timer') {
+      timing({ label: board.name, board: board.id, start: false });
+      return;
+    }
+    if (x === 'audio') {
+      audio(true);
+      return;
+    }
+    const existing = shapes.find((k) => rect(k).kind === x);
+    if (existing && x === 'calendar') {
+      focus(existing);
+      return;
+    }
+    if (mode !== 'Board') switchMode('Board');
+    insert(x);
+  }
+  const boxes = idsOnBoard.map((id) => rect(id));
   const left = Math.min(...boxes.map((b) => b.x)),
     top = Math.min(...boxes.map((b) => b.y));
   const right = Math.max(...boxes.map((b) => b.x + b.w)),
@@ -685,29 +907,55 @@ export default function NoteWorkspace({
     if (!boxes.length) return go({ ...scroll, x: 0, y: 0, z: 1 });
     const z = Math.min(
       1,
-      (scroll.w - 56) / Math.max(1, right - left),
-      (scroll.h - 104) / Math.max(1, bottom - top)
+      (scroll.w - (standalone ? (scroll.w > 600 ? 148 : 44) : 56)) /
+        Math.max(1, right - left),
+      (scroll.h - (standalone ? 170 : 104)) / Math.max(1, bottom - top)
     );
     go({
       ...scroll,
       z,
       x: ((left + right) * z) / 2 - scroll.w / 2,
-      y: ((top + bottom) * z) / 2 - (scroll.h - 48) / 2
+      y: ((top + bottom) * z) / 2 - (scroll.h - (standalone ? 0 : 48)) / 2
     });
   };
   function pointer(
     e: React.PointerEvent,
-    move: (x: number, y: number) => void,
-    done: () => void,
+    move: (x: number, y: number, shift?: boolean) => void,
+    done: (event: PointerEvent) => void,
     cancel: () => void
   ) {
     const el = e.currentTarget as HTMLElement;
+    const surface = canvas.current;
+    const abort = () => {
+      clear();
+      cancel();
+      if (el.hasPointerCapture(e.pointerId))
+        el.releasePointerCapture(e.pointerId);
+    };
+    const escape = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') abort();
+    };
+    surface?.addEventListener('board-cancel', abort);
+    window.addEventListener('keydown', escape);
+    window.addEventListener('blur', abort);
+    e.preventDefault();
     el.setPointerCapture(e.pointerId);
+    const threshold = e.pointerType === 'touch' ? 9 : 5;
+    let dragging = false;
     el.onpointermove = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (
+        !dragging &&
+        Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < threshold
+      )
+        return;
+      dragging = true;
+      canvas.current?.classList.add('nw-handling');
       const apply = () =>
         move(
           ev.clientX - e.clientX + camera.current.x - scroll.x,
-          ev.clientY - e.clientY + camera.current.y - scroll.y
+          ev.clientY - e.clientY + camera.current.y - scroll.y,
+          ev.shiftKey
         );
       apply();
       glide.current(ev.clientX, ev.clientY, apply);
@@ -715,21 +963,28 @@ export default function NoteWorkspace({
     const clear = () => {
       const b = canvas.current?.getBoundingClientRect();
       if (b) glide.current(b.left + b.width / 2, b.top + b.height / 2);
+      canvas.current?.classList.remove('nw-handling');
+      surface?.removeEventListener('board-cancel', abort);
+      window.removeEventListener('keydown', escape);
+      window.removeEventListener('blur', abort);
       el.onpointerup = null;
       el.onpointermove = null;
       el.onpointercancel = null;
       el.onlostpointercapture = null;
     };
-    el.onpointerup = () => {
+    el.onpointerup = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
       clear();
-      done();
+      done(ev);
     };
-    el.onpointercancel = el.onlostpointercapture = () => {
+    el.onpointercancel = el.onlostpointercapture = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       clear();
       cancel();
     };
   }
-  function drag(e: React.PointerEvent, n: Note, resize = false) {
+  function drag(e: React.PointerEvent, n: { id: string }, resize = false) {
+    if (tool !== 'select') return;
     if (e.button !== 0 || mode !== 'Board' || wire || loading) return;
     e.stopPropagation();
     const base = latest.current,
@@ -742,15 +997,37 @@ export default function NoteWorkspace({
       );
       return;
     }
-    const ids = !resize && selection.includes(n.id) ? selection : [n.id];
-    select(ids);
+    const picked =
+      !resize && selection.includes(n.id)
+        ? selection.filter((id) => visibleIds.has(id))
+        : [n.id];
+    const groups = new Set(picked.map((id) => rect(id).group).filter(Boolean));
+    const frames = picked
+      .map((id) => rect(id))
+      .filter((b) => b.kind === 'frame');
+    const ids = resize
+      ? picked
+      : idsOnBoard.filter((id) => {
+          const q = rect(id);
+          return (
+            picked.includes(id) ||
+            (q.group && groups.has(q.group)) ||
+            frames.some(
+              (f) =>
+                q.x >= f.x &&
+                q.y >= f.y &&
+                q.x + q.w <= f.x + f.w &&
+                q.y + q.h <= f.y + f.h
+            )
+          );
+        });
+    select(picked.length === 1 && frames.length ? picked : ids);
     if (r.locked) return;
     let moved = false,
       next = base;
     pointer(
       e,
       (dx, dy) => {
-        if (!moved && Math.hypot(dx, dy) < 3) return;
         moved = true;
         const nodes = {
           ...Object.fromEntries(ordered.map((n) => [n.id, rect(n.id, base)])),
@@ -764,9 +1041,9 @@ export default function NoteWorkspace({
         }
         const lines: { x?: number; y?: number } = {};
         if (snap && !resize)
-          for (const other of rows) {
-            if (ids.includes(other.id)) continue;
-            const q = rect(other.id, base);
+          for (const other of idsOnBoard) {
+            if (ids.includes(other)) continue;
+            const q = rect(other, base);
             if (Math.abs(r.x + x - q.x) <= 6) {
               x = q.x - r.x;
               lines.x = q.x;
@@ -783,8 +1060,16 @@ export default function NoteWorkspace({
           nodes[id] = resize
             ? {
                 ...start,
-                w: clamp(start.w + x, 208, 1800),
-                h: clamp(start.h + y, 142, 1800)
+                w: clamp(
+                  start.w + x,
+                  widget(start) ? 295 : start.kind ? 64 : 208,
+                  start.kind ? 8000 : 1800
+                ),
+                h: clamp(
+                  start.h + y,
+                  widget(start) ? 165 : start.kind ? 36 : 142,
+                  start.kind ? 8000 : 1800
+                )
               }
             : {
                 ...start,
@@ -796,8 +1081,20 @@ export default function NoteWorkspace({
         next = { ...base, nodes };
         set(next);
       },
-      () => {
+      (ev) => {
         guide({});
+        if (moved && !resize && !r.kind && picked.length === 1) {
+          const target = document
+            .elementsFromPoint(ev.clientX, ev.clientY)
+            .find((el) => el.matches('.bp-dates [data-day]'));
+          if (target) {
+            (target as HTMLElement).click();
+            set(base);
+            assign({ [n.id]: { ...r, day: target.getAttribute('data-day')! } });
+            notify('Note scheduled · Undo layout to revert');
+            return;
+          }
+        }
         if (moved) change(next);
       },
       () => {
@@ -807,6 +1104,7 @@ export default function NoteWorkspace({
     );
   }
   function edge(a: string, b: string) {
+    setTool('select');
     if (a !== b) {
       style({ id: uid(), a, b, style: 'curve', label: '', color: '#515ecc' });
       dialog('edge');
@@ -825,6 +1123,8 @@ export default function NoteWorkspace({
     inviteNote(n);
     include(false);
     permit('read');
+    publish(false);
+    withView(false);
     popup('invite');
   }
   async function create(
@@ -837,8 +1137,9 @@ export default function NoteWorkspace({
       { text, link, title, tone, pinned, font, size, design } = n;
     if (file) await files.addLocal(account, id, file, file.name);
     if (source) await files.copyLocal(account, source.id, id);
+    let saved = false;
     try {
-      await apiCall('save', {
+      const result = await apiCall<{ note: Note }>('save', {
         id,
         base: 0,
         op: uid(),
@@ -853,22 +1154,148 @@ export default function NoteWorkspace({
           link
         }
       });
+      saved = true;
+      return result.note;
     } catch (err) {
       await files.clearNote(account, id);
       throw err;
+    } finally {
+      if (saved) {
+        assign({
+          [id]: {
+            ...defaultRect(rows.length),
+            board: board.id,
+            z: limit,
+            ...at
+          }
+        });
+        await pull();
+      }
     }
-    assign({
-      [id]: { ...defaultRect(rows.length), board: board.id, z: limit, ...at }
-    });
-    await pull();
+  }
+  const [batch, rememberDrop] = useState<Note[]>([]);
+  const [excerpt, clip] = useState('');
+  const hint = useRef<HTMLDivElement>(null);
+  const expiration = useRef<number>();
+  const laneDrag = useRef('');
+  const hideHint = () => {
+    clearTimeout(expiration.current);
+    if (hint.current) hint.current.hidden = true;
+  };
+  useEffect(() => {
+    const reset = () => {
+      hideHint();
+      laneDrag.current = '';
+    };
+    const selected = () => {
+      const selection = window.getSelection();
+      const node = selection?.anchorNode;
+      const container = (
+        node instanceof Element ? node : node?.parentElement
+      )?.closest('.nw .dn-body,.nw .nw-writing');
+      clip(
+        container && container.contains(selection?.focusNode ?? null)
+          ? selection?.toString().trim() || ''
+          : ''
+      );
+    };
+    // Text from other Desk controls also originates in this document.
+    // Mark it so the board only creates notes from external drags.
+    const mark = (e: DragEvent) => {
+      if (
+        e.dataTransfer &&
+        !(e.target as Element)?.closest?.('.nw-grab[draggable=true]')
+      )
+        e.dataTransfer.setData('application/x-desk-internal', '1');
+    };
+    document.addEventListener('dragstart', mark, true);
+    document.addEventListener('selectionchange', selected);
+    window.addEventListener('blur', reset);
+    document.addEventListener('dragend', reset);
+    return () => {
+      clearTimeout(expiration.current);
+      document.removeEventListener('dragstart', mark, true);
+      document.removeEventListener('selectionchange', selected);
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('dragend', reset);
+    };
+  }, []);
+  const internalType = 'application/x-desk-note';
+  function kind(e: React.DragEvent) {
+    const t = e.dataTransfer.types;
+    if (
+      loading ||
+      laneDrag.current ||
+      t.includes(internalType) ||
+      t.includes('application/x-desk-internal') ||
+      (e.target as Element).closest(
+        '.nw-writing,dialog,[contenteditable=true],input,textarea'
+      )
+    )
+      return '';
+    return t.includes('Files')
+      ? 'file'
+      : t.includes('text/uri-list')
+        ? 'link'
+        : t.includes('text/plain')
+          ? 'text'
+          : '';
+  }
+  function over(e: React.DragEvent) {
+    e.preventDefault();
+    const type = kind(e);
+    e.dataTransfer.dropEffect = laneDrag.current
+      ? 'move'
+      : type
+        ? 'copy'
+        : 'none';
+    const el = hint.current;
+    if (!type || !el) return hideHint();
+    clearTimeout(expiration.current);
+    expiration.current = window.setTimeout(hideHint, 600);
+    el.hidden = false;
+    el.style.left =
+      Math.max(6, Math.min(innerWidth - 220, e.clientX + 14)) + 'px';
+    el.style.top =
+      Math.max(6, Math.min(innerHeight - 52, e.clientY + 16)) + 'px';
+    el.querySelector('span')!.textContent = 'New note from ' + type;
+  }
+  async function undoDrop() {
+    const items = batch;
+    rememberDrop([]);
+    try {
+      for (const n of items)
+        await apiCall('save', {
+          id: n.id,
+          base: n.rev,
+          op: uid(),
+          patch: { deleted: true }
+        });
+    } catch {
+      error('A dropped note has changed. Check the board before removing it.');
+    } finally {
+      await pull();
+    }
   }
   async function drop(e: React.DragEvent, lane?: number) {
     e.preventDefault();
-    const id = e.dataTransfer.getData('application/x-desk-note');
-    if (id && uuid.test(id) && lane !== undefined) {
-      update(id, { lane });
+    hideHint();
+    if (e.dataTransfer.types.includes('application/x-desk-internal')) return;
+    const id = e.dataTransfer.getData(internalType);
+    if (laneDrag.current || id) {
+      if (
+        id === laneDrag.current &&
+        uuid.test(id) &&
+        lane !== undefined &&
+        rows.some((n) => n.id === id) &&
+        !rect(id).locked
+      )
+        update(id, { lane });
+      laneDrag.current = '';
       return;
     }
+    if (!kind(e)) return;
+    const created: Note[] = [];
     const b = e.currentTarget.getBoundingClientRect();
     const x = (scroll.x + e.clientX - b.left) / zoom - 20,
       y = (scroll.y + e.clientY - b.top) / zoom - 18;
@@ -879,19 +1306,25 @@ export default function NoteWorkspace({
     try {
       if (imgs.length)
         for (const [i, file] of imgs.entries())
-          await create(
-            { ...fresh(), title: file.name.slice(0, 120) },
-            { x: x + i * 24, y: y + i * 24, lane: lane || 0 },
-            undefined,
-            file
+          created.push(
+            await create(
+              { ...fresh(), title: file.name.slice(0, 120) },
+              { x: x + i * 24, y: y + i * 24, lane: lane || 0 },
+              undefined,
+              file
+            )
           );
-      else if (text)
-        await create(
-          { ...fresh(), text: text.slice(0, 12000) },
-          { x, y, lane: lane || 0 }
+      else if (text.trim())
+        created.push(
+          await create(
+            { ...fresh(), text: text.slice(0, 12000) },
+            { x, y, lane: lane || 0 }
+          )
         );
     } catch {
       error('Could not add this item. Check file size and available space.');
+    } finally {
+      if (created.length) rememberDrop(created);
     }
   }
   function placement() {
@@ -914,14 +1347,16 @@ export default function NoteWorkspace({
     };
   }
   const pendingNew = useRef<{ id: string; rect: Rect }>();
-  const add = (lane = 0) => {
-    const n = fresh();
+  const add = (lane = 0, tone = 0) => {
+    chooseTool('select');
+    const n = { ...fresh(), tone };
+    cameraReady.current.add(board.id);
     pendingNew.current = {
       id: n.id,
       rect: {
         ...defaultRect(rows.length),
         board: board.id,
-        ...placement(),
+        ...(standalone ? freeSpot(270, 238, true) : placement()),
         lane,
         z: limit
       }
@@ -955,26 +1390,26 @@ export default function NoteWorkspace({
             '%,transparent)'
         }}
         data-selected={selected || wire === n.id}
-        draggable={mode === 'Kanban' && !r.locked}
-        onDragStart={(e) => {
-          if ((e.target as HTMLElement).closest('.nw-writing')) {
-            e.preventDefault();
-            return;
-          }
-          if (mode === 'Kanban')
-            e.dataTransfer.setData('application/x-desk-note', n.id);
-        }}
+        data-note-id={n.id}
         onClickCapture={(e) => {
-          if (wire) {
+          if (wire || tool === 'connect') {
             e.stopPropagation();
             e.preventDefault();
-            edge(wire, n.id);
+            if (wire) edge(wire, n.id);
+            else connect(n.id);
           }
         }}
       >
         <header className="nw-head">
           <button
             className="nw-grab"
+            onDoubleClick={() => open(n)}
+            draggable={mode === 'Kanban' && !r.locked}
+            onDragStart={(e) => {
+              laneDrag.current = n.id;
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData(internalType, n.id);
+            }}
             title={
               r.locked ? 'Position locked' : 'Drag to move · Shift to select'
             }
@@ -997,10 +1432,10 @@ export default function NoteWorkspace({
             </strong>
           </button>
           <Action
-            name={n.pinned ? 'Unpin' : 'Pin'}
-            onClick={() => save(n, { pinned: !n.pinned })}
+            name={isPinned(n) ? 'Unpin' : 'Pin'}
+            onClick={() => togglePin(n)}
           >
-            {n.pinned ? <PushPinRounded /> : <PushPinOutlined />}
+            {isPinned(n) ? <PushPinRounded /> : <PushPinOutlined />}
           </Action>
           <Action name="Card options" onClick={actions('actions', n)}>
             <MoreHorizRounded />
@@ -1109,6 +1544,18 @@ export default function NoteWorkspace({
     const r = rect(n.id);
     return [
       item('Edit note', <EditOutlined />, () => open(n)),
+      standalone &&
+        item('Copy note link', <LinkRounded />, () =>
+          copy(
+            location.origin +
+              '/board/' +
+              board.id +
+              '#' +
+              (local ? 'device&' : '') +
+              'note=' +
+              n.id
+          )
+        ),
       item('Duplicate', <ContentCopyRounded />, () =>
         create(n, { ...r, x: r.x + 22, y: r.y + 22, z: limit }, n)
       ),
@@ -1132,13 +1579,10 @@ export default function NoteWorkspace({
             z: Math.min(0, ...Object.values(layout.nodes).map((v) => v.z)) - 1
           })
         ),
-      item('Start focus timer', <TimerOutlined />, () => {
-        sessionStorage.setItem(
-          'desk.note.focus',
-          JSON.stringify({ account, id: n.id, at: Date.now() })
-        );
-        location.hash = 'timer';
-      }),
+      item('Start focus timer', <TimerOutlined />, () =>
+        beginFocus(paper.name(n))
+      ),
+      item('Schedule note', <CalendarMonthOutlined />, () => setSchedule(n.id)),
       item('Send to To-Do', <PlaylistAddCheckRounded />, async () => {
         const tasks = n.text
           .split('\n')
@@ -1154,12 +1598,14 @@ export default function NoteWorkspace({
           )
         )
           return;
-        for (const title of tasks.length ? tasks : [paper.name(n)])
+        const taskIds: string[] = [];
+        for (const title of tasks.length ? tasks : [paper.name(n)]) {
+          const taskId = uid();
           await api(
             'save',
             {
               account,
-              id: uid(),
+              id: taskId,
               op: uid(),
               base: 0,
               patch: {
@@ -1176,7 +1622,11 @@ export default function NoteWorkspace({
             },
             '/api/tasks'
           );
-        location.hash = 'tasks';
+          taskIds.push(taskId);
+        }
+        switchMode('Board');
+        insert('tasks', undefined, false, { taskIds });
+        void agenda.refresh();
       }),
       !local && item('Share access', <ShareOutlined />, () => share(n)),
       item('Delete note', <DeleteOutlineRounded />, () =>
@@ -1189,7 +1639,10 @@ export default function NoteWorkspace({
     if (box === 'new' && value) {
       const b = makeBoard(uid(), value);
       change({ ...layout, boards: [...layout.boards, b] });
-      reset(b.id);
+      if (gallery) {
+        await chain.current;
+        if (rev.current >= 0) location.assign(boardUrl(b.id, local));
+      } else reset(b.id);
     }
     if (box === 'name' && value)
       change({
@@ -1215,19 +1668,64 @@ export default function NoteWorkspace({
         },
         edges: [...layout.edges.filter((e) => e.id !== link.id), link]
       });
+    if (box === 'object' && object) {
+      update(object, { label: value, tone, ...pen });
+    }
+    if (box === 'copyBoard' && syncedAccount) {
+      const id = uid();
+      const map = new Map(
+        idsOnBoard
+          .filter((key) => !widget(rect(key)))
+          .map((key) => [key, uid()])
+      );
+      const notes = rows.map(
+        ({ id: key, text, title, font, size, tone, pinned, design }) => ({
+          id: map.get(key),
+          patch: {
+            text: text.replace(/\[\[media:[\da-f-]{36}\]\]/gi, ''),
+            title,
+            font,
+            size,
+            tone,
+            pinned,
+            ...(design ? { design: { ...design, remind: 0 } } : {})
+          }
+        })
+      );
+      const nodes = Object.fromEntries(
+        Array.from(map, ([key, newId]) => [
+          newId,
+          { ...rect(key), day: undefined, board: id }
+        ])
+      );
+      const edges = layout.edges
+        .filter((e) => map.has(e.a) && map.has(e.b))
+        .map((e) => ({ ...e, id: uid(), a: map.get(e.a), b: map.get(e.b) }));
+      await api('boardImport', {
+        account: syncedAccount,
+        notes,
+        nodes,
+        edges,
+        board: { ...board, id, name: value }
+      });
+      location.assign(boardUrl(id, false) + '#share');
+    }
     if (box === 'invite') {
       const res = await apiCall<{ code: string }>('boardInvite', {
         board: board.id,
         note: invite?.id,
-        role,
-        media
+        publicLink,
+        role: publicLink ? 'read' : role,
+        media: publicLink ? false : media
       });
       display(res.code);
       await refresh();
       return;
     }
     if (box === 'join') {
-      const [owner, id, secret] = value.split('.');
+      const [owner, id, secret] = (value.split('#invite=').pop() || '')
+        .split('&')[0]
+        .split('.');
       const g = await apiCall<Grant>('boardJoin', {
         owner,
         grant: id,
@@ -1235,304 +1733,1474 @@ export default function NoteWorkspace({
       });
       await refresh();
       visit(g);
+      if (standalone) window.history.replaceState(null, '', '/board/' + g.id);
     }
     dialog(null);
   }
   function perform(fn: () => Promise<unknown>) {
-    void fn().catch(() =>
-      error('Check your access and connection, then try again.')
+    if (working) return;
+    work(true);
+    void fn()
+      .catch(() =>
+        notify('Could not save. Check your connection, access or board size.')
+      )
+      .finally(() => work(false));
+  }
+  useEffect(() => {
+    if (!loading) localStorage.setItem('notes.area.' + account, board.id);
+  }, [account, board.id, loading]);
+  const [destination, readDestination] = useState(0);
+  useEffect(() => {
+    const reveal = () => {
+      readDestination((n) => n + 1);
+      void refresh().catch(() => {});
+    };
+    const wait = window.setInterval(() => {
+      const raw = sessionStorage.getItem('board.destination');
+      if (!raw || !active || document.hidden) return;
+      const pending = JSON.parse(raw);
+      if (Date.now() - pending.at > 30000) {
+        sessionStorage.removeItem('board.destination');
+        return;
+      }
+      if (pending.account === account) {
+        reveal();
+        void pull();
+      }
+    }, 1500);
+    window.addEventListener('desk-board-open', reveal);
+    return () => {
+      clearInterval(wait);
+      window.removeEventListener('desk-board-open', reveal);
+    };
+  }, [refresh, active, account, pull]);
+  useEffect(() => {
+    if (!active || loading) return;
+    const raw = sessionStorage.getItem('board.destination');
+    if (!raw) return;
+    const dest = JSON.parse(raw);
+    if (dest.account !== account || Date.now() - dest.at > 30000) return;
+    const id = dest.id;
+    if (!id) {
+      sessionStorage.removeItem('board.destination');
+      return;
+    }
+    if (!notes.some((n) => n.id === id)) return;
+    const r = rect(id);
+    if (dest.board && r.board !== dest.board && Date.now() - dest.at < 10000)
+      return;
+    if (board.id !== r.board) {
+      reset(r.board);
+      return;
+    }
+    if (mode !== 'Board') {
+      switchMode('Board');
+      return;
+    }
+    if (!scroll.w || !scroll.h) return;
+    const el = canvas.current?.querySelector<HTMLElement>(
+      'article[data-note-id="' + CSS.escape(id) + '"]'
+    );
+    if (!el) return;
+    sessionStorage.removeItem('board.destination');
+    const z = Math.min(zoom, (scroll.w - 36) / r.w, (scroll.h - 80) / r.h);
+    go({
+      ...scroll,
+      z,
+      x: (r.x + r.w / 2) * z - scroll.w / 2,
+      y: (r.y + r.h / 2) * z - (scroll.h - 40) / 2
+    });
+    select([id]);
+    el.querySelector('button')?.focus({ preventScroll: true });
+    canvas.current?.scrollIntoView({ block: 'nearest' });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate(
+        [
+          { boxShadow: '0 0 0 5px #5363ff99' },
+          { boxShadow: '0 0 0 14px #5363ff00' }
+        ],
+        { duration: 700, iterations: 2 }
+      );
+  }, [
+    destination,
+    active,
+    account,
+    board.id,
+    layout,
+    loading,
+    mode,
+    notes,
+    scroll
+  ]);
+  // Fit inherited Desk layouts once. Explicit note links and remembered cameras win.
+  const cameraReady = useRef(new Set<string>());
+  useEffect(() => {
+    if (
+      !standalone ||
+      gallery ||
+      grant ||
+      loading ||
+      !active ||
+      mode !== 'Board' ||
+      !boxes.length ||
+      cameraReady.current.has(board.id)
+    )
+      return;
+    cameraReady.current.add(board.id);
+    if (
+      startCamera ||
+      startNote ||
+      sessionStorage.getItem('board.destination') ||
+      localStorage.getItem('desk.camera.board.' + account + '.' + board.id)
+    )
+      return;
+    if (
+      left * zoom - scroll.x < 68 ||
+      top * zoom - scroll.y < 68 ||
+      right * zoom - scroll.x > scroll.w - 16 ||
+      bottom * zoom - scroll.y > scroll.h - 64
+    )
+      fit();
+  }, [board.id, loading, active, mode, layout, notes, grant]);
+  const loadedLocation = useRef(false);
+  const lastBoard = useRef('');
+  const initialFocus = useRef(startNote);
+  function chooseTool(t: Tool) {
+    arm(undefined);
+    connect('');
+    select([]);
+    setTool(t);
+  }
+  function focus(id: string) {
+    if (mode !== 'Board') {
+      initialFocus.current = id;
+      switchMode('Board');
+      return;
+    }
+    const r = rect(id),
+      v = camera.current;
+    const z = Math.min(1.2, (v.w - 54) / r.w, (v.h - 150) / r.h);
+    go({
+      ...v,
+      z,
+      x: (r.x + r.w / 2) * z - v.w / 2,
+      y: (r.y + r.h / 2) * z - v.h / 2
+    });
+    chooseTool('select');
+    select([id]);
+  }
+  useEffect(() => {
+    if (!standalone || loading || !active) return;
+    if (!loadedLocation.current) {
+      loadedLocation.current = true;
+      if (invitation) {
+        const grantId = invitation.split('.')[1];
+        const existing = joined.find((g) => g.id === grantId);
+        if (existing) visit(existing);
+        else popup('join', invitation);
+        return;
+      }
+      if (
+        requestedBoard &&
+        requestedBoard !== 'share' &&
+        !layout.boards.some((b) => b.id === requestedBoard)
+      ) {
+        const g = joined.find((g) => g.id === requestedBoard);
+        if (g) {
+          visit(g);
+          return;
+        }
+        notify('Board unavailable in this workspace. Showing your board.');
+        choose(board.id);
+      }
+      if (
+        !gallery &&
+        location.hash === '#share' &&
+        !local &&
+        board.id === requestedBoard
+      )
+        share();
+      if (!gallery && startCamera) {
+        const at = cameraAt(startCamera, camera.current);
+        if (at) go({ ...camera.current, ...at });
+      }
+    }
+    if (gallery) {
+      document.title = 'Boards · Toolso.me';
+      return;
+    }
+    if (grant) {
+      window.history.replaceState(null, '', '/board/' + grant.id);
+      return;
+    }
+    document.title = board.name + ' · Toolso.me Board';
+    if (invitation && box === 'join') return;
+    const path = boardUrl(board.id, local);
+    if (lastBoard.current !== path) {
+      lastBoard.current = path;
+      window.history.replaceState(null, '', path);
+    }
+    if (
+      initialFocus.current &&
+      visibleIds.has(initialFocus.current) &&
+      mode === 'Board'
+    ) {
+      focus(initialFocus.current);
+      initialFocus.current = null;
+    }
+  }, [
+    loading,
+    active,
+    grant,
+    layout,
+    notes,
+    mode,
+    board.id,
+    board.name,
+    local,
+    box
+  ]);
+  function freeSpot(w: number, h: number, reveal = false) {
+    const x = (scroll.x + scroll.w / 2) / zoom - w / 2,
+      y = (scroll.y + scroll.h / 2) / zoom - h / 2;
+    const positions = [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1]
+    ];
+    for (const [dx, dy] of positions) {
+      const a = x + dx * (w + 26),
+        b = y + dy * (h + 26);
+      if (
+        a * zoom - scroll.x < (scroll.w > 600 ? 65 : 12) ||
+        (a + w) * zoom - scroll.x > scroll.w - 20 ||
+        b * zoom - scroll.y < 70 ||
+        (b + h) * zoom - scroll.y > scroll.h - 60
+      )
+        continue;
+      if (
+        !boxes.some(
+          (q) =>
+            q.kind !== 'frame' &&
+            q.x < a + w &&
+            q.x + q.w > a &&
+            q.y < b + h &&
+            q.y + q.h > b
+        )
+      )
+        return { x: a, y: b };
+    }
+    if (reveal) {
+      const nearby = boxes.filter(
+        (b) =>
+          b.kind !== 'frame' &&
+          b.x + b.w > x - w &&
+          b.x < x + w * 2 &&
+          b.y + b.h > y - h &&
+          b.y < y + h * 2
+      );
+      const rightEdge = nearby.length
+        ? Math.max(...nearby.map((b) => b.x + b.w)) + 24
+        : x;
+      const leftEdge = nearby.length ? Math.min(...nearby.map((b) => b.x)) : x;
+      const span = rightEdge + w - leftEdge;
+      const both = scroll.w > 740 && span * zoom <= scroll.w - 110;
+      const z = Math.max(
+        0.05,
+        Math.min(
+          zoom,
+          (scroll.w - (scroll.w > 600 ? 110 : 30)) / w,
+          (scroll.h - 180) / h
+        )
+      );
+      const center = both ? leftEdge + span / 2 : rightEdge + w / 2;
+      go({
+        ...scroll,
+        z,
+        x: center * z - scroll.w / 2 - (scroll.w > 600 ? 18 : 0),
+        y: (y + h / 2) * z - scroll.h / 2 + 14
+      });
+      return { x: rightEdge, y };
+    }
+    const offset =
+      (boxes.length % 5) *
+      Math.min(20, Math.max(0, (scroll.w - w * zoom) / 10));
+    return { x: x + offset, y: y + offset };
+  }
+  function startDrawing(kind: Shape) {
+    if (kind === 'text' || kind === 'calendar' || kind === 'tasks') {
+      insert(kind);
+      return;
+    }
+    chooseTool('select');
+    arm(kind);
+  }
+  function draw(e: React.PointerEvent<HTMLDivElement>) {
+    if (
+      !drawing ||
+      e.button ||
+      !e.isPrimary ||
+      e.currentTarget.classList.contains('nw-hand')
+    )
+      return;
+    e.stopPropagation();
+    const b = e.currentTarget.getBoundingClientRect();
+    const a = (e.clientX - b.left + scroll.x) / zoom,
+      c = (e.clientY - b.top + scroll.y) / zoom;
+    let draft: Rect | undefined;
+    const cleanup = () => {
+      drawPreview(undefined);
+      setTimeout(() => (ignoreClick.current = false), 0);
+    };
+    pointer(
+      e,
+      (x, y, shift = false) => {
+        ignoreClick.current = true;
+        let w = clamp(Math.abs(x / zoom), 64, 8000),
+          h = clamp(Math.abs(y / zoom), 36, 8000);
+        if (shift) w = h = Math.max(w, h);
+        draft = {
+          ...defaultRect(0),
+          board: board.id,
+          kind: drawing,
+          w,
+          h,
+          x: a - (x < 0 ? w : 0),
+          y: c - (y < 0 ? h : 0),
+          z: limit,
+          label: '',
+          tone: drawing === 'frame' ? 4 : 1
+        };
+        drawPreview(draft);
+      },
+      () => {
+        cleanup();
+        if (draft) insert(drawing, draft);
+      },
+      cleanup
     );
   }
+  function insert(
+    kind: Shape,
+    drawn?: Rect,
+    wrap = false,
+    extras: Partial<Rect> = {}
+  ) {
+    const id = uid(),
+      frame = kind === 'frame',
+      text = kind === 'text';
+    const enclosing =
+      frame && wrap && selection.length
+        ? selection.filter((k) => visibleIds.has(k)).map((k) => rect(k))
+        : [];
+    const x = Math.min(...enclosing.map((q) => q.x)) - 32,
+      y = Math.min(...enclosing.map((q) => q.y)) - 38;
+    const w =
+        kind === 'calendar'
+          ? Math.min(620, Math.max(310, (scroll.w - 115) / zoom))
+          : kind === 'tasks'
+            ? 360
+            : enclosing.length
+              ? Math.min(
+                  8000,
+                  Math.max(...enclosing.map((q) => q.x + q.w)) - x + 32
+                )
+              : frame
+                ? 580
+                : text
+                  ? 228
+                  : 184,
+      h =
+        kind === 'calendar'
+          ? 392
+          : kind === 'tasks'
+            ? 355
+            : enclosing.length
+              ? Math.min(
+                  8000,
+                  Math.max(...enclosing.map((q) => q.y + q.h)) - y + 32
+                )
+              : frame
+                ? 390
+                : text
+                  ? 60
+                  : 118;
+    chooseTool('select');
+    const r = {
+      ...defaultRect(0),
+      ...(drawn ||
+        (enclosing.length
+          ? { x, y }
+          : freeSpot(w, h, kind === 'tasks' || kind === 'calendar'))),
+      ...extras,
+      board: board.id,
+      w: drawn?.w ?? w,
+      h: drawn?.h ?? h,
+      z: limit,
+      tone: frame ? 4 : text ? 2 : 1,
+      kind,
+      label: frame
+        ? 'Frame ' + (1 + shapes.filter((k) => rect(k).kind === 'frame').length)
+        : text
+          ? 'Text'
+          : kind === 'calendar'
+            ? 'Calendar'
+            : kind === 'tasks'
+              ? 'To-Do'
+              : ''
+    };
+    assign({ [id]: r });
+    select([id]);
+    if (text) {
+      editObject(id);
+      paint(r.tone);
+      popup('object', r.label);
+    }
+  }
+  function upload(list: File[]) {
+    perform(async () => {
+      const created: Note[] = [];
+      const at = freeSpot(270, 238);
+      for (const [i, f] of list.entries()) {
+        created.push(
+          await create(
+            { ...fresh(), title: f.name.slice(0, 120) },
+            { x: at.x + i * 34, y: at.y + i * 34 },
+            undefined,
+            f
+          )
+        );
+      }
+      rememberDrop(created);
+    });
+  }
+  function copy(url: string) {
+    return navigator.clipboard.writeText(url).then(
+      () => notify('Link copied'),
+      () => notify('Select the link and copy it manually.')
+    );
+  }
+  function editShape(id: string) {
+    editObject(id);
+    const { stroke, weight, hollow } = rect(id);
+    setPen({ stroke, weight, hollow });
+    paint(rect(id).tone || 0);
+    popup('object', rect(id).label || '');
+  }
+  function removeObject(id: string) {
+    const nodes = { ...layout.nodes };
+    delete nodes[id];
+    change({
+      ...layout,
+      nodes,
+      edges: layout.edges.filter((e) => e.a !== id && e.b !== id)
+    });
+    select([]);
+  }
+  function shape(id: string) {
+    const r = rect(id);
+    if (widget(r))
+      return (
+        <article
+          key={id}
+          data-object={r.kind}
+          className="bp-widget"
+          style={objectStyle(r)}
+          data-selected={selection.includes(id)}
+          onClick={(e) => {
+            if (wire || tool === 'connect') {
+              if (wire) edge(wire, id);
+              else connect(id);
+            }
+          }}
+        >
+          <header
+            className="bp-grip"
+            onPointerDown={(e) => {
+              if (!(e.target as Element).closest('button')) drag(e, { id });
+            }}
+          >
+            {r.kind === 'calendar' ? (
+              <CalendarMonthOutlined />
+            ) : (
+              <ChecklistRounded />
+            )}
+            <b>{r.label}</b>
+            <button
+              title="Remove from board"
+              aria-label={'Remove ' + r.label + ' from board'}
+              onClick={() => removeObject(id)}
+            >
+              <CloseRounded />
+            </button>
+          </header>
+          {r.kind === 'calendar' ? (
+            <Calendar
+              r={r}
+              notes={rows}
+              rect={rect}
+              jump={focus}
+              schedule={(key, d) => update(key, { day: d || undefined })}
+              account={account}
+              agenda={agenda}
+              start={beginFocus}
+            />
+          ) : (
+            <TaskWidget
+              r={r}
+              update={(patch) => update(id, patch)}
+              agenda={agenda}
+              start={beginFocus}
+            />
+          )}
+          <button
+            className="nw-resize"
+            aria-label={'Resize ' + r.kind}
+            onPointerDown={(e) => drag(e, { id }, true)}
+          />
+        </article>
+      );
+    return (
+      <article
+        key={id}
+        data-object={r.kind}
+        data-selected={selection.includes(id) || wire === id}
+        className="bw-object"
+        style={objectStyle(r)}
+        onPointerDown={(e) => {
+          if (!(e.target as Element).closest('.nw-resize')) drag(e, { id });
+        }}
+        onClick={(e) => {
+          if (wire || tool === 'connect') {
+            e.stopPropagation();
+            if (wire) edge(wire, id);
+            else connect(id);
+          }
+        }}
+        onDoubleClick={() => editShape(id)}
+      >
+        <Geometry r={r} />
+        <button
+          className="bw-label"
+          aria-label={'Edit ' + r.kind}
+          onClick={(e) => {
+            if (!e.detail) editShape(id);
+          }}
+        >
+          {r.label}
+        </button>
+        {!r.locked && (
+          <button
+            aria-label={'Resize ' + r.kind}
+            className="nw-resize"
+            onPointerDown={(e) => drag(e, { id }, true)}
+          />
+        )}
+      </article>
+    );
+  }
+  const picked = selection.filter((id) => visibleIds.has(id));
+  const first = picked[0],
+    firstRect = first ? rect(first) : null;
+  const grouped =
+    firstRect?.group &&
+    picked.every((id) => rect(id).group === firstRect.group);
+  function group() {
+    const group = grouped ? undefined : uid();
+    assign(
+      Object.fromEntries(picked.map((id) => [id, { ...rect(id), group }]))
+    );
+  }
+  useEffect(() => {
+    if (
+      !standalone ||
+      !active ||
+      gallery ||
+      mode !== 'Board' ||
+      grant ||
+      menu ||
+      box ||
+      loading
+    )
+      return;
+    function key(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        document.querySelector('[role=dialog],.nw-writing') ||
+        (e.target as Element)?.closest(
+          'input,textarea,select,[contenteditable=true]'
+        )
+      )
+        return;
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey || e.metaKey) {
+        if (k === 'z') {
+          e.preventDefault();
+          undo(e.shiftKey);
+        }
+        if (k === 'g' && picked.length > 1) {
+          e.preventDefault();
+          group();
+        }
+        if (k === 'a') {
+          e.preventDefault();
+          select(idsOnBoard);
+        }
+        return;
+      }
+      if (e.altKey || e.repeat) return;
+      if (k === 'escape' || k === 'v') chooseTool('select');
+      if (k === 'h') chooseTool('hand');
+      if (k === 'c') chooseTool('connect');
+      if (k === 'n') add();
+      if (k === 't') insert('text');
+      if (k === 'f') startDrawing('frame');
+      if (k === 'enter' && drawing) insert(drawing);
+      if (k === '1') fit();
+      if (k === 'delete' && picked.length === 1 && firstRect?.kind)
+        removeObject(first);
+      if (
+        k === 'enter' &&
+        picked.length === 1 &&
+        firstRect?.kind &&
+        !widget(firstRect)
+      )
+        editShape(first);
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  function rubberBand(e: React.PointerEvent<HTMLDivElement>) {
+    if (
+      tool !== 'select' ||
+      drawing ||
+      mode !== 'Board' ||
+      e.button ||
+      (e.target as Element).closest('article,g,button')
+    )
+      return;
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const a = e.clientX - bounds.left,
+      b = e.clientY - bounds.top;
+    const original = selection;
+    pointer(
+      e,
+      (dx, dy) => {
+        ignoreClick.current = true;
+        const x = Math.min(a, a + dx),
+          y = Math.min(b, b + dy),
+          w = Math.abs(dx),
+          h = Math.abs(dy);
+        mark({
+          left: x + scroll.x - camera.current.x,
+          top: y + scroll.y - camera.current.y,
+          width: w,
+          height: h
+        });
+        const hit = idsOnBoard.filter((id) => {
+          const r = rect(id);
+          return (
+            r.x * zoom - scroll.x < x + w &&
+            r.y * zoom - scroll.y < y + h &&
+            (r.x + r.w) * zoom - scroll.x > x &&
+            (r.y + r.h) * zoom - scroll.y > y
+          );
+        });
+        select(
+          e.shiftKey
+            ? [
+                ...original.filter((id) => !hit.includes(id)),
+                ...hit.filter((id) => !original.includes(id))
+              ]
+            : hit
+        );
+      },
+      () => {
+        mark(undefined);
+        setTimeout(() => (ignoreClick.current = false), 0);
+      },
+      () => {
+        mark(undefined);
+        select(original);
+        ignoreClick.current = false;
+      }
+    );
+  }
+  const inviteUrl =
+    location.origin +
+    '/board/share#' +
+    (publicLink ? 'view' : 'invite') +
+    '=' +
+    code +
+    (shareView ? '&at=' + cameraLink(scroll) : '');
   if (!active) return null;
+  if (standalone && grant)
+    return (
+      <Guest
+        grant={grant}
+        api={apiCall}
+        close={() => location.assign(overviewUrl(false))}
+      />
+    );
   return (
     <div
-      className={'nw' + (full ? ' nw-full' : '')}
+      className={
+        'nw' +
+        (full ? ' nw-full' : '') +
+        (standalone ? (gallery ? ' bw-gallery' : ' bw-stage') : '')
+      }
+      onDragStartCapture={(e) => {
+        if ((e.target as Element).closest('.bp-drag')) return;
+        if (
+          mode === 'Kanban' &&
+          (e.target as Element).matches('.nw-grab[draggable=true]')
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onDragLeave={(e) => {
+        if (
+          !e.relatedTarget ||
+          !e.currentTarget.contains(e.relatedTarget as Node)
+        )
+          hideHint();
+      }}
+      onDropCapture={hideHint}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
+          hideHint();
           connect('');
           select([]);
           enlarge(false);
         }
       }}
     >
-      <div className="nw-tools">
-        <button className="nw-name" onClick={actions('boards')}>
-          <DashboardOutlined />
-          {board.name}
-          <ExpandMoreRounded />
-        </button>
-        <div className="nw-modes">
-          {(['Board', 'Grid', 'Kanban'] as const).map((v, i) => (
-            <Action
-              key={v}
-              name={v}
-              pressed={mode === v}
-              onClick={() => {
-                switchMode(v);
-                connect('');
-                select([]);
+      {exporting && (
+        <BoardExport
+          mode={exporting}
+          close={() => exportBoard(undefined)}
+          board={board}
+          view={scroll}
+          selection={picked}
+          notes={rows}
+          nodes={Object.fromEntries(idsOnBoard.map((id) => [id, rect(id)]))}
+          edges={layout.edges.filter(
+            (e) => visibleIds.has(e.a) && visibleIds.has(e.b)
+          )}
+          account={account}
+          tasks={agenda.data}
+          all={all}
+          api={api}
+          restored={(id) => location.assign(boardUrl(id, local))}
+        />
+      )}
+      {!gallery && (
+        <BoardFocus
+          key={account}
+          account={account}
+          board={board.id}
+          request={timerRequest}
+          consume={() => timing(undefined)}
+          record={() => refreshHistory((x) => x + 1)}
+        />
+      )}
+      {microphone && (
+        <BoardAudio
+          close={() => audio(false)}
+          add={async (file) => {
+            await create(
+              { ...fresh(), title: file.name.slice(0, 120), tone: 4 },
+              { ...freeSpot(320, 210, true), w: 320, h: 210 },
+              undefined,
+              file
+            );
+          }}
+        />
+      )}
+      {scheduleId && (
+        <Dialog open onClose={() => setSchedule('')}>
+          <DialogTitle>Schedule note</DialogTitle>
+          <DialogContent>
+            <form
+              className="bp-plan"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const date = String(
+                  new FormData(e.currentTarget).get('day') || ''
+                );
+                update(scheduleId, { day: date || undefined });
+                setSchedule('');
               }}
             >
-              {
-                [
-                  <DashboardOutlined key="b" />,
-                  <GridViewRounded key="g" />,
-                  <ViewKanbanOutlined key="k" />
-                ][i]
+              <input
+                type="date"
+                name="day"
+                aria-label="Note date"
+                defaultValue={rect(scheduleId).day}
+              />
+              <button>Save date</button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+      <Dialog
+        open={!!framePlan}
+        onClose={() => plan('')}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Plan this frame</DialogTitle>
+        <DialogContent>
+          {framePlan && (
+            <Planner
+              notes={rows.filter(
+                (n) => inside(framePlan, n.id) && !rect(n.id).day
+              )}
+              tasks={agenda.data.filter((t) =>
+                shapes.some(
+                  (id) =>
+                    inside(framePlan, id) &&
+                    rect(id).kind === 'tasks' &&
+                    matches(rect(id), t)
+                )
+              )}
+              agenda={agenda}
+              close={() => plan('')}
+              schedule={(values) =>
+                assign(
+                  Object.fromEntries(
+                    Object.entries(values).map(([id, day]) => [
+                      id,
+                      { ...rect(id), day }
+                    ])
+                  )
+                )
               }
-            </Action>
-          ))}
-        </div>
-        <div className="nw-end">
-          {mode === 'Board' && (
-            <>
-              <Action
-                name="Undo layout"
-                disabled={!history.current.length}
-                onClick={() => undo()}
-              >
-                <UndoRounded />
-              </Action>
-              <Action
-                name="Redo layout"
-                disabled={!future.current.length}
-                onClick={() => undo(true)}
-              >
-                <RedoRounded />
-              </Action>
-            </>
+            />
           )}
-          {!local && (
-            <Action name="Sharing and access" onClick={() => popup('share')}>
-              <GroupOutlined />
-            </Action>
-          )}
-          <Action name="Board options" onClick={actions('area')}>
-            <MoreHorizRounded />
-          </Action>
-          <Action
-            name={full ? 'Exit expanded board' : 'Expand board'}
-            onClick={() => enlarge(!full)}
-          >
-            {full ? <CloseFullscreenRounded /> : <OpenInFullRounded />}
-          </Action>
-          <button
-            className="nw-add"
-            onClick={() => add()}
-            aria-label="New note"
-            disabled={loading}
-          >
-            <AddRounded />
-            <span>New note</span>
-          </button>
-        </div>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => plan('')}>Close</Button>
+        </DialogActions>
+      </Dialog>
+      <div hidden className="nw-feedback" ref={hint}>
+        <AddRounded />
+        <span />
       </div>
-      {wire && (
-        <button className="nw-call" onClick={() => connect('')}>
-          Choose a note to connect <CloseRounded />
+      <Snackbar
+        open={!!batch.length}
+        autoHideDuration={7000}
+        key={batch[0]?.id || ''}
+        onClose={(_, why) => {
+          if (why !== 'clickaway') rememberDrop([]);
+        }}
+        message={
+          batch.length === 1 ? 'Note added' : batch.length + ' notes added'
+        }
+        action={
+          <Button sx={{ color: 'inherit' }} onClick={() => void undoDrop()}>
+            Undo
+          </Button>
+        }
+      />
+      {excerpt && (
+        <button
+          className="nw-excerpt"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const text = excerpt.slice(0, 12000);
+            clip('');
+            window.getSelection()?.removeAllRanges();
+            perform(async () =>
+              rememberDrop([await create({ ...fresh(), text }, placement())])
+            );
+          }}
+        >
+          <AddRounded />
+          Create note from selection
         </button>
       )}
-      <div
-        className={'nw-work nw-' + mode}
-        data-surface={board.background}
-        style={
-          mode === 'Board'
-            ? {
-                backgroundPosition: -scroll.x + 'px ' + -scroll.y + 'px',
-                backgroundSize:
-                  Math.max(5, (board.background === 'dots' ? 18 : 24) * zoom) +
-                  'px ' +
-                  Math.max(5, (board.background === 'dots' ? 18 : 24) * zoom) +
-                  'px'
-              }
-            : undefined
-        }
-      >
-        {mode === 'Kanban' ? (
-          <div className="nw-columns dn-grid">
-            {board.lanes.map((lane, i) => (
-              <section
-                key={i}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => void drop(e, i)}
-              >
-                <div>
-                  <b>{lane}</b>
-                  <small>
-                    {rows.filter((n) => rect(n.id).lane === i).length}
-                  </small>
-                  <Action name={'Add to ' + lane} onClick={() => add(i)}>
-                    <AddRounded />
-                  </Action>
-                </div>
-                {rows.filter((n) => rect(n.id).lane === i).map(card)}
-              </section>
-            ))}
+      <Snackbar
+        message={notice}
+        open={!!notice}
+        autoHideDuration={3500}
+        onClose={() => notify('')}
+      />
+      {gallery ? (
+        <>
+          <div className="bw-gallery-head">
+            <BoardMark />
+            <h2>Boards</h2>
+            <a href="/extensions/desk?app=1#notes">Desk</a>
           </div>
-        ) : (
-          <div
-            className="nw-canvas"
-            ref={canvas}
-            onClick={(e) => {
-              if (!(e.target as Element).closest('article,g,button')) {
-                select([]);
-                connect('');
+          <div className="bw-gallery-title">
+            <h3>{local ? 'On this device' : 'Synced boards'}</h3>
+            <Button
+              variant="contained"
+              startIcon={<AddRounded />}
+              onClick={() => popup('new')}
+            >
+              New board
+            </Button>
+          </div>
+          <div className="bw-tiles">
+            {layout.boards.map((b) => {
+              const entries = all.filter(
+                (n) => !n.deleted && rect(n.id).board === b.id
+              );
+              return (
+                <a key={b.id} href={boardUrl(b.id, local)}>
+                  <div data-surface={b.background} className="nw-work">
+                    {entries.length ? (
+                      entries.slice(0, 6).map((n) => (
+                        <span key={n.id} style={paper.notePaint(n.tone)}>
+                          {paper.name(n)}
+                        </span>
+                      ))
+                    ) : (
+                      <DashboardCustomizeOutlined />
+                    )}
+                  </div>
+                  <b>{b.name}</b>
+                  <small>
+                    {entries.length} {entries.length === 1 ? 'note' : 'notes'}
+                  </small>
+                </a>
+              );
+            })}
+          </div>
+          {!!joined.length && (
+            <>
+              <h3>Shared with me</h3>
+              <div className="bw-tiles">
+                {joined.map((g) => (
+                  <a key={g.id} href={boardUrl(g.id, false)}>
+                    <GroupOutlined />
+                    <b>{g.name}</b>
+                    <small>
+                      {g.role === 'edit' ? 'Can edit' : 'View only'}
+                    </small>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+          <Button href={local ? '/boards#sync' : '/boards#device'}>
+            {local ? 'Open synced boards' : 'Open device boards'}
+          </Button>
+        </>
+      ) : (
+        <>
+          {standalone ? (
+            <BoardTools
+              title={board.name}
+              local={local}
+              isCanvas={mode === 'Board'}
+              boards={actions('boards')}
+              more={actions('area')}
+              history={!!history.current.length}
+              future={!!future.current.length}
+              undo={undo}
+              add={(tone) => add(0, tone)}
+              insert={startDrawing}
+              draw={drawing}
+              rename={(value) =>
+                change({
+                  ...layout,
+                  boards: layout.boards.map((b) =>
+                    b.id === board.id ? { ...b, name: value } : b
+                  )
+                })
               }
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => void drop(e)}
-          >
-            <div>
-              <div
-                className="dn-grid"
-                style={
-                  mode === 'Board'
-                    ? {
-                        width: 1,
-                        height: 1,
-                        transform:
-                          'translate3d(' +
-                          -scroll.x +
-                          'px,' +
-                          -scroll.y +
-                          'px,0) scale(' +
-                          zoom +
-                          ')',
-                        transformOrigin: '0 0'
-                      }
-                    : {}
-                }
-              >
-                {mode === 'Board' && (
-                  <svg
-                    className="nw-lines"
-                    width="1"
-                    height="1"
-                    style={{ overflow: 'visible' }}
+              extra={extra}
+              upload={upload}
+              tool={tool}
+              setTool={chooseTool}
+              disabled={loading}
+              share={() => {
+                if (local)
+                  popup(
+                    'copyBoard',
+                    board.id === 'inbox' ? 'Shared notes' : board.name
+                  );
+                else popup('share');
+              }}
+              results={[
+                ...rows.map((n) => ({
+                  id: n.id,
+                  label: paper.name(n) + ' ' + n.text
+                })),
+                ...shapes.map((id) => ({
+                  id,
+                  label: rect(id).label || rect(id).kind || ''
+                }))
+              ]}
+              focus={focus}
+              members={
+                grants.filter((g) => g.board === board.id && g.joined).length
+              }
+            />
+          ) : (
+            <div className="nw-tools">
+              <button className="nw-name" onClick={actions('boards')}>
+                <DashboardOutlined />
+                {board.name}
+                <ExpandMoreRounded />
+              </button>
+              <div className="nw-modes">
+                {(['Board', 'Grid', 'Kanban'] as const).map((v, i) => (
+                  <Action
+                    key={v}
+                    name={v}
+                    pressed={mode === v}
+                    onClick={() => {
+                      switchMode(v);
+                      connect('');
+                      select([]);
+                    }}
                   >
-                    {layout.edges
-                      .filter(
-                        (e) =>
-                          rows.some((n) => n.id === e.a) &&
-                          rows.some((n) => n.id === e.b)
-                      )
-                      .map((e) => (
-                        <Connector
-                          key={e.id}
-                          e={e}
-                          a={rect(e.a)}
-                          b={rect(e.b)}
-                          select={() => {
-                            style(e);
-                            dialog('edge');
-                          }}
-                        />
-                      ))}
-                    {guides.x !== undefined && (
-                      <path
-                        stroke="#5666dc"
-                        strokeDasharray="4 4"
-                        d={'M' + guides.x + ' ' + y0 + 'v' + world.h}
-                      />
-                    )}
-                    {guides.y !== undefined && (
-                      <path
-                        stroke="#5666dc"
-                        strokeDasharray="4 4"
-                        d={'M' + x0 + ' ' + guides.y + 'h' + world.w}
-                      />
-                    )}
-                  </svg>
+                    {
+                      [
+                        <DashboardOutlined key="b" />,
+                        <GridViewRounded key="g" />,
+                        <ViewKanbanOutlined key="k" />
+                      ][i]
+                    }
+                  </Action>
+                ))}
+              </div>
+              <div className="nw-end">
+                {mode === 'Board' && (
+                  <>
+                    <Action
+                      name="Undo layout"
+                      disabled={!history.current.length}
+                      onClick={() => undo()}
+                    >
+                      <UndoRounded />
+                    </Action>
+                    <Action
+                      name="Redo layout"
+                      disabled={!future.current.length}
+                      onClick={() => undo(true)}
+                    >
+                      <RedoRounded />
+                    </Action>
+                  </>
                 )}
-                {rows.map(card)}
+                {!local && (
+                  <Action
+                    name="Sharing and access"
+                    onClick={() => popup('share')}
+                  >
+                    <GroupOutlined />
+                  </Action>
+                )}
+                <Action name="Board options" onClick={actions('area')}>
+                  <MoreHorizRounded />
+                </Action>
+                <Action
+                  name="Open Board"
+                  onClick={() => location.assign(boardUrl(board.id, local))}
+                >
+                  <NorthEastRounded />
+                </Action>
+                <Action
+                  name={full ? 'Exit expanded board' : 'Expand board'}
+                  onClick={() => enlarge(!full)}
+                >
+                  {full ? <CloseFullscreenRounded /> : <OpenInFullRounded />}
+                </Action>
+                <button
+                  className="nw-add"
+                  onClick={() => add()}
+                  aria-label="New note"
+                  disabled={loading}
+                >
+                  <AddRounded />
+                  <span>New note</span>
+                </button>
               </div>
             </div>
-          </div>
-        )}
-        {!rows.length && mode !== 'Kanban' && (
-          <div className="dn-empty nw-empty">
-            <button onClick={() => add()} aria-label="Create first sticky note">
-              <AddRounded />
+          )}
+          {(wire || tool === 'connect') && (
+            <button className="nw-call" onClick={() => chooseTool('select')}>
+              {wire
+                ? 'Choose a note or shape to connect'
+                : 'Select the first object'}{' '}
+              <CloseRounded />
             </button>
-            <b>
-              {all.some((n) => !n.deleted)
-                ? 'No notes in this view'
-                : 'Your first note'}
-            </b>
-            <span>Drop an image or add a note</span>
-          </div>
-        )}
-        {mode === 'Board' && (
-          <>
-            <div className="nw-zoom">
-              <Action
-                name="Snap to grid"
-                pressed={snap}
-                onClick={() => snapTo(!snap)}
-              >
-                <Grid4x4Rounded />
-              </Action>
-              <Action name="Zoom out" onClick={() => magnify(zoom / 1.2)}>
-                <ZoomOutRounded />
-              </Action>
-              <button className="nw-percent" onClick={() => magnify(1)}>
-                {zoom < 0.01 ? '<1' : Math.round(zoom * 100)}%
-              </button>
-              <Action name="Zoom in" onClick={() => magnify(zoom * 1.2)}>
-                <ZoomInRounded />
-              </Action>
-              <Action name="Fit all notes" onClick={fit}>
-                <CenterFocusStrongRounded />
-              </Action>
-            </div>
-            {!!rows.length && (
-              <svg
-                className="nw-mini"
-                aria-label="Board overview"
-                viewBox={x0 + ' ' + y0 + ' ' + world.w + ' ' + world.h}
-                preserveAspectRatio="none"
+          )}
+          <div
+            className={'nw-work nw-' + mode}
+            data-surface={board.background}
+            style={
+              mode === 'Board'
+                ? {
+                    backgroundPosition: -scroll.x + 'px ' + -scroll.y + 'px',
+                    backgroundSize:
+                      Math.max(
+                        standalone ? 14 : 5,
+                        (board.background === 'dots' ? 18 : 24) * zoom
+                      ) +
+                      'px ' +
+                      Math.max(
+                        standalone ? 14 : 5,
+                        (board.background === 'dots' ? 18 : 24) * zoom
+                      ) +
+                      'px'
+                  }
+                : undefined
+            }
+          >
+            {mode === 'Kanban' ? (
+              <div className="nw-columns dn-grid">
+                {board.lanes.map((lane, i) => (
+                  <section
+                    key={i}
+                    onDragOver={over}
+                    onDrop={(e) => void drop(e, i)}
+                  >
+                    <div>
+                      <b>{lane}</b>
+                      <small>
+                        {rows.filter((n) => rect(n.id).lane === i).length}
+                      </small>
+                      <Action name={'Add to ' + lane} onClick={() => add(i)}>
+                        <AddRounded />
+                      </Action>
+                    </div>
+                    {rows.filter((n) => rect(n.id).lane === i).map(card)}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div
+                className={
+                  'nw-canvas' +
+                  (tool === 'hand' ? ' bw-pan' : '') +
+                  (tool === 'connect' ? ' bw-link' : '') +
+                  (drawing
+                    ? ' bw-draw'
+                    : tool === 'select' && standalone
+                      ? ' bw-select'
+                      : '')
+                }
+                ref={canvas}
+                onPointerDown={drawing ? draw : rubberBand}
                 onClick={(e) => {
-                  const b = e.currentTarget.getBoundingClientRect();
-                  go({
-                    ...scroll,
-                    x:
-                      (x0 + ((e.clientX - b.x) / b.width) * world.w) * zoom -
-                      scroll.w / 2,
-                    y:
-                      (y0 + ((e.clientY - b.y) / b.height) * world.h) * zoom -
-                      scroll.h / 2
-                  });
+                  if (ignoreClick.current) return;
+                  if (!(e.target as Element).closest('article,g,button')) {
+                    select([]);
+                    connect('');
+                  }
                 }}
+                onDragOver={over}
+                onDrop={(e) => void drop(e)}
               >
-                {rows.map((n) => {
-                  const r = rect(n.id);
-                  return (
-                    <rect
-                      key={n.id}
-                      x={r.x}
-                      y={r.y}
-                      width={r.w}
-                      height={r.h}
-                      rx="12"
-                      fill={paper.noteTones[n.tone].band}
-                    />
-                  );
-                })}
-                <rect
-                  x={scroll.x / zoom}
-                  y={scroll.y / zoom}
-                  width={scroll.w / zoom}
-                  height={scroll.h / zoom}
-                  fill="#5363cb11"
-                  stroke="#5363cb"
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
+                <div>
+                  <div
+                    className="dn-grid"
+                    style={
+                      mode === 'Board'
+                        ? {
+                            width: 1,
+                            height: 1,
+                            transform:
+                              'translate3d(' +
+                              -scroll.x +
+                              'px,' +
+                              -scroll.y +
+                              'px,0) scale(' +
+                              zoom +
+                              ')',
+                            transformOrigin: '0 0'
+                          }
+                        : {}
+                    }
+                  >
+                    {mode === 'Board' && (
+                      <svg
+                        className="nw-lines"
+                        width="1"
+                        height="1"
+                        style={{ overflow: 'visible' }}
+                      >
+                        {layout.edges
+                          .filter(
+                            (e) => visibleIds.has(e.a) && visibleIds.has(e.b)
+                          )
+                          .map((e) => (
+                            <Connector
+                              key={e.id}
+                              e={e}
+                              a={rect(e.a)}
+                              b={rect(e.b)}
+                              select={() => {
+                                style(e);
+                                dialog('edge');
+                              }}
+                            />
+                          ))}
+                        {guides.x !== undefined && (
+                          <path
+                            stroke="#5666dc"
+                            strokeDasharray="4 4"
+                            d={'M' + guides.x + ' ' + y0 + 'v' + world.h}
+                          />
+                        )}
+                        {guides.y !== undefined && (
+                          <path
+                            stroke="#5666dc"
+                            strokeDasharray="4 4"
+                            d={'M' + x0 + ' ' + guides.y + 'h' + world.w}
+                          />
+                        )}
+                      </svg>
+                    )}
+                    {mode === 'Board' && shapes.map(shape)}
+                    {rows.map(card)}
+                    {preview && (
+                      <div className="bg-preview" style={objectStyle(preview)}>
+                        <Geometry r={preview} />
+                        <small>
+                          {Math.round(preview.w)} × {Math.round(preview.h)}
+                        </small>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
-          </>
-        )}
-      </div>
+            {drawing && (
+              <div className="bw-float bw-context bg-controls">
+                <strong>Draw {drawing}</strong>
+                <Button onClick={() => insert(drawing)}>Default size</Button>
+                <Action
+                  name="Cancel drawing"
+                  onClick={() => chooseTool('select')}
+                >
+                  <CloseRounded />
+                </Action>
+              </div>
+            )}
+            {marquee && <div className="bw-marquee" style={marquee} />}
+            {standalone &&
+              mode === 'Board' &&
+              firstRect &&
+              !wire &&
+              tool === 'select' &&
+              (firstRect.kind || picked.length > 1) &&
+              (picked.length > 1 || !widget(firstRect)) && (
+                <div className="bw-float bw-context">
+                  <Action
+                    name="Download selection as PNG"
+                    onClick={() => exportBoard('png')}
+                  >
+                    <ImageOutlined />
+                  </Action>
+                  {firstRect.kind === 'frame' && picked.length === 1 && (
+                    <Action name="Plan frame" onClick={() => plan(first)}>
+                      <CalendarMonthOutlined />
+                    </Action>
+                  )}
+                  {picked.length > 1 && (
+                    <Button onClick={() => insert('frame', undefined, true)}>
+                      Frame selection
+                    </Button>
+                  )}
+                  {picked.length > 1 ? (
+                    <Button onClick={group} startIcon={<GroupWorkOutlined />}>
+                      {grouped ? 'Ungroup' : 'Group'}
+                    </Button>
+                  ) : (
+                    <>
+                      <Action
+                        name="Edit object"
+                        onClick={() => editShape(first)}
+                      >
+                        <EditOutlined />
+                      </Action>
+                      <Action
+                        name="Connect object"
+                        onClick={() => connect(first)}
+                      >
+                        <LinkRounded />
+                      </Action>
+                      <Action
+                        name="Delete object"
+                        onClick={() => removeObject(first)}
+                      >
+                        <DeleteOutlineRounded />
+                      </Action>
+                    </>
+                  )}
+                </div>
+              )}
+            {standalone &&
+              mode === 'Board' &&
+              !drawing &&
+              !idsOnBoard.length &&
+              !loading && <EmptyBoard add={() => add()} />}
+            {(!standalone || mode !== 'Board') &&
+              !rows.length &&
+              (mode !== 'Board' || !shapes.length) &&
+              mode !== 'Kanban' && (
+                <div className="dn-empty nw-empty">
+                  <button
+                    onClick={() => add()}
+                    aria-label="Create first sticky note"
+                  >
+                    <AddRounded />
+                  </button>
+                  <b>
+                    {all.some((n) => !n.deleted)
+                      ? 'No notes in this view'
+                      : 'Your first note'}
+                  </b>
+                  <span>Drop an image or add a note</span>
+                </div>
+              )}
+            {mode === 'Board' && (
+              <>
+                <div className="nw-zoom">
+                  <Action
+                    name="Snap to grid"
+                    pressed={snap}
+                    onClick={() => snapTo(!snap)}
+                  >
+                    <Grid4x4Rounded />
+                  </Action>
+                  <Action name="Zoom out" onClick={() => magnify(zoom / 1.2)}>
+                    <ZoomOutRounded />
+                  </Action>
+                  <button className="nw-percent" onClick={() => magnify(1)}>
+                    {zoom < 0.01 ? '<1' : Math.round(zoom * 100)}%
+                  </button>
+                  <Action name="Zoom in" onClick={() => magnify(zoom * 1.2)}>
+                    <ZoomInRounded />
+                  </Action>
+                  <Action name="Fit all notes" onClick={fit}>
+                    <CenterFocusStrongRounded />
+                  </Action>
+                  {standalone && (
+                    <>
+                      <Action
+                        name="Minimap"
+                        pressed={mini}
+                        onClick={() => toggleMap(!mini)}
+                      >
+                        <MapOutlined />
+                      </Action>
+                      <Action
+                        name="Full screen"
+                        onClick={() =>
+                          perform(() =>
+                            document.fullscreenElement
+                              ? document.exitFullscreen()
+                              : document.documentElement.requestFullscreen()
+                          )
+                        }
+                      >
+                        <FullscreenRounded />
+                      </Action>
+                    </>
+                  )}
+                </div>
+                {mini && !!idsOnBoard.length && (
+                  <svg
+                    className="nw-mini"
+                    aria-label="Board overview"
+                    viewBox={x0 + ' ' + y0 + ' ' + world.w + ' ' + world.h}
+                    preserveAspectRatio="none"
+                    onClick={(e) => {
+                      const b = e.currentTarget.getBoundingClientRect();
+                      go({
+                        ...scroll,
+                        x:
+                          (x0 + ((e.clientX - b.x) / b.width) * world.w) *
+                            zoom -
+                          scroll.w / 2,
+                        y:
+                          (y0 + ((e.clientY - b.y) / b.height) * world.h) *
+                            zoom -
+                          scroll.h / 2
+                      });
+                    }}
+                  >
+                    {idsOnBoard.map((id) => {
+                      const r = rect(id);
+                      if (r.kind && Object.hasOwn(paths, r.kind)) {
+                        const paint = paints(r);
+                        return (
+                          <path
+                            key={id}
+                            d={paths[r.kind as Drawing]}
+                            transform={
+                              'translate(' +
+                              r.x +
+                              ' ' +
+                              r.y +
+                              ') scale(' +
+                              r.w / 100 +
+                              ' ' +
+                              r.h / 100 +
+                              ')'
+                            }
+                            fill={
+                              r.hollow
+                                ? 'none'
+                                : paper.noteTones[r.tone ?? 1].band
+                            }
+                            fillOpacity={r.kind === 'frame' ? 0.16 : 1}
+                            stroke={paint.stroke}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        );
+                      }
+                      return (
+                        <rect
+                          key={id}
+                          x={r.x}
+                          y={r.y}
+                          width={r.w}
+                          height={r.h}
+                          rx="12"
+                          fillOpacity={r.kind === 'frame' ? 0.16 : 1}
+                          stroke={r.kind === 'frame' ? '#9270d4' : 'none'}
+                          vectorEffect="non-scaling-stroke"
+                          fill={
+                            paper.noteTones[
+                              r.tone ?? rows.find((n) => n.id === id)?.tone ?? 0
+                            ].band
+                          }
+                        />
+                      );
+                    })}
+                    <rect
+                      x={scroll.x / zoom}
+                      y={scroll.y / zoom}
+                      width={scroll.w / zoom}
+                      height={scroll.h / zoom}
+                      fill="#5363cb11"
+                      stroke="#5363cb"
+                      strokeWidth="2"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
       <Menu
         open={!!menu}
         anchorEl={menu?.at}
@@ -1552,6 +3220,48 @@ export default function NoteWorkspace({
           item('New board', <AddRounded />, () => popup('new'))}
         {menu?.kind === 'boards' &&
           joined.map((g) => item(g.name, <GroupOutlined />, () => visit(g)))}
+        {standalone &&
+          menu?.kind === 'boards' &&
+          item('All boards', <GridViewRounded />, () =>
+            location.assign(overviewUrl(local))
+          )}
+        {standalone &&
+          menu?.kind === 'area' &&
+          (['Board', 'Grid', 'Kanban'] as const).map((v, i) =>
+            item(
+              v,
+              [
+                <DashboardOutlined key="b" />,
+                <GridViewRounded key="g" />,
+                <ViewKanbanOutlined key="k" />
+              ][i],
+              () => {
+                switchMode(v);
+                chooseTool('select');
+              },
+              v === mode
+            )
+          )}
+        {standalone &&
+          menu?.kind === 'area' &&
+          item('Trash', <DeleteOutlineRounded />, trash)}
+        {standalone &&
+          menu?.kind === 'area' &&
+          item('Return to Desk', <HomeOutlined />, () =>
+            location.assign('/extensions/desk?app=1#notes')
+          )}
+        {menu?.kind === 'area' &&
+          !standalone &&
+          item('Calendar', <CalendarMonthOutlined />, () => extra('calendar'))}
+        {menu?.kind === 'area' &&
+          !standalone &&
+          item('To-Do', <ChecklistRounded />, () => extra('tasks'))}
+        {menu?.kind === 'area' &&
+          !standalone &&
+          item('Timer', <TimerOutlined />, () => extra('timer'))}
+        {menu?.kind === 'area' &&
+          !standalone &&
+          item('Audio', <AddRounded />, () => extra('audio'))}
         {menu?.kind === 'area' &&
           item('Rename board', <EditOutlined />, () =>
             popup('name', board.name)
@@ -1563,8 +3273,22 @@ export default function NoteWorkspace({
           board.lanes.length < 12 &&
           item('Add column', <AddRounded />, () => popup('lane'))}
         {menu?.kind === 'area' &&
-          item('Back up local files', <FileDownloadOutlined />, () =>
-            files.backup([account], all)
+          item('Download board as PNG', <ImageOutlined />, () =>
+            exportBoard('png')
+          )}
+        {menu?.kind === 'area' &&
+          item('Save board archive', <FileDownloadOutlined />, () =>
+            exportBoard('archive')
+          )}
+        {menu?.kind === 'area' &&
+          item('Restore board archive', <DriveFileMoveOutlined />, () =>
+            exportBoard('restore')
+          )}
+        {menu?.kind === 'area' &&
+          item(
+            'Download notes and local files (.zip)',
+            <FileDownloadOutlined />,
+            () => exportBoard('library')
           )}
         {menu?.kind === 'view' &&
           ['dots', 'plain', 'grid', 'warm', 'blue', 'night'].map((v) =>
@@ -1621,6 +3345,8 @@ export default function NoteWorkspace({
           {
             (
               {
+                object: object ? 'Edit ' + rect(object).kind : 'Edit object',
+                copyBoard: 'Share a synced copy',
                 new: 'New board',
                 name: 'Rename board',
                 edge: 'Connection',
@@ -1633,21 +3359,131 @@ export default function NoteWorkspace({
           }
         </DialogTitle>
         <DialogContent>
-          {box && ['new', 'name', 'lane', 'join'].includes(box) && (
-            <TextField
-              autoFocus
-              fullWidth
-              margin="dense"
-              label={box === 'join' ? 'Invitation code' : 'Name'}
-              value={name}
-              inputProps={{
-                maxLength: box === 'join' ? 150 : box === 'lane' ? 32 : 48
-              }}
-              onChange={(e) => rename(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && name.trim()) perform(submit);
-              }}
-            />
+          {box === 'object' && (
+            <>
+              <TextField
+                fullWidth
+                autoFocus
+                multiline
+                minRows={2}
+                margin="normal"
+                label="Text"
+                value={name}
+                onFocus={(e) => e.target.select()}
+                inputProps={{ maxLength: 500 }}
+                onChange={(e) => rename(e.target.value)}
+              />
+              <div className="bw-tones">
+                {paper.noteTones.map((c, i) => (
+                  <button
+                    key={i}
+                    aria-label={c.name}
+                    style={{ background: c.band }}
+                    aria-pressed={tone === i}
+                    onClick={() => paint(i)}
+                  >
+                    {tone === i && <CheckRounded />}
+                  </button>
+                ))}
+              </div>
+              {object && rect(object).kind !== 'text' && (
+                <>
+                  <label className="bg-mode">
+                    <input
+                      type="checkbox"
+                      checked={!!pen.hollow}
+                      onChange={(e) =>
+                        setPen({ ...pen, hollow: e.target.checked })
+                      }
+                    />
+                    No fill
+                  </label>
+                  <div className="bw-tones">
+                    Outline{' '}
+                    {paper.noteTones.map((c, i) => (
+                      <button
+                        key={i}
+                        aria-label={'Outline ' + c.name}
+                        aria-pressed={i === (pen.stroke ?? tone)}
+                        style={{ background: c.band }}
+                        onClick={() => setPen({ ...pen, stroke: i })}
+                      >
+                        {i === (pen.stroke ?? tone) && <CheckRounded />}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="bg-mode">
+                    Weight{' '}
+                    {[1, 2, 4, 6].map((w) => (
+                      <Button
+                        key={w}
+                        variant={w === (pen.weight ?? 2) ? 'contained' : 'text'}
+                        onClick={() => setPen({ ...pen, weight: w })}
+                      >
+                        {w}px
+                      </Button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          {box === 'copyBoard' && (
+            <>
+              <p>
+                {local
+                  ? 'The original stays on this device.'
+                  : 'Your personal inbox stays private.'}{' '}
+                Copy {rows.length} notes, shapes and connections to a new
+                private board in synced Desk. Files and page addresses are
+                excluded.
+              </p>
+              {syncedAccount ? (
+                <TextField
+                  label="Board name"
+                  margin="normal"
+                  fullWidth
+                  value={name}
+                  inputProps={{ maxLength: 48 }}
+                  onChange={(e) => rename(e.target.value)}
+                />
+              ) : (
+                <Button
+                  href="/board#sync"
+                  target="_blank"
+                  rel="noopener"
+                  startIcon={<NorthEastRounded />}
+                >
+                  Sign in to Desk
+                </Button>
+              )}
+              {!syncedAccount && (
+                <p>Return here after signing in to copy this board.</p>
+              )}
+            </>
+          )}
+          {box === 'join' && invitation && name === invitation ? (
+            <p>
+              Accept this one-time invitation with your current Desk account?
+            </p>
+          ) : (
+            box &&
+            ['new', 'name', 'lane', 'join'].includes(box) && (
+              <TextField
+                autoFocus
+                fullWidth
+                margin="dense"
+                label={box === 'join' ? 'Invitation code' : 'Name'}
+                value={name}
+                inputProps={{
+                  maxLength: box === 'join' ? 500 : box === 'lane' ? 32 : 48
+                }}
+                onChange={(e) => rename(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && name.trim()) perform(submit);
+                }}
+              />
+            )
           )}
           {box === 'edge' && link && (
             <>
@@ -1681,6 +3517,34 @@ export default function NoteWorkspace({
           )}
           {box === 'share' && (
             <>
+              {board.id === 'inbox' && standalone && (
+                <Button
+                  startIcon={<ContentCopyRounded />}
+                  onClick={() => popup('copyBoard', 'Shared notes')}
+                >
+                  Copy to a shareable board
+                </Button>
+              )}
+              {board.id === 'inbox' && (
+                <Button startIcon={<AddRounded />} onClick={() => popup('new')}>
+                  New board
+                </Button>
+              )}
+              {standalone && board.id !== 'inbox' && (
+                <Button
+                  startIcon={<LinkRounded />}
+                  onClick={() =>
+                    copy(
+                      location.origin +
+                        boardUrl(board.id, false) +
+                        '#at=' +
+                        cameraLink(scroll)
+                    )
+                  }
+                >
+                  Copy private view link
+                </Button>
+              )}
               {board.id !== 'inbox' && (
                 <Button startIcon={<ShareOutlined />} onClick={() => share()}>
                   Share {board.name}
@@ -1690,7 +3554,7 @@ export default function NoteWorkspace({
                 startIcon={<InboxOutlined />}
                 onClick={() => popup('join')}
               >
-                Enter invitation code
+                Join with a link or code
               </Button>
               {board.id === 'inbox' && (
                 <p>
@@ -1698,24 +3562,32 @@ export default function NoteWorkspace({
                   board to invite people to a collection.
                 </p>
               )}
-              {grants.map((g) => (
-                <div key={g.id} className="nw-choice">
-                  <span>
-                    {g.name} · {g.role} · {g.joined ? 'Joined' : 'Invited'}
-                  </span>
-                  <Button
-                    color="error"
-                    onClick={() =>
-                      perform(async () => {
-                        await apiCall('boardRevoke', { grant: g.id });
-                        await refresh();
-                      })
-                    }
-                  >
-                    Revoke
-                  </Button>
-                </div>
-              ))}
+              {grants
+                .filter((g) => !standalone || g.board === board.id)
+                .map((g) => (
+                  <div key={g.id} className="nw-choice">
+                    <span>
+                      {g.name} ·{' '}
+                      {g.publicLink
+                        ? 'Anyone with link'
+                        : g.joined
+                          ? 'Member'
+                          : 'Invitation'}{' '}
+                      · {g.role}
+                    </span>
+                    <Button
+                      color="error"
+                      onClick={() =>
+                        perform(async () => {
+                          await apiCall('boardRevoke', { grant: g.id });
+                          await refresh();
+                        })
+                      }
+                    >
+                      Revoke
+                    </Button>
+                  </div>
+                ))}
               {joined.map((g) => (
                 <div className="nw-choice" key={g.id}>
                   <Button
@@ -1744,17 +3616,22 @@ export default function NoteWorkspace({
             (code ? (
               <>
                 <p>
-                  One use within 24 hours. Send privately to someone with a Desk
-                  account.
+                  {publicLink
+                    ? 'Anyone with this link can view the board until you revoke access.'
+                    : 'One use within 24 hours. Send privately to someone with a Desk account.'}
                 </p>
                 <TextField
                   fullWidth
-                  label="Invitation code"
-                  value={code}
+                  label="Share link"
+                  value={inviteUrl}
+                  InputProps={{ readOnly: true }}
                   onFocus={(e) => e.target.select()}
                 />
-                <Button onClick={() => navigator.clipboard.writeText(code)}>
-                  Copy code
+                <Button
+                  startIcon={<ContentCopyRounded />}
+                  onClick={() => copy(inviteUrl)}
+                >
+                  Copy link
                 </Button>
               </>
             ) : (
@@ -1764,25 +3641,59 @@ export default function NoteWorkspace({
                     ? 'Share the title, text and formatting of this note.'
                     : 'Share current and future notes on this board, including their text, arrangement and connections.'}
                 </p>
-                <div className="nw-choice">
-                  {['read', 'edit'].map((v) => (
+                {!invite && (
+                  <div className="bw-share-choices">
                     <Button
-                      variant={v === role ? 'contained' : 'outlined'}
-                      key={v}
-                      onClick={() => permit(v)}
+                      variant={!publicLink ? 'contained' : 'outlined'}
+                      onClick={() => publish(false)}
                     >
-                      {v === 'read' ? 'View only' : 'Edit text and style'}
+                      Private invite
                     </Button>
-                  ))}
-                </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={media}
-                    onChange={(e) => include(e.target.checked)}
-                  />{' '}
-                  Include current and future synced files
-                </label>
+                    <Button
+                      variant={publicLink ? 'contained' : 'outlined'}
+                      onClick={() => publish(true)}
+                    >
+                      Anyone with link
+                    </Button>
+                  </div>
+                )}
+                {publicLink ? (
+                  <p>
+                    View only. No sign-in needed. Synced files stay private.
+                  </p>
+                ) : (
+                  <>
+                    <div className="nw-choice">
+                      {['read', 'edit'].map((v) => (
+                        <Button
+                          variant={v === role ? 'contained' : 'outlined'}
+                          key={v}
+                          onClick={() => permit(v)}
+                        >
+                          {v === 'read' ? 'View only' : 'Edit text and style'}
+                        </Button>
+                      ))}
+                    </div>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={media}
+                        onChange={(e) => include(e.target.checked)}
+                      />{' '}
+                      Include current and future synced files
+                    </label>
+                  </>
+                )}
+                {!invite && mode === 'Board' && (
+                  <label className="bw-view-check">
+                    <input
+                      type="checkbox"
+                      checked={shareView}
+                      onChange={(e) => withView(e.target.checked)}
+                    />{' '}
+                    Start at my current view
+                  </label>
+                )}
               </>
             ))}
         </DialogContent>
@@ -1804,19 +3715,27 @@ export default function NoteWorkspace({
               </Button>
             )}
           <Button onClick={() => dialog(null)}>Close</Button>
-          {box && box !== 'share' && !code && (
-            <Button
-              variant="contained"
-              disabled={!['edge', 'invite'].includes(box) && !name.trim()}
-              onClick={() => perform(submit)}
-            >
-              {box === 'invite'
-                ? 'Create code'
-                : box === 'join'
-                  ? 'Join'
-                  : 'Save'}
-            </Button>
-          )}
+          {box &&
+            box !== 'share' &&
+            (box !== 'copyBoard' || !!syncedAccount) &&
+            !code && (
+              <Button
+                variant="contained"
+                disabled={
+                  working ||
+                  (!['edge', 'invite', 'object'].includes(box) && !name.trim())
+                }
+                onClick={() => perform(submit)}
+              >
+                {box === 'invite'
+                  ? 'Create link'
+                  : box === 'copyBoard'
+                    ? 'Copy board'
+                    : box === 'join'
+                      ? 'Join'
+                      : 'Save'}
+              </Button>
+            )}
         </DialogActions>
       </Dialog>
       {grant && (
@@ -1826,7 +3745,23 @@ export default function NoteWorkspace({
   );
 }
 type GuestNote = Note & { rect?: Rect };
+export function SharedBoard({ api, code }: { api: Api; code: string }) {
+  const [owner, id, secret] = code.split('.');
+  const view = useCallback(
+    <T,>() => api<T>('boardPublic', { owner, grant: id, code: secret }),
+    [api, owner, secret, id]
+  );
+  return (
+    <Guest
+      grant={{ id, name: 'Shared board', role: 'read' }}
+      api={view}
+      close={() => location.assign('/board')}
+    />
+  );
+}
 type GuestBoard = {
+  background?: string;
+  objects?: Record<string, Rect>;
   name: string;
   notes: GuestNote[];
   edges: Edge[];
@@ -1893,12 +3828,36 @@ function Guest({
   const positions = Object.fromEntries(
     (board?.notes || []).map((item) => [item.id, item.rect])
   );
-  const free = board?.notes.some((item) => item.rect);
+  Object.assign(positions, board?.objects);
+  const free =
+    !!Object.keys(board?.objects || {}).length ||
+    board?.notes.some((item) => item.rect);
   const guestRects = Object.values(positions).filter((r): r is Rect => !!r);
   const dx = 24 - Math.min(24, ...guestRects.map((r) => r.x)),
     dy = 24 - Math.min(24, ...guestRects.map((r) => r.y));
+  if (standalone && !n)
+    return (
+      <GuestCanvas
+        problem={problem}
+        board={board}
+        positions={positions}
+        grant={grant}
+        close={close}
+        open={(item) => {
+          edit(item);
+          files([]);
+          error('');
+        }}
+      />
+    );
   return (
-    <Dialog open fullWidth maxWidth="lg" className="nw-dialog" onClose={close}>
+    <Dialog
+      open
+      fullWidth
+      maxWidth="lg"
+      className="nw-dialog"
+      onClose={n ? () => edit(undefined) : close}
+    >
       <DialogTitle>
         {board?.name || grant.name} ·{' '}
         {grant.role === 'edit' ? 'Can edit' : 'View only'}
@@ -2065,5 +4024,186 @@ function Guest({
         )}
       </DialogActions>
     </Dialog>
+  );
+}
+
+function GuestCanvas({
+  board,
+  grant,
+  problem,
+  positions,
+  open,
+  close
+}: {
+  board?: GuestBoard;
+  grant: Grant;
+  problem: string;
+  positions: Record<string, Rect | undefined>;
+  open: (n: GuestNote) => void;
+  close: () => void;
+}) {
+  const {
+    canvas,
+    view: v,
+    go,
+    magnify
+  } = useNoteCamera('share.' + grant.id, true, false);
+  const began = useRef(false);
+  const fit = () => {
+    const boxes = Object.values(positions).filter((r): r is Rect => !!r);
+    if (!boxes.length) return;
+    const l = Math.min(...boxes.map((r) => r.x)),
+      r = Math.max(...boxes.map((r) => r.x + r.w)),
+      t = Math.min(...boxes.map((r) => r.y)),
+      b = Math.max(...boxes.map((r) => r.y + r.h));
+    const z = Math.max(
+      0.00001,
+      Math.min(1, (v.w - 48) / (r - l), (v.h - 160) / (b - t))
+    );
+    go({
+      ...v,
+      z,
+      x: ((l + r) * z) / 2 - v.w / 2,
+      y: ((t + b) * z) / 2 - v.h / 2
+    });
+  };
+  useEffect(() => {
+    if (!board || began.current) return;
+    began.current = true;
+    document.title = board.name + ' · Toolso.me Board';
+    const initial = cameraAt(startCamera, v);
+    if (initial) go({ ...v, ...initial });
+    else fit();
+  }, [board]);
+  return (
+    <div className="nw bw-stage">
+      <div className="bw-float bw-identity">
+        <BoardMark />
+        <strong>{board?.name || 'Shared board'}</strong>
+      </div>
+      <div className="bw-float bw-right">
+        <span>{grant.role === 'edit' ? 'Can edit' : 'View only'}</span>
+        <Action name="Close board" onClick={close}>
+          <CloseRounded />
+        </Action>
+      </div>
+      <div
+        className="nw-work nw-Board"
+        data-surface={board?.background || 'dots'}
+        style={{
+          backgroundPosition: -v.x + 'px ' + -v.y + 'px',
+          backgroundSize:
+            Math.max(14, 18 * v.z) + 'px ' + Math.max(14, 18 * v.z) + 'px'
+        }}
+      >
+        <div className="nw-canvas" ref={canvas}>
+          <div>
+            <div
+              className="dn-grid"
+              style={{
+                width: 1,
+                height: 1,
+                transformOrigin: '0 0',
+                transform:
+                  'translate3d(' +
+                  -v.x +
+                  'px,' +
+                  -v.y +
+                  'px,0) scale(' +
+                  v.z +
+                  ')'
+              }}
+            >
+              {board && (
+                <>
+                  <svg
+                    className="nw-lines"
+                    width="1"
+                    height="1"
+                    style={{ overflow: 'visible' }}
+                  >
+                    {board.edges.map((e) =>
+                      positions[e.a] && positions[e.b] ? (
+                        <Connector
+                          key={e.id}
+                          e={e}
+                          a={positions[e.a]!}
+                          b={positions[e.b]!}
+                          select={() => {}}
+                        />
+                      ) : null
+                    )}
+                  </svg>
+                  {Object.entries(board.objects || {}).map(([id, r]) => (
+                    <article
+                      className="bw-object"
+                      data-object={r.kind}
+                      key={id}
+                      style={objectStyle(r)}
+                    >
+                      <Geometry r={r} />
+                      <span className="bw-label">{r.label}</span>
+                    </article>
+                  ))}
+                  {board.notes.map((item) => {
+                    const r = item.rect || {
+                      x: -135,
+                      y: -119,
+                      w: 270,
+                      h: 238,
+                      z: 1
+                    };
+                    return (
+                      <article
+                        key={item.id}
+                        style={{
+                          left: r.x,
+                          top: r.y,
+                          width: r.w,
+                          height: r.h,
+                          zIndex: r.z,
+                          ...paper.notePaint(item.tone)
+                        }}
+                      >
+                        <header className="nw-head">
+                          <button
+                            className="nw-grab"
+                            onClick={() => open(item)}
+                          >
+                            <strong>{paper.name(item)}</strong>
+                          </button>
+                        </header>
+                        <div className="dn-body" onClick={() => open(item)}>
+                          <Preview note={item} account={grant.id} items={[]} />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        {(!board || !Object.values(positions).length) && (
+          <div className="bw-welcome" role="status">
+            {problem || (!board ? 'Opening board…' : 'This board is empty')}
+          </div>
+        )}
+        <div className="nw-zoom">
+          <Action name="Zoom out" onClick={() => magnify(v.z / 1.2)}>
+            <ZoomOutRounded />
+          </Action>
+          <button className="nw-percent" onClick={() => magnify(1)}>
+            {Math.round(v.z * 100)}%
+          </button>
+          <Action name="Zoom in" onClick={() => magnify(v.z * 1.2)}>
+            <ZoomInRounded />
+          </Action>
+          <Action name="Fit all notes" onClick={fit}>
+            <CenterFocusStrongRounded />
+          </Action>
+        </div>
+      </div>
+    </div>
   );
 }

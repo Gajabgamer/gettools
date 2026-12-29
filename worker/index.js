@@ -4,6 +4,7 @@ import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
 import { downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
+import { boardPath } from './board-route.mjs';
 import { notesRoute, privateDesk } from './notes.js';
 export { NoteBook } from './notes.js';
 export { ClipStore } from './clip-store.js';
@@ -159,8 +160,8 @@ export default {
       );
     }
     if (
-      pathname === '/extensions/desk' &&
-      url.searchParams.get('app') === '1' &&
+      (boardPath.test(pathname) ||
+        (pathname === '/extensions/desk' && url.searchParams.get('app') === '1')) &&
       ['GET', 'HEAD'].includes(request.method)
     ) {
       if (
@@ -169,7 +170,7 @@ export default {
         )
       )
         return Response.redirect(
-          'https://toolso.me/extensions/desk?app=1',
+          'https://toolso.me' + pathname + url.search,
           301
         );
       const app = await env.ASSETS.fetch(

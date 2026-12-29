@@ -689,6 +689,16 @@
       ]);
       noteTools.menu(at, items);
     };
+    wrap.addEventListener('note-links', ({ detail }) => {
+      const before = card.note.text;
+      const patch = {
+        text: detail.text,
+        design: { ...card.note.design, links: detail.links }
+      };
+      Object.assign(card.note, patch);
+      change(patch, before);
+      invalidate();
+    });
     editor.oninput = () => {
       const before = card.note.text;
       card.note.text = editor.value;
@@ -874,6 +884,8 @@
         card.editor.value = n.text;
       const refreshBody =
         card.note.text !== n.text ||
+        JSON.stringify(card.note.design?.links) !==
+          JSON.stringify(n.design?.links) ||
         card.note.design?.locked !== n.design?.locked;
       card.note = n;
       if (refreshBody && !card.el.classList.contains('compact'))

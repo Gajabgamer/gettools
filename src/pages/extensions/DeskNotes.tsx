@@ -27,8 +27,15 @@ import {
   SyncRounded
 } from '@mui/icons-material';
 import './desk-notes.css';
+import './note-trash.css';
 import { MoreHorizRounded } from '@mui/icons-material';
-import NoteWorkspace from './NoteWorkspace';
+import NoteWorkspace, { SharedBoard } from './NoteWorkspace';
+import {
+  standalone,
+  invitation,
+  publicView,
+  deviceRoute
+} from './boardLocation';
 import type { Design } from './noteCanvas';
 import * as files from './noteFiles';
 import * as paper from './noteTools';
@@ -168,8 +175,43 @@ async function bridge(payload: object, id = extId) {
   return result;
 }
 
+type LinkReply = {
+  intent?: { owner: string; id?: string; board?: string };
+  ids?: string[];
+  ok?: boolean;
+  file?: Awaited<ReturnType<typeof files.localTransfer>>;
+  snapshot?: { install: string; files: Record<string, string[]> };
+  version?: string;
+  retry?: boolean;
+  error?: string;
+  unchanged?: boolean;
+  disabled?: boolean;
+};
+async function contactBoard(action: string, data: object = {}) {
+  const chrome = (
+    window as Window & {
+      chrome?: {
+        runtime?: {
+          sendMessage: (id: string, data: object) => Promise<LinkReply>;
+        };
+      };
+    }
+  ).chrome;
+  return chrome?.runtime
+    ?.sendMessage(extId, { type: 'localBoard', action, ...data })
+    .catch(() => undefined);
+}
 export default function DeskNotes({ app = false }: { app?: boolean }) {
-  const [local, setLocal] = useState(() => app && !navigator.onLine);
+  useEffect(() => {
+    if (!standalone) return;
+    // Fragment links can open in the current tab without a document navigation.
+    const navigate = () => location.reload();
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  const [local, setLocal] = useState(
+    () => app && (!navigator.onLine || deviceRoute)
+  );
   const [offline, setOffline] = useState(!navigator.onLine);
 
   const [reload, refresh] = useState(0);
@@ -187,11 +229,13 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     };
   }, [app]);
   const mode = () =>
-    ['#timer', '#connect-timer'].includes(location.hash)
-      ? 'timer'
-      : ['#tasks', '#connect-todo'].includes(location.hash)
-        ? 'tasks'
-        : 'notes';
+    standalone
+      ? 'notes'
+      : ['#timer', '#connect-timer'].includes(location.hash)
+        ? 'timer'
+        : ['#tasks', '#connect-todo'].includes(location.hash)
+          ? 'tasks'
+          : 'notes';
   const [tab, setMode] = useState(mode);
   const todo = tab === 'tasks',
     timing = tab === 'timer';
@@ -239,7 +283,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
   const [error, setError] = useState('');
   const [create, setCreate] = useState(false);
   useEffect(() => {
-    if (!protectedPage) return;
+    if (!protectedPage || publicView) return;
     let live = true;
     if (app && !navigator.onLine) {
       setBusy(false);
@@ -255,7 +299,8 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         .catch((e) => {
           if (!live) return;
           if (e.status === 401) setSession(null);
-          if (app && !reload) setLocal(true);
+          if (app && !reload && !invitation && location.hash !== '#sync')
+            setLocal(true);
           if (e.status !== 401)
             setError(
               'Desk is unavailable. Check your connection and try again.'
@@ -305,7 +350,54 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       setBusy(false);
     }
   }
-  const onDevice = app && local;
+  useEffect(() => {
+    if (!app || !protectedPage || invitation || publicView) return;
+    let alive = true,
+      inFlight = false;
+    async function listen() {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      const reply = await contactBoard('hello');
+      inFlight = false;
+      if (!alive || !reply?.intent) return;
+      const { owner, id, board } = reply.intent;
+      if (owner !== 'device' && owner !== session?.account) {
+        setError('Sign in to the same Desk account to open that board.');
+        return;
+      }
+      sessionStorage.setItem(
+        'board.destination',
+        JSON.stringify({
+          account: owner === 'device' ? deviceId : owner,
+          id,
+          board,
+          at: Date.now()
+        })
+      );
+      setLocal(owner === 'device');
+      if (!standalone) location.hash = 'notes';
+      window.dispatchEvent(new Event('desk-board-open'));
+    }
+    if (busy) return;
+    void listen();
+    const t = setInterval(listen, 1200);
+    document.addEventListener('visibilitychange', listen);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', listen);
+    };
+  }, [app, session?.account, busy]);
+  const onDevice = app && local && !invitation;
+  useEffect(() => {
+    if (!standalone || !onDevice) return;
+    // A passkey may have been approved in another tab during Share.
+    const checkAccount = () => {
+      if (!document.hidden && navigator.onLine) refresh((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', checkAccount);
+    return () => document.removeEventListener('visibilitychange', checkAccount);
+  }, [onDevice]);
   const current = onDevice ? { account: deviceId, devices: [] } : session;
   const synced = !!session && (app ? !onDevice : syncTimer);
   async function approveTimer() {
@@ -333,6 +425,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       setBusy(false);
     }
   }
+  if (publicView) return <SharedBoard api={request} code={publicView} />;
   return (
     <section
       id={tab}
@@ -371,15 +464,18 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           </div>,
           document.body
         )}
-      <Stack
-        component="nav"
-        aria-label="Desk tools"
-        direction="row"
-        gap={1}
-        mb={2.5}
-      >
-        {(app ? ['To-Do', 'Notes', 'Timer'] : ['Notes', 'To-Do', 'Timer']).map(
-          (title) => (
+      {!standalone && (
+        <Stack
+          component="nav"
+          aria-label="Desk tools"
+          direction="row"
+          gap={1}
+          mb={2.5}
+        >
+          {(app
+            ? ['To-Do', 'Notes', 'Timer']
+            : ['Notes', 'To-Do', 'Timer']
+          ).map((title) => (
             <Button
               key={title}
               startIcon={
@@ -415,10 +511,10 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
             >
               {title}
             </Button>
-          )
-        )}
-      </Stack>
-      {app && (
+          ))}
+        </Stack>
+      )}
+      {app && !standalone && (
         <>
           <footer className="desk-status">
             <button
@@ -476,32 +572,34 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           )}
         </>
       )}
-      <div
-        className="tm-frame"
-        hidden={!timing || pairTimer || (app && !current)}
-      >
-        <Timer
-          key={synced ? session?.account : 'local'}
-          account={synced ? session?.account : undefined}
-          active={timing}
-        />
-        {timing && !app && session && (
-          <Stack alignItems="center" mt={2}>
-            <Button
-              size="small"
-              onClick={() => setSyncTimer(!syncTimer)}
-              startIcon={<Icon name={synced ? 'device' : 'cloud'} />}
-            >
-              {synced ? 'Use local timer' : 'Open synced timer'}
-            </Button>
-            {paired && (
-              <small role="status">
-                Timer connected. You can close this tab.
-              </small>
-            )}
-          </Stack>
-        )}
-      </div>
+      {!standalone && (
+        <div
+          className="tm-frame"
+          hidden={!timing || pairTimer || (app && !current)}
+        >
+          <Timer
+            key={synced ? session?.account : 'local'}
+            account={synced ? session?.account : undefined}
+            active={timing}
+          />
+          {timing && !app && session && (
+            <Stack alignItems="center" mt={2}>
+              <Button
+                size="small"
+                onClick={() => setSyncTimer(!syncTimer)}
+                startIcon={<Icon name={synced ? 'device' : 'cloud'} />}
+              >
+                {synced ? 'Use local timer' : 'Open synced timer'}
+              </Button>
+              {paired && (
+                <small role="status">
+                  Timer connected. You can close this tab.
+                </small>
+              )}
+            </Stack>
+          )}
+        </div>
+      )}
       {timing && pairTimer && session ? (
         <Stack spacing={1} alignItems="flex-start">
           <h2>Connect Timer?</h2>
@@ -518,25 +616,42 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         <Library
           key={current.account + todo}
           todo={todo}
+          syncedAccount={session?.account}
           session={current}
           update={setSession}
         />
       ) : (
         <>
+          {standalone && (
+            <a href="/board" className="bw-return">
+              Toolso.me Board
+            </a>
+          )}
           <div className="dn-welcome">
             <div>
               <h2>
-                {timing
-                  ? pairTimer
-                    ? 'Connect Timer'
-                    : 'Sync Timer'
-                  : todo
-                    ? 'My tasks'
-                    : 'My notes'}
+                {invitation
+                  ? 'Join a shared board'
+                  : standalone
+                    ? 'Open synced boards'
+                    : timing
+                      ? pairTimer
+                        ? 'Connect Timer'
+                        : 'Sync Timer'
+                      : todo
+                        ? 'My tasks'
+                        : 'My notes'}
               </h2>
               <p>
                 Use your passkey to sync{' '}
-                {timing ? 'a timer' : todo ? 'tasks' : 'notes'} across devices.
+                {standalone
+                  ? 'boards'
+                  : timing
+                    ? 'a timer'
+                    : todo
+                      ? 'tasks'
+                      : 'notes'}{' '}
+                across devices.
               </p>
             </div>
             {protectedPage ? (
@@ -592,7 +707,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           </Dialog>
         </>
       )}
-      {onDevice && (
+      {onDevice && !standalone && (
         <DeskTools>
           <small>Local items stay in this browser after sign-out.</small>
         </DeskTools>
@@ -602,10 +717,12 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
 }
 
 function Library({
+  syncedAccount,
   todo,
   session,
   update
 }: {
+  syncedAccount?: string;
   todo: boolean;
   session: Session;
   update: (s: Session | null) => void;
@@ -645,6 +762,17 @@ function Library({
               )
     });
   }, [fileHost, noteId, saved, account, local]);
+  useEffect(() => {
+    if (!fileHost) return;
+    const update = (e: Event) => {
+      const { text, links } = (e as CustomEvent).detail;
+      edit((prev) =>
+        prev ? { ...prev, text, design: { ...prev.design, links } } : prev
+      );
+    };
+    fileHost.addEventListener('note-links', update);
+    return () => fileHost.removeEventListener('note-links', update);
+  }, [fileHost]);
   useEffect(() => {
     fileHost?.dispatchEvent(
       new CustomEvent('note-design', { detail: draft?.design || {} })
@@ -780,6 +908,89 @@ function Library({
     };
   }, [pull, invalidate, todo, local]);
 
+  useEffect(() => {
+    if (todo || !protectedPage) return;
+    let alive = true,
+      running = false,
+      dirty = true,
+      version: string | undefined,
+      timer: number;
+    const exchange = async () => {
+      if (!alive || running || !local) return;
+      running = true;
+      const force = dirty;
+      dirty = false;
+      try {
+        const reply = await contactBoard('read', {
+          version: force ? undefined : version
+        });
+        if (reply?.error) throw Error(reply.error);
+        if (!reply?.snapshot || !alive) return;
+        const command = { action: 'linkNotes', snapshot: reply.snapshot };
+        const result = await deviceRequest('/api/notes', command);
+        const done = await contactBoard('commit', {
+          ...result,
+          version: reply.version
+        });
+        if (!done || done.retry || done.disabled || done.error) {
+          dirty = true;
+          if (done?.error) throw Error(done.error);
+          return;
+        }
+        const { install, files: manifest } = reply.snapshot;
+        if (done.ids)
+          await files.mirrorFiles(install, done.ids, manifest, (data) =>
+            contactBoard('file', { ...data, install })
+          );
+        version = reply.version;
+        if (alive) {
+          await pull();
+          window.dispatchEvent(new Event('desk-board-refresh'));
+        }
+      } catch (e) {
+        version = undefined;
+        if (alive)
+          setError(
+            e instanceof Error ? e.message : 'Could not connect Sticky Notes.'
+          );
+      } finally {
+        running = false;
+      }
+    };
+    const editLocal = () => {
+      dirty = true;
+      clearTimeout(timer);
+      timer = window.setTimeout(exchange, 100);
+    };
+    const reveal = () => {
+      const dest = JSON.parse(
+        sessionStorage.getItem('board.destination') || 'null'
+      );
+      if (dest?.account !== account || Date.now() - dest.at > 30000) return;
+      setView('All');
+      search('');
+      void pull();
+      editLocal();
+    };
+    reveal();
+    void exchange();
+    const t = local
+      ? setInterval(() => {
+          if (!document.hidden || dirty) void exchange();
+        }, 2400)
+      : undefined;
+    window.addEventListener('desk-device-edit', editLocal);
+    window.addEventListener('desk-board-open', reveal);
+    document.addEventListener('visibilitychange', editLocal);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      clearInterval(t);
+      window.removeEventListener('desk-device-edit', editLocal);
+      window.removeEventListener('desk-board-open', reveal);
+      document.removeEventListener('visibilitychange', editLocal);
+    };
+  }, [account, local, todo, pull]);
   function change(n: Note, patch: Partial<Note>, permanent = false) {
     const command = {
       account,
@@ -861,6 +1072,62 @@ function Library({
     .sort(
       (a, b) => Number(b.pinned) - Number(a.pinned) || b.updated - a.updated
     );
+  const bin = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (view !== 'Trash' || todo) return;
+    let live = true;
+    void (async () => {
+      const index = await request<{
+        value: {
+          nodes: Record<string, { board: string }>;
+          boards: { name: string; id: string }[];
+        };
+      }>('boardRead', { account })
+        .then((r) => r.value)
+        .catch(() => null);
+      const entries = await Promise.all(
+        visible.map(async (n) => ({
+          id: n.id,
+          title: paper.name(n),
+          text: n.text,
+          tone: n.tone,
+          until: n.updated + 30 * 86400000,
+          synced: !local,
+          scope: n.link ? scope(n) : '',
+          files: (await files.localMedia(account, n.id)).length,
+          board:
+            index?.boards.find(
+              (b) => b.id === (index.nodes[n.id]?.board || 'inbox')
+            )?.name || 'My board'
+        }))
+      );
+      if (!live || !bin.current) return;
+      paper.trashList(bin.current, entries, (items, purge) =>
+        run(async () => {
+          try {
+            for (const item of items) {
+              const n = visible.find((n) => n.id === item.id)!;
+              await request(purge ? 'purge' : 'save', {
+                account,
+                id: n.id,
+                op: crypto.randomUUID(),
+                base: n.rev,
+                patch: { deleted: false }
+              });
+              if (purge) await files.clearNote(account, n.id);
+            }
+          } finally {
+            await pull();
+          }
+        })
+      );
+    })().catch(() => {
+      if (live) setError('Could not load Trash.');
+    });
+    return () => {
+      live = false;
+    };
+  }, [account, notes, view, query, todo, local, pull, run]);
   const latest = notes.find((n) => n.id === draft?.id);
   const original = useRef<Note>();
   const open = (note: Note) => {
@@ -880,7 +1147,7 @@ function Library({
         ['Storage unavailable', 'Offline · retrying'].includes(status) && (
           <Alert severity="warning">{status}</Alert>
         )}
-      {!(local && todo) && (
+      {!standalone && !(local && todo) && (
         <DeskTools>
           <div className="dn-top">
             <div>
@@ -978,38 +1245,45 @@ function Library({
         <DeskTasks account={account} update={update} />
       ) : (
         <>
-          <div className="dn-bar">
-            <TextField
-              label="Search notes or sites"
-              autoComplete="off"
-              type="search"
-              size="small"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <Stack direction="row" gap={0.5}>
-              <Button
+          {(!standalone || view === 'Trash') && (
+            <div className="dn-bar">
+              <TextField
+                label="Search notes or sites"
+                autoComplete="off"
+                type="search"
                 size="small"
-                onClick={(ev) => files.pocket(ev.currentTarget, account)}
-              >
-                Pocket
-              </Button>
-              {['All', 'Pinned', 'Trash'].map((v) => (
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <Stack direction="row" gap={0.5}>
                 <Button
                   size="small"
-                  aria-pressed={view === v}
-                  key={v}
-                  onClick={() => setView(v)}
+                  onClick={(ev) => files.pocket(ev.currentTarget, account)}
                 >
-                  {v}
+                  Pocket
                 </Button>
-              ))}
-            </Stack>
-          </div>
-          {view === 'Trash' && (
-            <p>Trash is permanently removed after 30 days.</p>
+                {['All', 'Pinned', 'Trash'].map((v) => (
+                  <Button
+                    size="small"
+                    aria-pressed={view === v}
+                    key={v}
+                    onClick={() => setView(v)}
+                  >
+                    {v === 'Trash' && notes.some((n) => n.deleted)
+                      ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
+                      : v}
+                  </Button>
+                ))}
+              </Stack>
+            </div>
           )}
+          {view === 'Trash' && <p>Deleted notes stay here for 30 days.</p>}
           <NoteWorkspace
+            syncedAccount={syncedAccount}
+            trash={() => {
+              search('');
+              setView('Trash');
+            }}
             account={account}
             local={local}
             all={notes}
@@ -1034,89 +1308,7 @@ function Library({
               updated: 0
             })}
           />
-          {view === 'Trash' &&
-            (visible.length ? (
-              <div className="dn-grid">
-                {visible.map((n) => (
-                  <article
-                    data-tone={n.tone}
-                    style={paper.notePaint(n.tone)}
-                    key={n.id}
-                  >
-                    <div>
-                      <small>{scope(n)}</small>
-                      {!n.deleted ? (
-                        <IconButton
-                          size="small"
-                          disabled={busy}
-                          aria-label={n.pinned ? 'Unpin' : 'Pin'}
-                          onClick={() => change(n, { pinned: !n.pinned })}
-                        >
-                          {n.pinned ? <PushPinRounded /> : <PushPinOutlined />}
-                        </IconButton>
-                      ) : (
-                        <Button
-                          startIcon={<RestoreFromTrashRounded />}
-                          disabled={busy}
-                          onClick={() => change(n, { deleted: false })}
-                        >
-                          Restore
-                        </Button>
-                      )}
-                    </div>
-                    <button
-                      className="dn-body"
-                      disabled={n.deleted || busy}
-                      onClick={() => open(n)}
-                      dir="auto"
-                    >
-                      {paper.name(n) !== n.text.trim() && (
-                        <strong className="dn-name">{paper.name(n)}</strong>
-                      )}
-                      <span style={paper.typography(n)}>{n.text.trim()}</span>
-                    </button>
-                    <div>
-                      <small>{new Date(n.updated).toLocaleDateString()}</small>
-                      {n.deleted ? (
-                        <Button
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              confirm(
-                                local
-                                  ? 'Permanently delete this local note?'
-                                  : 'Permanently delete this note on all devices?'
-                              )
-                            )
-                              change(n, {}, true);
-                          }}
-                        >
-                          Delete forever
-                        </Button>
-                      ) : (
-                        <IconButton
-                          disabled={busy}
-                          size="small"
-                          title={
-                            local ? 'Move to trash' : 'Move to trash everywhere'
-                          }
-                          aria-label={
-                            local ? 'Move to trash' : 'Move to trash everywhere'
-                          }
-                          onClick={() => change(n, { deleted: true })}
-                        >
-                          <DeleteOutlineRounded />
-                        </IconButton>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="dn-empty">
-                {query ? 'No matching notes.' : 'Trash is empty.'}
-              </div>
-            ))}
+          {view === 'Trash' && <div ref={bin} />}
           <Dialog
             fullWidth
             maxWidth="sm"

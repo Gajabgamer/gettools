@@ -1,0 +1,131 @@
+.nt-bin {
+  --bin-accent: light-dark(#4052bf, #b5bdff);
+  --bin-line: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 13px;
+  color: inherit;
+  min-width: 0;
+}
+.nt-bin .bin-tools,
+.nt-bin .bin-actions,
+.nt-bin .bin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nt-bin .bin-tools {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.nt-bin .bin-tools span {
+  margin-right: auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.nt-bin input[type='search'] {
+  flex: 1;
+  min-width: 150px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--bin-line);
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  padding: 0 12px;
+}
+.nt-bin input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--bin-accent);
+  margin: 0;
+  cursor: pointer;
+}
+.nt-bin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--bin-accent);
+  cursor: pointer;
+}
+.nt-bin button[hidden] {
+  display: none;
+}
+.nt-bin .bin-delete {
+  color: light-dark(#af3546, #ff9fa8);
+}
+.nt-bin button:hover,
+.nt-bin button[aria-pressed='true'],
+.nt-bin .bin-row:has(:checked) {
+  background: color-mix(in srgb, var(--bin-accent) 10%, transparent);
+}
+.nt-bin .bin-row {
+  padding: 14px 6px;
+  gap: 14px;
+  border-top: 1px solid var(--bin-line);
+  text-align: start;
+}
+.nt-bin .bin-paper {
+  width: 33px;
+  height: 39px;
+  border-radius: 6px;
+  border-top: 9px solid;
+  flex: none;
+  background-image: repeating-linear-gradient(
+    transparent 0 7px,
+    #2e220d22 7px 8px
+  );
+}
+.nt-bin .bin-copy {
+  min-width: 0;
+  flex: 1;
+}
+.bin-copy > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.6;
+}
+.bin-copy strong {
+  font-size: 14px;
+}
+.bin-copy small {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+.nt-bin .bin-actions button {
+  width: 34px;
+  padding: 0;
+}
+.bin-actions svg {
+  width: 17px;
+  height: 17px;
+}
+.nt-bin .bin-empty {
+  padding: 46px 10px;
+  text-align: center;
+  font-weight: 600;
+  opacity: 0.75;
+}
+@media (max-width: 520px) {
+  .nt-bin .bin-row {
+    gap: 8px;
+  }
+  .nt-bin .bin-paper {
+    display: none;
+  }
+  .nt-bin .bin-actions {
+    gap: 1px;
+  }
+  .nt-bin .bin-tools {
+    gap: 4px;
+  }
+}

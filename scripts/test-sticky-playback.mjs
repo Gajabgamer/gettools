@@ -103,14 +103,11 @@ try {
   await expect(p.locator('#notes .item')).toHaveCount(1);
   await p.waitForTimeout(500);
   await p.getByRole('button', { name: 'Read note' }).click();
-  await expect(p.locator('.ns-play')).toBeVisible();
+  await expect(p.locator('.nl-launch')).toBeVisible();
   if (hits) throw Error('unexpected provider traffic');
   async function play(page, label) {
-    await expect(page.locator('.ns-watch').first()).toHaveAttribute(
-      'href',
-      'https://www.youtube.com/watch?v=M7lc1UVf-VE&t=12'
-    );
-    await page.locator('.ns-play').first().click();
+    await expect(page.locator('.nl-main').first()).toHaveAttribute('href', url);
+    await page.locator('.nl-launch').first().click();
     const video = () =>
       page
         .frames()

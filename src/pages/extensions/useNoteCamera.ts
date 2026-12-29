@@ -60,26 +60,34 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
     };
     const wheel = (e: WheelEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('video,audio,iframe,.ns-expanded,.ns-view,dialog')) return;
-      const body = t.closest('.dn-body');
       if (
-        body &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        body.scrollHeight > body.clientHeight + 2
+        e.defaultPrevented ||
+        t.closest('video,audio,iframe,.ns-expanded,.ns-view,dialog,.nw-writing')
       )
         return;
+      const body = t.closest('.dn-body,.bp-inner');
+      const pinch = e.ctrlKey || e.metaKey;
+      if (body && !pinch && body.scrollHeight > body.clientHeight + 2) return;
       e.preventDefault();
+      if (el.classList.contains('nw-handling')) return;
       const a = current.current,
-        m = e.deltaMode === 1 ? 16 : 1;
-      if (e.ctrlKey || e.metaKey)
-        go(around(a, local(e), a.z * Math.exp(-e.deltaY * m * 0.005)));
-      else
-        go({
-          ...a,
-          x: a.x + (e.shiftKey ? e.deltaY : e.deltaX) * m,
-          y: a.y + (e.shiftKey ? 0 : e.deltaY) * m
-        });
+        m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? a.h : 1;
+      // Treat small sideways drift as part of a vertical scroll. Keep
+      // diagonal trackpad gestures and Shift + wheel available for panning.
+      if (
+        pinch ||
+        (!e.shiftKey && Math.abs(e.deltaY) > 2 * Math.abs(e.deltaX))
+      ) {
+        const rate = pinch ? 0.005 : Math.log(1.2) / 100;
+        const step = Math.max(-0.7, Math.min(0.7, -e.deltaY * m * rate));
+        go(around(a, local(e), a.z * Math.exp(step)));
+        return;
+      }
+      go({
+        ...a,
+        x: a.x + (e.shiftKey ? e.deltaY || e.deltaX : e.deltaX) * m,
+        y: a.y + (e.shiftKey ? 0 : e.deltaY) * m
+      });
     };
     const keyDown = (e: KeyboardEvent) => {
       if (
@@ -131,6 +139,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       };
       frame = requestAnimationFrame(move);
     };
+    let primary: PointerEvent | undefined;
     const down = (e: PointerEvent) => {
       if (
         ![0, 1].includes(e.button) ||
@@ -138,6 +147,31 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       )
         return;
       if (
+        e.pointerType === 'touch' &&
+        !e.isPrimary &&
+        primary &&
+        !points.size
+      ) {
+        el.dispatchEvent(new Event('board-cancel'));
+        try {
+          el.setPointerCapture(primary.pointerId);
+          points.set(primary.pointerId, local(primary));
+        } catch {
+          primary = undefined;
+        }
+      }
+      if (e.pointerType === 'touch' && e.isPrimary) primary = e;
+      if (
+        !space &&
+        !e.button &&
+        !points.size &&
+        (el.classList.contains('bw-select') ||
+          el.classList.contains('bw-draw') ||
+          (e.shiftKey && !el.classList.contains('bw-pan')))
+      )
+        return;
+      if (
+        !el.classList.contains('bw-pan') &&
         !space &&
         !e.button &&
         !points.size &&
@@ -154,6 +188,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       stop();
     };
     const move = (e: PointerEvent) => {
+      if (e.pointerId === primary?.pointerId) primary = e;
       const a = current.current,
         old = points.get(e.pointerId);
       if (!old) {
@@ -174,6 +209,8 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       } else go({ ...a, x: a.x + old.x - p.x, y: a.y + old.y - p.y });
     };
     const end = (e: PointerEvent) => {
+      if (e.type === 'lostpointercapture' && e.target !== el) return;
+      if (primary?.pointerId === e.pointerId) primary = undefined;
       points.delete(e.pointerId);
       if (!points.size) el.classList.remove('nw-moving');
     };
@@ -182,13 +219,24 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
     };
     const blur = () => {
       reset();
+      primary = undefined;
       points.clear();
       stop();
       el.classList.remove('nw-moving');
     };
+    const preventPanClick = (e: MouseEvent) => {
+      if (e.detail && (space || el.classList.contains('bw-pan'))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    el.addEventListener('click', preventPanClick, true);
+    el.addEventListener('dblclick', preventPanClick, true);
     el.addEventListener('pointerdown', down, true);
     el.addEventListener('pointermove', move);
     el.addEventListener('lostpointercapture', end);
+    el.addEventListener('pointerup', end, true);
+    el.addEventListener('pointercancel', end, true);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('keydown', keyDown);
@@ -199,9 +247,13 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       save();
       blur();
       ro.disconnect();
+      el.removeEventListener('click', preventPanClick, true);
+      el.removeEventListener('dblclick', preventPanClick, true);
       el.removeEventListener('pointerdown', down, true);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('lostpointercapture', end);
+      el.removeEventListener('pointerup', end, true);
+      el.removeEventListener('pointercancel', end, true);
       el.removeEventListener('pointerleave', leave);
       el.removeEventListener('wheel', wheel);
       window.removeEventListener('keydown', keyDown);

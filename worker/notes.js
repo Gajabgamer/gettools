@@ -1,3 +1,5 @@
+import { boardIndex, moveCard } from './note-link.mjs';
+import { boardPath } from './board-route.mjs';
 import { deskHeaders } from './desk-policy.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import {
@@ -45,23 +47,26 @@ export function privateDesk(response) {
     !response.headers.get('content-type')?.includes('text/html')
   )
     return response;
-  const page = new HTMLRewriter()
-    .on('script[src^="https:"]', {
-      element(el) {
-        el.remove();
-      }
-    })
-    .on('link[href^="https://fonts."]', {
-      element(el) {
-        el.remove();
-      }
-    })
-    .on('html', {
-      element(el) {
-        el.setAttribute('data-private-desk', 'yes');
-      }
-    })
-    .transform(response);
+  const page =
+    response.body === null
+      ? new Response(null, response)
+      : new HTMLRewriter()
+          .on('script[src^="https:"]', {
+            element(el) {
+              el.remove();
+            }
+          })
+          .on('link[href^="https://fonts."]', {
+            element(el) {
+              el.remove();
+            }
+          })
+          .on('html', {
+            element(el) {
+              el.setAttribute('data-private-desk', 'yes');
+            }
+          })
+          .transform(response);
   for (const [name, value] of Object.entries(deskHeaders))
     page.headers.set(name, value);
   return page;
@@ -97,10 +102,14 @@ export async function notesRoute(request, env, allow) {
     request.headers.get('Content-Type') !== 'application/json'
   )
     return reply({ error: 403 });
+  const referringPage = request.headers.get('Referer')?.split('?')[0];
   if (
     !ext &&
-    request.headers.get('Referer')?.split('?')[0] !==
-      url.origin + '/extensions/desk'
+    referringPage !== url.origin + '/extensions/desk' &&
+    !(
+      referringPage?.startsWith(url.origin + '/') &&
+      boardPath.test(referringPage.slice(url.origin.length))
+    )
   )
     return reply({ error: 403 });
   const length = Number(request.headers.get('content-length'));
@@ -204,6 +213,22 @@ export async function notesRoute(request, env, allow) {
         cookie(attempt, '', 0),
         cookie(cookieName, result.token, 14 * 86400)
       ]);
+    }
+    if (action === 'boardPublic') {
+      if (
+        ext ||
+        product !== 'notes' ||
+        !keyPattern.test(data.owner) ||
+        !keyPattern.test(data.code)
+      )
+        return reply(denied);
+      return reply(
+        await account(data.owner).visit(null, {
+          action,
+          grant: data.grant,
+          secretHash: await hash(data.code)
+        })
+      );
     }
     const token = ext
       ? request.headers.get('Authorization')?.match(/^Bearer ([\w.-]+)$/)?.[1]
@@ -415,6 +440,11 @@ export class NoteBook extends DurableObject {
       };
     }
     if (product === 'notes' && action.startsWith('board')) {
+      if (ext && action === 'boardIndex') return boardIndex(this.kv);
+      if (ext && action === 'boardMove')
+        return this.ctx.storage.transactionSync(() =>
+          moveCard(this.kv, data, now)
+        );
       if (ext) return denied;
       if (
         ['boardJoin', 'boardVisit', 'boardEdit', 'boardMedia'].includes(action)

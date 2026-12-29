@@ -1,4 +1,4 @@
-Toolso.me Sticky Notes • Beta 0.11.0
+Toolso.me Sticky Notes • Beta 0.12.0
 
 To install, extract the ZIP to a folder you plan to keep. Open
 chrome://extensions or edge://extensions, turn on Developer mode and choose
@@ -6,7 +6,27 @@ Load unpacked. Select the toolsome-sticky-notes folder containing manifest.json.
 Pin the yellow note icon to your toolbar.
 
 Open the popup and start typing. New starts a separate note. Use the pin
-to keep a note near the top of the list. Search includes notes on other sites.
+to keep a note near the top of the list. Find notes searches titles, text, tags
+and sites. Filter by page, board or colour. Escape closes the drawer.
+
+My Board opens https://toolso.me/board. Double-click the board name to
+rename it. Use V to select, H to pan and F to draw a frame. Insert adds a
+calendar, To-Do, a timer or an audio note. Audio stays local unless synced.
+Use Board options to download a PNG or save a board archive. Cloud-only
+files, private task lists and focus history are excluded from the archive.
+Anyone with a public board link can read the board and future additions
+until access is revoked. Check the content before sharing.
+
+Use a link's menu to choose how it appears. Choose Play video when ready.
+Opening a link or a media preview contacts the provider.
+
+In Settings, choose Boards to link the extension to the device board in this browser profile. While the device
+board is open, notes, attached files and Trash are copied both ways.
+This includes site names and placement metadata. Saved return URLs and
+Pocket stay separate. Disconnecting keeps the existing copies in each store.
+Cloud sync remains a separate choice. Use Show on board in a note’s menu
+to locate it, or Move to board to organise it. Moving between boards
+removes connectors that would cross boards.
 
 Choose a Quick Note or its open button for an always-on-top session in
 supported browsers. Use the pencil for toolbar editing. The stacked notes
@@ -70,7 +90,8 @@ For a synced note, choose Sync this file to upload one file to Desk. Toolso.me
 can read its name and contents. Limit 8 MB per file and 40 MB per account.
 Pending uploads retry when you reopen the note online. Sharing a note sends
 no files. Back up local files before uninstalling or deleting permanently.
-Find local Trash in Settings and synced Trash in Desk.
+Open Trash in Settings to restore or permanently delete local or synced
+notes individually or in groups. Trash is retained for up to 30 days.
 
 The suggested title follows the text of a quick note or the context of an
 attached note. Edit the title while writing to rename. Clear your title to switch back. Use Aa

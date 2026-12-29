@@ -102,9 +102,7 @@ action('connect', async () => {
     'Approve the connection in Desk, then return here to choose your notes.'
   );
 });
-action('manage', () =>
-  chrome.tabs.create({ url: site + '/extensions/desk#notes' })
-);
+action('manage', () => send({ type: 'board' }));
 action('refresh', () => send({ type: 'sync', account: current.account }));
 action('cancel', () => window.close());
 action('logout', async () => {
@@ -246,41 +244,73 @@ refreshAccess();
 
 const vault = el('deviceFiles');
 noteFiles.mount(vault, { owner: 'device', id: 'pocket', drop: vault });
-let pocketOwner, dispose;
+let pocketOwner, dispose, lastBin;
 async function refreshTrash() {
   const data = await chrome.storage.local.get(null);
   const box = el('trashItems');
-  box.replaceChildren();
-  for (const [key, value] of Object.entries(data)) {
-    if (!key.startsWith('trash:')) continue;
-    const n = value.record;
-    const row = document.createElement('div');
-    row.className = 'line';
-    const name = document.createElement('span');
-    name.textContent = noteTools.name(n);
-    row.append(name);
-    for (const [label, type] of [
-      ['Restore', 'restoreLocal'],
-      ['Delete forever', 'destroyLocal']
-    ]) {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.onclick = async () => {
-        if (
-          type === 'destroyLocal' &&
-          !confirm(
-            'Delete this note and its files permanently? Back up first if needed.'
-          )
-        )
-          return;
-        await send({ type, id: n.id }).catch((e) => message(e.message));
-      };
-      row.append(b);
-    }
-    box.append(row);
-  }
-  el('trash').hidden = !box.children.length;
   const owner = data.desk?.account;
+  const rows = await Promise.all(
+    Object.entries(data).flatMap(([key, value]) => {
+      const local = key.startsWith('trash:');
+      const n = local ? value.record : value;
+      if (
+        !local &&
+        (!n?.cloud || !n.deleted || key !== n.id || n.cloud.owner !== owner)
+      )
+        return [];
+      const keyOwner = local ? 'device' : owner;
+      const index = data['boardIndex:' + keyOwner];
+      return [
+        (async () => ({
+          id: n.id,
+          title: noteTools.name(n),
+          text: n.text,
+          tone: n.tone,
+          synced: !local,
+          board:
+            index?.boards.find(
+              (b) => b.id === (index.membership[n.id] || 'inbox')
+            )?.name || 'My board',
+          scope: n.link ? new URL(n.link.origin).host : '',
+          until: local ? value.until : n.updated + 30 * 86400000,
+          files: (await noteFiles.localMedia(keyOwner, n.id)).length
+        }))()
+      ];
+    })
+  );
+  const stamp = JSON.stringify([rows, owner]);
+  if (lastBin !== stamp) {
+    lastBin = stamp;
+    noteTools.trashList(
+      box,
+      rows,
+      async (items, permanent) => {
+        try {
+          for (const n of items)
+            await send(
+              n.synced
+                ? { type: 'trashCloud', id: n.id, account: owner, permanent }
+                : {
+                    type: permanent ? 'destroyLocal' : 'restoreLocal',
+                    id: n.id
+                  }
+            );
+          message(
+            items.some((n) => n.synced)
+              ? 'Changes queued for sync.'
+              : permanent
+                ? 'Deleted permanently.'
+                : 'Restored to the original board.'
+          );
+        } catch (e) {
+          message(e.message);
+        }
+      },
+      true
+    );
+  }
+  const badge = el('trashBadge');
+  if (badge) badge.textContent = rows.length || '';
   if (owner !== pocketOwner) {
     dispose?.();
     pocketOwner = owner;

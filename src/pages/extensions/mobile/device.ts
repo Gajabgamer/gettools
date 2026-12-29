@@ -1,3 +1,4 @@
+import { reconcileNotes } from '../../../../worker/note-link.mjs';
 import { createStore, update } from 'idb-keyval';
 import { boards } from '../../../../worker/note-boards.mjs';
 import { library, sweep } from '../../../../worker/note-library.mjs';
@@ -43,13 +44,21 @@ export async function deviceRequest(
         );
       } else {
         sweep(kv, now);
-        result = command.action.startsWith('board')
-          ? boards(kv, command, now)
-          : library(kv, command, now);
+        result =
+          command.action === 'linkNotes' && 'snapshot' in command
+            ? reconcileNotes(kv, command.snapshot, now)
+            : command.action.startsWith('board')
+              ? boards(kv, command, now)
+              : library(kv, command, now);
       }
       return data;
     },
     store
   );
+  if (
+    endpoint === '/api/notes' &&
+    ['save', 'purge', 'boardSave'].includes(command.action)
+  )
+    window.dispatchEvent(new Event('desk-device-edit'));
   return result as { error?: number; reason?: string };
 }

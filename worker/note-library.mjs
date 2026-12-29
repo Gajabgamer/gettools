@@ -1,3 +1,4 @@
+import { currentLinks } from '../src/pages/extensions/noteLinkKeys.js';
 import { purgeFiles } from './note-files.mjs';
 export const DAY = 86400000;
 const idPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -17,6 +18,23 @@ const publicNote = ({ changes, lastOp, ...n }) => n;
 
 function validDesign(d) {
   const rules = {
+    links: (v) =>
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.keys(v).length <= 64 &&
+      Object.entries(v).every(
+        ([id, item]) =>
+          /^[a-z0-9]{1,7}-[a-z0-9]{1,7}-[a-z0-9]{1,3}$/.test(id) &&
+          item &&
+          typeof item === 'object' &&
+          !Array.isArray(item) &&
+          Object.keys(item).every((key) => key === 'title' || key === 'mode') &&
+          (item.title === undefined ||
+            (typeof item.title === 'string' && item.title.length <= 100)) &&
+          (item.mode === undefined ||
+            ['card', 'icon', 'text'].includes(item.mode))
+      ),
     paper: (v) => ['plain', 'dots', 'grid', 'rules'].includes(v),
     align: (v) => ['left', 'right', 'center'].includes(v),
     alpha: (v) => Number.isFinite(v) && v >= 0.45 && v <= 1,
@@ -188,6 +206,13 @@ export function library(kv, data, now) {
   )
     return { error: 400 };
   if (!old && (note.deleted || values(kv).length >= 300)) return { error: 422 };
+  if (note.design?.links) {
+    const links = currentLinks(note.text, note.design.links);
+    if (Object.keys(links).length !== Object.keys(note.design.links).length) {
+      note.design = { ...note.design, links };
+      if (!changed.includes('design')) changed.push('design');
+    }
+  }
   note.rev = tick(kv);
   note.updated = now;
   note.lastOp = op;

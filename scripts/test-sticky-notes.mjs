@@ -98,7 +98,9 @@ const text = (value) =>
 
 try {
   const zip = await JSZip.loadAsync(
-    await readFile('build/toolsome-sticky-notes-extension.zip'),
+    await readFile(
+      process.env.STICKY_TEST_ZIP || 'build/toolsome-sticky-notes-extension.zip'
+    ),
     { checkCRC32: true }
   );
   await mkdir(path.join(ext, 'icons'), { recursive: true });
@@ -605,7 +607,7 @@ try {
     await editor.evaluate(() => window.payload.text),
     'Design review\n\nHey, just a reminder to send Maya the revised logo before Friday.'
   );
-  await editor.goto(extensionUrl + 'sync.html');
+  await editor.goto(extensionUrl + 'sync.html#sites');
   await editor.locator('#remember').check();
   await editor.screenshot({ path: 'build/sticky-settings.png' });
   await editor.close();
@@ -698,7 +700,7 @@ try {
     await share.evaluate(() => window.shared),
     'Bring water\n\n' + site
   );
-  await share.goto(extensionUrl + 'sync.html');
+  await share.goto(extensionUrl + 'sync.html#backup');
   const download = share.waitForEvent('download');
   await share.locator('#export').click();
   const exported = await readFile(await (await download).path(), 'utf8');

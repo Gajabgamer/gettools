@@ -16,9 +16,14 @@ await p.route(
   }
 );
 try {
-  await p.goto('http://localhost:8794/extensions/desk?app=1#notes', {
-    waitUntil: 'domcontentloaded'
-  });
+  await p.goto(
+    'http://localhost:' +
+      Number(process.env.STICKY_TEST_PORT || 8794) +
+      '/extensions/desk?app=1#notes',
+    {
+      waitUntil: 'domcontentloaded'
+    }
+  );
   await btn('New note').click();
   const note = p.getByLabel('Note', { exact: true });
   await note.fill('Reference');
@@ -69,7 +74,7 @@ try {
   await expect(clip).toBeVisible();
   await expect(p.locator('.nf .ns-hint')).toHaveCount(0);
   assert.equal(contacts, 0);
-  await btn('Play on vimeo.com').click();
+  await btn('Play video in note').click();
   await expect.poll(() => contacts).toBe(1);
   console.log(
     'Passed 2-page PDF, local WebM playback, durable media placement, opt-in embedded video with mocked provider.'

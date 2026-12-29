@@ -1,4 +1,12 @@
-import { createStore, update, get, del, entries, delMany } from 'idb-keyval';
+import {
+  createStore,
+  update,
+  get,
+  set,
+  del,
+  entries,
+  delMany
+} from 'idb-keyval';
 import { mountSurface, mediaKind, Design } from './noteCanvas';
 import JSZip from 'jszip';
 
@@ -108,7 +116,7 @@ const safeName = (name: string) =>
     .trim()
     .slice(0, 200)
     .replace(/^\.+$/, 'file') || 'file';
-async function encode(blob: Blob) {
+export async function encode(blob: Blob) {
   const a = new Uint8Array(await blob.arrayBuffer());
   let data = '';
   for (let i = 0; i < a.length; i += 16384)
@@ -152,7 +160,6 @@ const css = `
 .nf .nf-bar .ns-inline{margin-right:auto}
 .nf .nf-bar>.ns-inline button{border-radius:7px}
 .nf .ns-sheet .ns-overlay{color:white}
-.nf .ns-sheet .ns-play{color:white;background:#172033}
 .nf .ns-sheet .ns-frame{overflow:hidden}
 .nf .nf-list:empty{display:none}
 .nf{font:500 13px/1.35 system-ui;color:inherit;min-width:0}
@@ -270,6 +277,9 @@ export function mount(
     design = (event as CustomEvent).detail;
     surface?.update(design || {});
   };
+  root.addEventListener('note-links', (e) => {
+    design = { ...design, links: (e as CustomEvent).detail.links };
+  });
   const mode = (ev: Event) => surface?.mode(!!(ev as CustomEvent).detail);
   host.addEventListener('reading', mode);
   host.addEventListener('note-design', refreshDesign);
@@ -616,6 +626,8 @@ export function mount(
     }));
     const signature = JSON.stringify(displayed.map((f) => [f.id, !!f.blob]));
     if (signature !== lastContent) {
+      if (lastContent && owner === 'this-device')
+        window.dispatchEvent(new Event('desk-device-edit'));
       lastContent = signature;
       surface?.set(displayed, undefined, design);
       onMedia?.(displayed);
@@ -710,6 +722,10 @@ export function mount(
     }
   }
   const online = () => void run(() => refresh());
+  const linked = (event: Event) => {
+    if ((event as CustomEvent).detail === id) void draw();
+  };
+  window.addEventListener('board-media', linked);
   window.addEventListener('online', online);
   online();
   return () => {
@@ -720,6 +736,7 @@ export function mount(
     previews.clear();
     release();
     root.remove();
+    window.removeEventListener('board-media', linked);
     window.removeEventListener('online', online);
     drop.removeEventListener('dragover', dropHandler);
     drop.removeEventListener('drop', dropHandler);
@@ -757,6 +774,120 @@ export async function receive({
   });
 }
 
+// The bridge transfers one attachment at a time. Pocket and account files
+// are outside its scope, including when both belong to the same user.
+type LocalTransfer = { id: string; name: string; type: string; bytes: string };
+export async function inventory(owner: string) {
+  const result: Record<string, string[]> = {};
+  for (const [k, items] of await entries<string, Entry[]>(db())) {
+    if (!k.startsWith(owner + ':')) continue;
+    const id = k.slice(owner.length + 1);
+    if (!/^[a-f0-9-]{36}$/i.test(id)) continue;
+    const ids = items.filter((f) => f.blob && !f.cloud).map((f) => f.id);
+    if (ids.length) result[id] = ids.sort();
+  }
+  return result;
+}
+export async function localTransfer(
+  owner: string,
+  id: string,
+  fileId: string
+): Promise<LocalTransfer> {
+  const f = (await read(key(owner, id))).find((f) => f.id === fileId);
+  if (!f?.blob || f.cloud) throw Error('Attachment changed. Try again.');
+  return { id: f.id, name: f.name, type: f.type, bytes: await encode(f.blob) };
+}
+export async function applyTransfer(
+  owner: string,
+  id: string,
+  fileId: string,
+  f?: LocalTransfer
+) {
+  if (!/^[a-f0-9-]{36}$/i.test(fileId) || !/^[a-f0-9-]{36}$/i.test(id))
+    throw Error('Invalid attachment');
+  const k = key(owner, id);
+  if (!f)
+    await update<Entry[]>(
+      k,
+      (items = []) => items.filter((v) => v.id !== fileId),
+      db()
+    );
+  else if (!(await read(k)).some((v) => v.id === fileId)) {
+    if (
+      f.id !== fileId ||
+      typeof f.bytes !== 'string' ||
+      f.bytes.length > 27962028 ||
+      typeof f.type !== 'string' ||
+      typeof f.name !== 'string'
+    )
+      throw Error('Invalid attachment');
+    const blob = new Blob(
+      [Uint8Array.from(atob(f.bytes), (c) => c.charCodeAt(0))],
+      { type: f.type.slice(0, 100) }
+    );
+    await insert(
+      k,
+      {
+        id: fileId,
+        name: safeName(f.name),
+        type: blob.type,
+        size: blob.size,
+        blob
+      },
+      true
+    );
+  }
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new CustomEvent('board-media', { detail: id }));
+}
+export async function mirrorFiles(
+  install: string,
+  ids: string[],
+  remote: Record<string, string[]>,
+  send: (
+    data: object
+  ) => Promise<{ file?: LocalTransfer; ok?: boolean } | undefined>
+) {
+  const owner = 'this-device',
+    journal = 'linked-files:' + install;
+  const prev = (await get<Record<string, string[]>>(journal, db())) || {};
+  const local = await inventory(owner),
+    next: Record<string, string[]> = {};
+  for (const id of ids) {
+    const onDesk = new Set(local[id]),
+      onToolbar = new Set(remote[id]);
+    for (const fileId of new Set([...onDesk, ...onToolbar])) {
+      const wasShared = prev[id]?.includes(fileId);
+      if (onDesk.has(fileId) !== onToolbar.has(fileId)) {
+        if (onDesk.has(fileId)) {
+          if (wasShared) await applyTransfer(owner, id, fileId);
+          else if (
+            !(
+              await send({
+                id,
+                fileId,
+                put: await localTransfer(owner, id, fileId)
+              })
+            )?.ok
+          )
+            throw Error('Could not copy attachment to Sticky Notes.');
+        } else {
+          if (wasShared) {
+            if (!(await send({ id, fileId, remove: true }))?.ok)
+              throw Error('Could not remove attachment.');
+          } else {
+            const f = (await send({ id, fileId }))?.file;
+            if (!f) throw Error('Could not load attachment from Sticky Notes.');
+            await applyTransfer(owner, id, fileId, f);
+          }
+        }
+        if (wasShared) continue;
+      }
+      (next[id] ??= []).push(fileId);
+    }
+  }
+  await set(journal, next, db());
+}
 export async function localMedia(owner: string, id: string) {
   return read(key(owner, id));
 }

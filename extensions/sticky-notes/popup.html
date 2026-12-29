@@ -166,29 +166,48 @@
       <button id="retry-edit" hidden>Retry save</button>
       <p id="message" role="alert" hidden></p>
       <div class="row" id="undo" hidden>Note deleted<button>Undo</button></div>
-      <div class="row" id="filters">
-        <button id="here">This page <span></span></button>
-        <button id="all">All notes <span></span></button>
-        <button
-          id="find"
-          title="Search all notes"
-          aria-label="Search all notes"
-        >
-          <i data-icon="search"></i>
-        </button>
+      <nav id="library" aria-label="Notes library">
+        <div id="searchBar">
+          <label id="find" for="query"
+            ><i data-icon="search"></i>
+            <input
+              type="search"
+              id="query"
+              placeholder="Find notes"
+              aria-label="Find notes"
+              aria-controls="drawer"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button
+            id="closeSearch"
+            aria-label="Close search"
+            title="Close search"
+            hidden
+          >
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <button id="board"><i data-icon="board"></i>My Board</button>
+      </nav>
+      <div id="drawer" inert>
+        <div>
+          <div class="row" id="filters">
+            <button id="here">This page <span></span></button>
+            <button id="all">All notes <span></span></button>
+            <small id="libraryStatus"></small>
+            <button id="filterOptions" aria-haspopup="dialog" hidden>
+              Filters<i data-icon="down"></i>
+            </button>
+          </div>
+          <div id="notes"></div>
+          <label id="auto"
+            ><span>Show on revisits to <strong></strong></span
+            ><input type="checkbox" role="switch"
+          /></label>
+        </div>
       </div>
-      <input
-        type="search"
-        id="query"
-        placeholder="Search notes or websites"
-        aria-label="Search notes or websites"
-        hidden
-      />
-      <div id="notes"></div>
-      <label id="auto"
-        ><span>Show on revisits to <strong></strong></span
-        ><input type="checkbox" role="switch"
-      /></label>
     </main>
   </body>
 </html>

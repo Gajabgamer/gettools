@@ -22,9 +22,14 @@ const matrix = () =>
   });
 p.setDefaultTimeout(7500);
 try {
-  await p.goto('http://localhost:8794/extensions/desk?app=1#notes', {
-    waitUntil: 'domcontentloaded'
-  });
+  await p.goto(
+    'http://localhost:' +
+      (process.env.STICKY_TEST_PORT || 8794) +
+      '/extensions/desk?app=1#notes',
+    {
+      waitUntil: 'domcontentloaded'
+    }
+  );
   await add('Origin');
   await expect(cards).toHaveCount(1);
   const body = cards.locator('.dn-body');
@@ -54,6 +59,30 @@ try {
     'Inline editing, checklist, click-away, unchanged dimensions and persistence passed'
   );
   const c = await canvas.boundingBox();
+  const at = { x: 422, y: 185 };
+  const level = async (target) =>
+    expect.poll(async () => (await matrix())[2]).toBeCloseTo(target, 4);
+  await p.mouse.move(c.x + at.x, c.y + at.y);
+  await p.mouse.wheel(0, -100);
+  await level(1.2);
+  const [x, y, z] = await matrix();
+  assert(Math.abs(x + at.x * z - at.x) < 1, 'horizontal anchor');
+  assert(Math.abs(y + at.y * z - at.y) < 1, 'vertical anchor');
+  await p.mouse.wheel(0, 100);
+  await level(1);
+  await p.mouse.wheel(0, 100);
+  await level(1 / 1.2);
+  await p.mouse.wheel(0, -100);
+  await level(1);
+  const noteBounds = await body.boundingBox();
+  await p.mouse.move(noteBounds.x + 25, noteBounds.y + 25);
+  await p.mouse.wheel(0, -100);
+  await level(1.2);
+  await p.mouse.wheel(0, 100);
+  await level(1);
+  console.log(
+    'Vertical wheel zoom in and out around the pointer passed on the board and a short note.'
+  );
   const drag = async (x, y, dx, dy, button = 'left') => {
     await p.mouse.move(c.x + x, c.y + y);
     await p.mouse.down({ button });
@@ -100,6 +129,19 @@ try {
   await p.waitForTimeout(200);
   await expect(cards.first()).toBeInViewport();
   await expect(cards.last()).toBeInViewport();
+  +(await p.locator('.nw-percent').click());
+  await level(1);
+  await add('Scroll inside this note\n' + 'More text\n'.repeat(30));
+  const longBody = cards
+    .filter({ hasText: 'Scroll inside this note' })
+    .locator('.dn-body');
+  await longBody.hover();
+  await p.mouse.wheel(0, 100);
+  await expect
+    .poll(() => longBody.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await level(1);
+  console.log('Long notes scroll without zooming the board.');
   console.log(
     'Passed unbounded drag, middle button, two-axis trackpad pan, negative coordinates beyond 50k, camera reload, touch pinch and fit.'
   );
