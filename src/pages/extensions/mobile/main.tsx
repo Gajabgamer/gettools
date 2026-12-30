@@ -1,3 +1,8 @@
+import {
+  TopProgressBar,
+  ErrorBoundary,
+  useNavigationFeedback
+} from '../../../components/experience/Feedback';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Box, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material';
@@ -6,9 +11,27 @@ import { darkTheme, lightTheme } from '../../../config/muiConfig';
 import DeskNotes, { DeskMenu } from '../DeskNotes';
 import InstallDesk from './InstallDesk';
 import './mobile.css';
+import './desktop.css';
+import { SettingsOutlined } from '@mui/icons-material';
 import { standalone } from '../boardLocation';
 
+// Old gallery bookmarks should open the Boards tab without another navigation.
+if (/^\/boards\/?$/.test(location.pathname)) {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const space = fragment.has('device')
+    ? '&space=device'
+    : fragment.has('sync')
+      ? '&space=sync'
+      : '';
+  history.replaceState(
+    history.state,
+    '',
+    '/extensions/desk?app=1' + space + '#boards'
+  );
+}
+
 function DeskApp() {
+  useNavigationFeedback('workspace');
   const [tools, setTools] = useState<HTMLDivElement | null>(null);
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
   const [mode, setMode] = useState(() => {
@@ -37,6 +60,7 @@ function DeskApp() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <TopProgressBar />
       <Box
         className={standalone ? 'desk-app board-app' : 'desk-app'}
         data-todo-dark={dark}
@@ -49,12 +73,32 @@ function DeskApp() {
       >
         {!standalone && (
           <header className="desk-brand">
-            <img src="/images/desk/app-192.png" width="30" height="30" alt="" />
-            <b>
-              Tool<span>so.me</span>
-            </b>
-            <h1>Desk</h1>
-            <Actions persistent label="Desk options">
+            <a className="dj-brand-link" href="#today" aria-label="Desk home">
+              <img
+                src="/images/desk/app-192.png"
+                width="32"
+                height="32"
+                alt=""
+              />
+              <b>
+                Tool<span>so.me</span>
+              </b>
+              <h1>Desk</h1>
+            </a>
+            <Actions
+              persistent
+              label="Desk options"
+              trigger={
+                <>
+                  <SettingsOutlined />
+                  <span>Settings</span>
+                </>
+              }
+            >
+              <a className="dj-phone-trash" href="#trash">
+                <Icon name="note" />
+                Trash
+              </a>
               <div ref={setTools} />
               <InstallDesk compact />
               <button
@@ -84,11 +128,17 @@ function DeskApp() {
         )}
         <main>
           <DeskMenu.Provider value={tools}>
-            <DeskNotes app />
+            <ErrorBoundary>
+              <DeskNotes app />
+            </ErrorBoundary>
           </DeskMenu.Provider>
         </main>
       </Box>
     </ThemeProvider>
   );
 }
-createRoot(document.getElementById('root')!).render(<DeskApp />);
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <DeskApp />
+  </ErrorBoundary>
+);

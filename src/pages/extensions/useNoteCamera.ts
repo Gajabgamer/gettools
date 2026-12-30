@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useCallback } from 'react';
-type View = { x: number; y: number; z: number; w: number; h: number };
+export type View = { x: number; y: number; z: number; w: number; h: number };
 type Point = { x: number; y: number };
 const start: View = { x: 0, y: 0, z: 1, w: 820, h: 520 };
 const clamp = (x: number) => Math.max(0.00001, Math.min(4, x));
@@ -13,7 +13,12 @@ function around(v: View, at: Point, z: number, to = at) {
   };
 }
 // x and y are screen offsets from the board origin. Only card positions sync.
-export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
+export function useNoteCamera(
+  key: string,
+  enabled: boolean,
+  wire: boolean,
+  record?: (before: View, after: View, burst: boolean) => void
+) {
   const canvas = useRef<HTMLDivElement>(null);
   const [view, set] = useState(start),
     current = useRef(start),
@@ -22,8 +27,17 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
   const edge = useRef<(x: number, y: number, step?: () => void) => void>(
     () => {}
   );
-  const go = useCallback((next: View) => {
+  const listener = useRef(record);
+  listener.current = record;
+  const go = useCallback((next: View, intent?: 'burst' | 'zoom') => {
     if (![next.x, next.y, next.z].every(Number.isFinite)) return;
+    const v = current.current;
+    if (
+      intent &&
+      (v.z !== next.z ||
+        (intent === 'zoom' && (v.x !== next.x || v.y !== next.y)))
+    )
+      listener.current?.(v, next, intent === 'burst');
     current.current = next;
     set(next);
   }, []);
@@ -80,7 +94,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
       ) {
         const rate = pinch ? 0.005 : Math.log(1.2) / 100;
         const step = Math.max(-0.7, Math.min(0.7, -e.deltaY * m * rate));
-        go(around(a, local(e), a.z * Math.exp(step)));
+        go(around(a, local(e), a.z * Math.exp(step)), 'burst');
         return;
       }
       go({
@@ -205,7 +219,7 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
           x: (t.x + second.x) / 2,
           y: (t.y + second.y) / 2
         });
-        go(around(a, mid(old), (a.z * dist(p)) / dist(old), mid(p)));
+        go(around(a, mid(old), (a.z * dist(p)) / dist(old), mid(p)), 'burst');
       } else go({ ...a, x: a.x + old.x - p.x, y: a.y + old.y - p.y });
     };
     const end = (e: PointerEvent) => {
@@ -269,6 +283,6 @@ export function useNoteCamera(key: string, enabled: boolean, wire: boolean) {
     edge,
     go,
     magnify: (z: number) =>
-      go(around(view, { x: view.w / 2, y: view.h / 2 }, z))
+      go(around(view, { x: view.w / 2, y: view.h / 2 }, z), 'zoom')
   };
 }

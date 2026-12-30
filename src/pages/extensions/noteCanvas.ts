@@ -488,28 +488,62 @@ export function renderMedium(
           /* optional */
         }
     };
-    const scale = (n: number) => {
+    const snapshot = () => ({
+      mode,
+      zoom,
+      x: view.scrollLeft,
+      y: view.scrollTop
+    });
+    type State = ReturnType<typeof snapshot>;
+    const restore = (s: State) => {
+      mode = s.mode;
+      zoom = s.zoom;
+      redraw();
+      view.scrollTo(s.x, s.y);
+    };
+    const commit = (before: State, burst = false) => {
+      redraw();
+      const after = snapshot();
+      if (before.mode === after.mode && before.zoom === after.zoom) return;
+      frame.dispatchEvent(
+        new CustomEvent('desk-image-zoom', {
+          bubbles: true,
+          composed: true,
+          detail: {
+            key,
+            burst,
+            before: () => restore(before),
+            after: () => restore(after)
+          }
+        })
+      );
+    };
+    const scale = (n: number, burst = false) => {
+      const before = snapshot();
       zoom = Math.max(
         0.08,
         Math.min(8, (img.width / img.naturalWidth || 1) * n)
       );
       mode = 'zoom';
-      redraw();
+      commit(before, burst);
     };
     tool(tools, 'minus', 'Zoom out', () => scale(0.8));
     tool(tools, 'plus', 'Zoom in', () => scale(1.25));
     tool(tools, 'width', 'Fit width', () => {
+      const before = snapshot();
       mode = 'width';
-      redraw();
+      commit(before);
     });
     tool(tools, 'fit', 'Fit note', () => {
+      const before = snapshot();
       mode = 'fit';
-      redraw();
+      commit(before);
     });
     tool(tools, 'one', 'Actual size', () => {
+      const before = snapshot();
       mode = 'zoom';
       zoom = 1;
-      redraw();
+      commit(before);
     });
     const toggle = () => {
       const dialog = frame.closest<HTMLDialogElement>('dialog.ns-expanded');
@@ -526,7 +560,7 @@ export function renderMedium(
       )
         return;
       e.preventDefault();
-      scale(e.deltaY > 0 ? 0.88 : 1.14);
+      scale(e.deltaY > 0 ? 0.88 : 1.14, true);
     };
     view.onpointerdown = (e) => {
       if (

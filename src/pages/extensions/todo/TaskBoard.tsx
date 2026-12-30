@@ -1,3 +1,4 @@
+import { withActivity } from '../../../components/experience/activity';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Change,
@@ -71,11 +72,13 @@ export function Icon({ name }: { name: keyof typeof glyphs }) {
   );
 }
 export function Actions({
+  trigger,
   persistent = false,
   label,
   children
 }: {
   label: string;
+  trigger?: React.ReactNode;
   persistent?: boolean;
   children: React.ReactNode;
 }) {
@@ -141,7 +144,7 @@ export function Actions({
           setOpen(!open);
         }}
       >
-        <Icon name="more" />
+        {trigger || <Icon name="more" />}
       </button>
       {(open || persistent) && (
         <div hidden={!open} className="td-menu">
@@ -600,6 +603,31 @@ export default function TaskBoard({
   );
   const draftRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!document.querySelector('.desk-app')) return;
+    function focusResult() {
+      const id = sessionStorage.getItem('desk.jump.task');
+      if (!id) return;
+      const t = tasks.find((t) => t.id === id && !t.deleted);
+      if (!t) return;
+      sessionStorage.removeItem('desk.jump.task');
+      filter(t.done ? 'Done' : 'All');
+      pick('');
+      search('');
+      show(false);
+      expand(t.id);
+      edit('');
+      requestAnimationFrame(
+        () =>
+          document
+            .querySelector('[data-task-id="' + CSS.escape(t.id) + '"]')
+            ?.scrollIntoView({ block: 'center' })
+      );
+    }
+    focusResult();
+    window.addEventListener('desk-jump-task', focusResult);
+    return () => window.removeEventListener('desk-jump-task', focusResult);
+  }, [tasks]);
   const [date, setDate] = useState(today());
   useEffect(() => {
     const id = setInterval(() => setDate(today()), 30000);
@@ -751,6 +779,8 @@ export default function TaskBoard({
           aria-label="Add"
           title="Add task"
           disabled={!entry.trim() || busy}
+          data-gt-busy={busy && entry.trim() ? '' : undefined}
+          aria-busy={busy}
         >
           <Icon name="plus" />
         </button>
@@ -818,9 +848,9 @@ export default function TaskBoard({
         <div className="td-undo" role="status">
           {undo.label}
           <button
-            onClick={async () => {
+            onClick={withActivity(async () => {
               if (await commit(prior, undo.patch)) offer(null);
-            }}
+            })}
           >
             Undo
           </button>
@@ -847,6 +877,20 @@ export default function TaskBoard({
                       ? 'Trash is empty'
                       : 'No tasks yet'}
           </strong>
+          <button
+            type="button"
+            className="td-start"
+            onClick={() => {
+              search('');
+              pick('');
+              filter('All');
+              draftRef.current?.focus();
+            }}
+          >
+            {query || list || view !== 'All'
+              ? 'Show all tasks'
+              : 'Create a task'}
+          </button>
         </div>
       )}
       {visible.map((t) => {
@@ -915,6 +959,7 @@ export default function TaskBoard({
           <article
             key={t.id}
             className="td-task"
+            data-task-id={t.id}
             data-expanded={expanded}
             data-done={t.done}
             data-editing={editing}
@@ -960,7 +1005,9 @@ export default function TaskBoard({
                 </button>
                 {t.deleted ? (
                   <>
-                    <button onClick={() => void save({ deleted: false })}>
+                    <button
+                      onClick={withActivity(() => save({ deleted: false }))}
+                    >
                       Restore
                     </button>
                     <Action
@@ -1040,7 +1087,7 @@ export default function TaskBoard({
                         <Icon name="star" />
                         {t.starred ? 'Unstar' : 'Star'}
                       </button>
-                      <button onClick={remove}>
+                      <button onClick={withActivity(remove)}>
                         <Icon name="trash" />
                         Trash
                       </button>

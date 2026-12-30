@@ -139,9 +139,11 @@ export default function ToolContent<T extends FormikValues, I>({
                       size="large"
                       variant="contained"
                       disabled={!isValid || !review.ready || review.busy}
+                      aria-busy={review.busy}
+                      data-gt-busy={review.busy ? '' : undefined}
                       onClick={() => changeView(true)}
                     >
-                      {review.busy ? 'Processing…' : review.label}
+                      {review.label}
                     </Button>
                   </Stack>
                 )}

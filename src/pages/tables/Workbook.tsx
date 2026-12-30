@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import { useMemo, useState } from 'react';
 import {
   Dialog,
@@ -179,7 +180,7 @@ export function Workbook({
         <Button
           disabled={busy || !parts || !order.length}
           variant="contained"
-          onClick={save}
+          onClick={withActivity(save)}
         >
           Download workbook
         </Button>

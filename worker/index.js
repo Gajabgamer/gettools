@@ -205,7 +205,8 @@ export default {
     if (/^\/owner(?:\.html)?\/?$/i.test(pathname)) return jsonRes(404, {});
 
     if (
-      url.origin === 'https://toolso.me' &&
+      (url.origin === 'https://toolso.me' ||
+        (['localhost','127.0.0.1'].includes(url.hostname) && pathname.startsWith('/api/blog'))) &&
       request.method === 'GET' &&
       /^\/(?:sitemap\.xml|(?:api\/)?blog(?:\/[a-z0-9-]+)?|blog-covers\/[a-z0-9-]+\.webp)$/.test(
         pathname

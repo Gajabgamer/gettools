@@ -1,3 +1,4 @@
+import { withActivity } from './components/experience/activity';
 import { News, CoverTools, Share, Story } from './EditorialTools';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -573,14 +574,14 @@ export default function Studio({ api }: { api: Client }) {
                     onChange={(e) => write(e.target.value)}
                   />
                   <Button
-                    onClick={() =>
+                    onClick={withActivity(() =>
                       run(async () => {
                         const data = await api('studio.assist', {
                           idea: [post.title, post.description, notes].join('\n')
                         });
                         suggest(data.suggestion);
                       })
-                    }
+                    )}
                     disabled={!post.title || !notes.trim()}
                     variant="outlined"
                   >
@@ -588,7 +589,7 @@ export default function Studio({ api }: { api: Client }) {
                   </Button>
                   <Button
                     disabled={!post.body.trim()}
-                    onClick={() =>
+                    onClick={withActivity(() =>
                       run(async () => {
                         const data = await api('studio.assist', {
                           mode: 'rewrite',
@@ -597,7 +598,7 @@ export default function Studio({ api }: { api: Client }) {
                         });
                         suggest(data.suggestion);
                       })
-                    }
+                    )}
                   >
                     Rewrite for clarity
                   </Button>

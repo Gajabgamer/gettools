@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import { useState, useEffect, useRef } from 'react';
 import { Button, Checkbox, FormControlLabel } from '@mui/material';
 import { parse, download, csv, Grid } from './engine';
@@ -428,7 +429,7 @@ export function PackRun({
             <>
               <Button
                 variant="contained"
-                onClick={() =>
+                onClick={withActivity(() =>
                   download(
                     grid,
                     'xlsx',
@@ -436,12 +437,14 @@ export function PackRun({
                     'toolso-me-' + kind,
                     result.parts
                   ).catch((e) => fail(e.message))
-                }
+                )}
               >
                 Download Excel
               </Button>
               <Button
-                onClick={() => zip(result.parts).catch((e) => fail(e.message))}
+                onClick={withActivity(() =>
+                  zip(result.parts).catch((e) => fail(e.message))
+                )}
               >
                 Download CSV zip
               </Button>

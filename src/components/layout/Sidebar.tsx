@@ -560,7 +560,7 @@ export default function Sidebar({
           width: desktopOpen ? SIDEBAR_WIDTH : 0,
           flexShrink: 0,
           overflow: 'hidden',
-          transition: 'width 180ms ease'
+          transition: 'none'
         }}
       >
         <Box
@@ -571,7 +571,7 @@ export default function Sidebar({
             bottom: 0,
             width: SIDEBAR_WIDTH,
             transform: desktopOpen ? 'translateX(0)' : 'translateX(-100%)',
-            transition: 'transform 180ms ease',
+            transition: desktopOpen ? 'transform 180ms ease' : 'none',
             zIndex: 1100
           }}
         >

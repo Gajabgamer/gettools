@@ -1,6 +1,7 @@
+import { Pending } from '../experience/Feedback';
 import { FileWorkflow } from '../ToolLayout';
 import { ContinueWith } from '../input/UploadPanel';
-import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import React, { useContext } from 'react';
 import InputHeader from '../InputHeader';
 import greyPattern from '@assets/grey-pattern.png';
@@ -121,10 +122,10 @@ export default function ToolFileResult({
               height: '100%'
             }}
           >
-            <CircularProgress size={28} />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              {loadingText || t('toolFileResult.loading')}
-            </Typography>
+            <Pending
+              kind="result"
+              label={loadingText || t('toolFileResult.loading')}
+            />
           </Box>
         ) : preview ? (
           <Box

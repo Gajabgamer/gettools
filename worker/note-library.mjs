@@ -102,9 +102,16 @@ function tick(kv) {
 
 function purge(kv, id) {
   const w = kv.get('workspace');
-  if (w?.value.nodes[id]) {
-    delete w.value.nodes[id];
-    w.value.edges = w.value.edges.filter((e) => e.a !== id && e.b !== id);
+  const removed = new Set(
+    Object.keys(w?.value.nodes || {}).filter(
+      (k) => k === id || w.value.nodes[k].source === id
+    )
+  );
+  if (removed.size) {
+    for (const key of removed) delete w.value.nodes[key];
+    w.value.edges = w.value.edges.filter(
+      (e) => !removed.has(e.a) && !removed.has(e.b)
+    );
     w.rev++;
     kv.put('workspace', w);
   }

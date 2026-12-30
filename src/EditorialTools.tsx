@@ -1,3 +1,4 @@
+import { withActivity } from './components/experience/activity';
 import { useState } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import type { BlogPost } from './data/blog';
@@ -159,11 +160,11 @@ export function CoverTools({
           <Button
             variant="outlined"
             disabled={!query.trim()}
-            onClick={() =>
+            onClick={withActivity(() =>
               run(async () =>
                 list((await api('studio.photos', { query })).photos)
               )
-            }
+            )}
           >
             Find photos
           </Button>
@@ -204,7 +205,7 @@ export function CoverTools({
                 </Button>
                 <Button
                   size="small"
-                  onClick={() =>
+                  onClick={withActivity(() =>
                     run(async () => {
                       const res = await fetch(photo.url + '?w=1600', {
                         credentials: 'omit',
@@ -223,7 +224,7 @@ export function CoverTools({
                       );
                       list(undefined);
                     })
-                  }
+                  )}
                 >
                   Use photo
                 </Button>
@@ -259,7 +260,7 @@ export function CoverTools({
           <Button
             variant="outlined"
             disabled={!prompt.trim() && !post.title.trim()}
-            onClick={() =>
+            onClick={withActivity(() =>
               run(async () =>
                 show(
                   (
@@ -269,7 +270,7 @@ export function CoverTools({
                   ).image
                 )
               )
-            }
+            )}
           >
             Generate cover
           </Button>
@@ -287,7 +288,7 @@ export function CoverTools({
                 }}
               />
               <Button
-                onClick={() =>
+                onClick={withActivity(() =>
                   run(async () => {
                     const data = Uint8Array.from(atob(preview), (c) =>
                       c.charCodeAt(0)
@@ -300,7 +301,7 @@ export function CoverTools({
                     );
                     show('');
                   })
-                }
+                )}
               >
                 Use illustration
               </Button>

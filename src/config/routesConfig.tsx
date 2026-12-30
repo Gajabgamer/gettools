@@ -4,20 +4,16 @@ import { USE_CASES } from '../data/useCases';
 import { INFO_PAGES } from '../data/legalPages';
 
 import { Helmet } from 'react-helmet';
-import { Box, Typography, Link } from '@mui/material';
-
-function NotFound() {
+import { MissingContent } from '../components/experience/Frames';
+export function NotFoundPage() {
   return (
-    <Box component="section" sx={{ py: 6, textAlign: 'center' }}>
+    <>
       <Helmet>
         <title>Page not found | Toolso.me</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Page not found
-      </Typography>
-      <Link href="/">Browse all tools</Link>
-    </Box>
+      <MissingContent />
+    </>
   );
 }
 
@@ -98,7 +94,7 @@ const routes: RouteObject[] = [
   })),
   {
     path: '*',
-    element: <NotFound />
+    element: <NotFoundPage />
   }
 ];
 

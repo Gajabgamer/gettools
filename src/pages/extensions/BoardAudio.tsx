@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Dialog,
@@ -178,7 +179,7 @@ export function BoardAudio({
                 variant="contained"
                 disabled={status !== 'idle'}
                 startIcon={<MicNoneRounded />}
-                onClick={() => void record()}
+                onClick={withActivity(() => record())}
               >
                 Record voice note
               </Button>
@@ -222,7 +223,7 @@ export function BoardAudio({
           <Button
             variant="contained"
             disabled={saving || !name.trim()}
-            onClick={async () => {
+            onClick={withActivity(async () => {
               change('saving');
               try {
                 const ext = file.type.includes('mp4')
@@ -241,7 +242,7 @@ export function BoardAudio({
                 change('idle');
                 warn('Audio could not be saved. Try again.');
               }
-            }}
+            })}
           >
             Add to board
           </Button>

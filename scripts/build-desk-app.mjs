@@ -73,7 +73,7 @@ const standalone = original
       return '<style>' + css + '</style>';
     }
   )
-  .replace('</body>', '<script async src="' + boot + '"></script></body>');
+  .replace('</body>', '<script src="' + boot + '"></script></body>');
 writeFileSync(documentPath, standalone);
 const shell = standalone.replace(
   '<html lang="en"',

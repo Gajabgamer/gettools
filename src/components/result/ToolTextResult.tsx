@@ -1,11 +1,12 @@
-import { Box, CircularProgress, TextField, Typography } from '@mui/material';
+import { Pending } from '../experience/Feedback';
+import { Box, TextField, Typography } from '@mui/material';
 import React, { useContext } from 'react';
 import { CustomSnackBarContext } from '../../contexts/CustomSnackBarContext';
 import InputHeader from '../InputHeader';
 import ResultFooter from './ResultFooter';
 import { replaceSpecialCharacters } from '@utils/string';
 import mime from 'mime';
-import { globalInputHeight } from '../../config/uiConfig';
+
 import { useTranslation } from 'react-i18next';
 
 export default function ToolTextResult({
@@ -24,7 +25,7 @@ export default function ToolTextResult({
   const { t } = useTranslation();
   const { showSnackBar } = useContext(CustomSnackBarContext);
   const handleCopy = () => {
-    navigator.clipboard
+    return navigator.clipboard
       .writeText(value)
       .then(() => showSnackBar(t('toolTextResult.copied'), 'success'))
       .catch((err) => {
@@ -51,22 +52,12 @@ export default function ToolTextResult({
   return (
     <Box>
       <InputHeader title={title || t('toolTextResult.result')} />
-      {loading ? (
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: globalInputHeight
-          }}
-        >
-          <CircularProgress />
-          <Typography variant="body2" sx={{ mt: 2 }}>
-            {t('toolTextResult.loading')}
-          </Typography>
-        </Box>
-      ) : (
+      <Box position="relative">
+        {loading && (
+          <Box sx={{ position: 'absolute', inset: 0, p: 2 }}>
+            <Pending kind="result" label={t('toolTextResult.loading')} />
+          </Box>
+        )}
         <TextField
           value={
             keepSpecialCharacters ? value : replaceSpecialCharacters(value)
@@ -74,6 +65,7 @@ export default function ToolTextResult({
           fullWidth
           multiline
           sx={{
+            visibility: loading ? 'hidden' : 'visible',
             '&.MuiTextField-root': {
               backgroundColor: 'background.paper'
             }
@@ -81,7 +73,7 @@ export default function ToolTextResult({
           rows={10}
           inputProps={{ 'data-testid': 'text-result' }}
         />
-      )}
+      </Box>
       <ResultFooter handleCopy={handleCopy} handleDownload={handleDownload} />
     </Box>
   );

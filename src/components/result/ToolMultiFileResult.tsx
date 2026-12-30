@@ -1,10 +1,5 @@
-import {
-  Box,
-  CircularProgress,
-  Typography,
-  useTheme,
-  Button
-} from '@mui/material';
+import { Pending } from '../experience/Feedback';
+import { Box, Typography, useTheme, Button } from '@mui/material';
 import InputHeader from '../InputHeader';
 import greyPattern from '@assets/grey-pattern.png';
 import { globalInputHeight } from '../../config/uiConfig';
@@ -96,10 +91,10 @@ export default function ToolMultiFileResult({
               height: '100%'
             }}
           >
-            <CircularProgress size={28} />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              {loadingText || t('toolMultiFileResult.loading')}
-            </Typography>
+            <Pending
+              kind="result"
+              label={loadingText || t('toolMultiFileResult.loading')}
+            />
           </Box>
         ) : value.length > 0 ? (
           value.map((file, idx) => {

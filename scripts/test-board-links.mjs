@@ -45,8 +45,8 @@ try {
   await btn(owner, 'Save note').click();
   await expect(owner.locator('article')).toContainText('Packing checklist');
   await btn(owner, 'Share').click();
-  await btn(owner, 'Copy board').click();
-  await btn(owner, 'Anyone with link').click();
+  await btn(owner, 'Create private copy').click();
+  await btn(owner, 'Public view').click();
   await owner.getByLabel('Start at my current view').check();
   await btn(owner, 'Create link').click();
   const link = owner.getByLabel('Share link', { exact: true });
@@ -66,7 +66,7 @@ try {
   await visitor.reload({ waitUntil: 'domcontentloaded' });
   await expect(visitor.getByRole('status')).toContainText('unavailable');
   await expect(visitor.locator('article')).toHaveCount(0);
-  await btn(owner, 'Share Shared notes').click();
+  await btn(owner, 'Invite').click();
   await btn(owner, 'Edit text and style').click();
   await btn(owner, 'Create link').click();
   const editor = await open(await link.inputValue());

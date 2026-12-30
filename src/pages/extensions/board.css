@@ -9,8 +9,7 @@
 .board-app .dn:not(:has(.bw-stage)) {
   padding-top: 36px;
 }
-.bw-return,
-.bw-gallery a {
+.bw-return {
   text-decoration: none;
   color: inherit;
 }
@@ -104,8 +103,7 @@ body:has(.bw-stage) {
   letter-spacing: -0.65px;
   font-size: 16px;
 }
-.bw-logo b span,
-.bw-gallery-head a {
+.bw-logo b span {
   color: var(--accent);
 }
 .bw-stage button.bw-title {
@@ -434,21 +432,6 @@ body:has(.bw-stage) {
   font-size: 14px;
   line-height: 1.6;
 }
-.bw-gallery-head,
-.bw-gallery-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.bw-gallery-head a,
-.bw-gallery-title button {
-  margin-left: auto;
-}
-.bw-gallery-head {
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
 .bw-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
@@ -505,7 +488,7 @@ body:has(.bw-stage) {
     display: none;
   }
   .bw-stage .bw-identity {
-    max-width: calc(100vw - 165px);
+    max-width: calc(100% - 172px);
     padding-left: 7px;
   }
   .bw-stage button.bw-title {
@@ -581,7 +564,7 @@ body:has(.bw-stage) {
     display: none;
   }
   .bw-stage .bw-identity {
-    max-width: calc(100vw - 135px);
+    max-width: calc(100% - 145px);
   }
 }
 

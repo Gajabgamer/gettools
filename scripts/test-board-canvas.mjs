@@ -91,9 +91,9 @@ try {
   await button('Group').click();
   await expect(button('Ungroup')).toBeVisible();
   await button('Frame selection').click();
-  await button('Edit object').click();
-  await page.getByLabel('Text', { exact: true }).fill('Before we leave');
-  await button('Save').click();
+  await button('Style frame').click();
+  await page.getByLabel('Frame name', { exact: true }).fill('Before we leave');
+  await button('Apply').click();
   await expect(page.locator('.MuiDialog-root')).toHaveCount(0);
   await page.mouse.click(840, 680);
   await button('Minimap').click();
@@ -148,7 +148,7 @@ try {
     if (width === 390) await snap('phone');
   }
   await page.getByRole('link', { name: 'All boards' }).click();
-  await expect(page.locator('.bw-tiles')).toContainText('Weekend hike');
+  await expect(page.locator('.dj-tiles')).toContainText('Weekend hike');
   assert.deepEqual(errors, []);
   console.log(
     'Passed Desk navigation, cards, connectors, marquee, group, frame, search, zoom, reload, mobile layout and gallery.'

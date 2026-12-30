@@ -80,13 +80,14 @@ async function notify(
   await cue;
   return issues.join(' ');
 }
+export const demoPreferences: Preferences = {
+  ...defaults,
+  mode: 'custom',
+  custom: 10
+};
 export function webPort(account?: string, demo = false): Port {
   let sample = blank(),
-    options = {
-      ...defaults,
-      mode: 'custom' as const,
-      custom: 10
-    } as Preferences;
+    options = { ...demoPreferences };
   const prefs = () => (demo ? options : { ...defaults, ...get('prefs', {}) });
   let owner = '';
   const device = () => {

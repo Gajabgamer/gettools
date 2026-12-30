@@ -1,3 +1,4 @@
+import { withActivity } from '../../../components/experience/activity';
 import React, {
   useCallback,
   useEffect,
@@ -16,7 +17,7 @@ import {
   type Command,
   type Preferences
 } from './clock';
-import { webPort, type View, type Port } from './client';
+import { demoPreferences, webPort, type View, type Port } from './client';
 import { unlock, customTone } from './tones';
 import './timer.css';
 
@@ -87,7 +88,7 @@ export default function Timer({
   );
   const [data, set] = useState<View>({
     timer: blank(),
-    prefs: defaults,
+    prefs: demo ? demoPreferences : defaults,
     owner: '',
     shared: false,
     now: Date.now()
@@ -466,8 +467,8 @@ export default function Timer({
             <>
               <button
                 className="tm-field"
-                onClick={() =>
-                  void attempt(async () => {
+                onClick={withActivity(() =>
+                  attempt(async () => {
                     if (p.floating) {
                       await save({ floating: false, alerts: false });
                       return;
@@ -477,7 +478,7 @@ export default function Timer({
                     await save({ alerts: false });
                     await task();
                   })
-                }
+                )}
               >
                 <span>
                   {p.floating
@@ -493,15 +494,15 @@ export default function Timer({
               {extension && (
                 <button
                   className="tm-secondary"
-                  onClick={() =>
-                    void attempt(async () => {
+                  onClick={withActivity(() =>
+                    attempt(async () => {
                       if (p.floating) {
                         const ok = await port.enable();
                         if (!ok) throw Error('System notifications blocked.');
                         await save({ floating: false, alerts: true });
                       } else await save({ floating: true, alerts: false });
                     })
-                  }
+                  )}
                 >
                   {p.floating
                     ? 'Use system notifications'
@@ -543,11 +544,11 @@ export default function Timer({
               <div className="tm-choices">
                 {!muted && p.tone !== 'System default' && (
                   <button
-                    onClick={() =>
-                      void attempt(async () => {
+                    onClick={withActivity(() =>
+                      attempt(async () => {
                         await port.test(true);
                       })
-                    }
+                    )}
                   >
                     <Glyph name="speaker" />
                     Preview
@@ -555,8 +556,8 @@ export default function Timer({
                 )}
                 <button
                   className="tm-primary"
-                  onClick={() =>
-                    void attempt(async () => {
+                  onClick={withActivity(() =>
+                    attempt(async () => {
                       answer(null);
                       if (!extension && customTone(p))
                         void unlock().catch(() => {});
@@ -565,7 +566,7 @@ export default function Timer({
                       if (issue) throw Error(issue);
                       test(true);
                     })
-                  }
+                  )}
                 >
                   Test alert
                 </button>
@@ -604,13 +605,13 @@ export default function Timer({
                   </small>
                   <button
                     className="tm-secondary"
-                    onClick={() =>
-                      void attempt(async () => {
+                    onClick={withActivity(() =>
+                      attempt(async () => {
                         if (!p.alerts && !data.push) await permission();
                         await port.push!(data.pushKey!, !data.push);
                         await task();
                       })
-                    }
+                    )}
                   >
                     {data.push
                       ? 'Disable background alerts'
@@ -638,13 +639,13 @@ export default function Timer({
               {port.connect && (
                 <button
                   className="tm-secondary"
-                  onClick={() =>
-                    void attempt(async () => {
+                  onClick={withActivity(() =>
+                    attempt(async () => {
                       await port.connect!(data.shared);
                       setConnection(!data.shared);
                       await task();
                     })
-                  }
+                  )}
                 >
                   <Glyph name="cloud" />
                   {data.shared ? 'Disconnect Desk' : 'Connect to Desk'}
@@ -750,7 +751,9 @@ export default function Timer({
                 <button
                   key={n}
                   aria-pressed={p.custom === n * 60}
-                  onClick={() => void attempt(() => save({ custom: n * 60 }))}
+                  onClick={withActivity(() =>
+                    attempt(() => save({ custom: n * 60 }))
+                  )}
                 >
                   {n}m
                 </button>
@@ -780,6 +783,8 @@ export default function Timer({
               <button
                 className="tm-primary"
                 disabled={busy || !data.owner}
+                aria-busy={busy}
+                data-gt-busy={busy ? '' : undefined}
                 onClick={() =>
                   running && !ended
                     ? act({ type: 'pause' })
@@ -803,7 +808,7 @@ export default function Timer({
           )}
           {offer && !ended && !p.alerts && !p.floating && (
             <div className="tm-offer">
-              <button onClick={() => void attempt(permission)}>
+              <button onClick={withActivity(() => attempt(permission))}>
                 <Glyph name="bell" />
                 Enable alerts
               </button>

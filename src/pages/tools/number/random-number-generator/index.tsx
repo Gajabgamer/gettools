@@ -206,9 +206,10 @@ export default function RandomNumberGenerator({
             </Alert>
           )}
 
-          {result && (
+          {!error && (
             <ToolTextResult
               title={t('randomNumberGenerator.result.title')}
+              loading={!result}
               value={formattedResult}
             />
           )}

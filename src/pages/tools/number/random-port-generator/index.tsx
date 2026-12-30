@@ -215,9 +215,10 @@ export default function RandomPortGenerator({
             </Alert>
           )}
 
-          {result && (
+          {!error && (
             <ToolTextResult
               title={t('randomPortGenerator.result.title')}
+              loading={!result}
               value={formattedResult}
             />
           )}

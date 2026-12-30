@@ -1,3 +1,4 @@
+import { Pending } from '../../components/experience/Feedback';
 import { AgentPanel } from './AgentPanel';
 import { address, cellAction } from './cellActions';
 import type { Range } from './context';
@@ -533,7 +534,7 @@ export function Assistant(p: Props) {
           </p>
         ))}
         {receipt && <small className="ts-proof">{receipt}</small>}
-        {busy && <p>Working…</p>}
+        {busy && <Pending kind="result" label="Preparing preview" />}
         {!!offer.length && (
           <Button
             onClick={() => {

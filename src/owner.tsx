@@ -1,3 +1,9 @@
+import { withActivity } from './components/experience/activity';
+import {
+  Pending,
+  ErrorBoundary,
+  TopProgressBar
+} from './components/experience/Feedback';
 import { lazy, Suspense } from 'react';
 const Studio = lazy(() => import('./studio'));
 const studio = location.pathname === '/admin/studio';
@@ -600,7 +606,7 @@ function Owner() {
                   aria-label="Refresh"
                   sx={{ display: studio ? 'none' : 'inline-flex' }}
                   disabled={busy}
-                  onClick={refresh}
+                  onClick={withActivity(refresh)}
                 >
                   <Refresh />
                 </IconButton>
@@ -625,7 +631,7 @@ function Owner() {
         )}
         {report ? (
           studio ? (
-            <Suspense fallback={<LinearProgress />}>
+            <Suspense fallback={<Pending kind="form" />}>
               <Studio api={api} />
             </Suspense>
           ) : (
@@ -658,4 +664,9 @@ function Owner() {
     </ThemeProvider>
   );
 }
-createRoot(document.getElementById('root')!).render(<Owner />);
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <TopProgressBar />
+    <Owner />
+  </ErrorBoundary>
+);

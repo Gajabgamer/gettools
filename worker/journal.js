@@ -198,14 +198,14 @@ export async function journal(request, env, stub) {
           );
         }
       })
-      .on('#root', {
+      .on('#root main', {
         element(el) {
           el.setInnerContent(
-            '<main class="gt-static-seo"><a href="/blog">Blog</a><h1>' +
+            '<a href="/blog">Blog</a><h1>' +
               escape(p.title) +
               '</h1><p>' +
               escape(p.description) +
-              '</p><img style="max-width:100%" src="' +
+              '</p><img style="width:100%;aspect-ratio:1200/690;object-fit:cover" src="' +
               escape(p.cover) +
               '" alt="' +
               escape(p.coverAlt) +
@@ -221,7 +221,7 @@ export async function journal(request, env, stub) {
                   : '') +
               '<article>' +
               render(marked.lexer(p.body)) +
-              '</article></main>',
+              '</article>',
             { html: true }
           );
         }
