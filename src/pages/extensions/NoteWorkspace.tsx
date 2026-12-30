@@ -5039,7 +5039,10 @@ function GuestCanvas({
           </div>
         </div>
         {(!board || !Object.values(positions).length) && (
-          <div className="bw-welcome" role="status">
+          <div
+            className="bw-welcome"
+            role={problem || board ? 'status' : undefined}
+          >
             {problem ||
               (!board ? (
                 <Pending kind="result" label="Opening shared board" />

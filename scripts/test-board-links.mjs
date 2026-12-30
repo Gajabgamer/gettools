@@ -64,7 +64,9 @@ try {
   await btn(owner, 'Revoke').click();
   await expect(btn(owner, 'Revoke')).toHaveCount(0);
   await visitor.reload({ waitUntil: 'domcontentloaded' });
-  await expect(visitor.getByRole('status')).toContainText('unavailable');
+  await expect(
+    visitor.getByRole('status').filter({ hasText: 'unavailable' })
+  ).toBeVisible();
   await expect(visitor.locator('article')).toHaveCount(0);
   await btn(owner, 'Invite').click();
   await btn(owner, 'Edit text and style').click();
