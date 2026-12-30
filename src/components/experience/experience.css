@@ -142,7 +142,7 @@ body {
   grid-template-rows: 58px 48px 14px;
 }
 .gt-clipboard .gt-tool-header {
-  grid-template-rows: 63px 14px;
+  grid-template-rows: 40px 63px 14px;
 }
 .gt-tool-header > .gt-lines {
   height: 63px;
@@ -597,7 +597,7 @@ body {
   gap: 16px;
 }
 .gt-clipboard .gt-tool-header {
-  min-height: 122px;
+  min-height: 170px;
 }
 .gt-clipboard .gt-panel {
   border-radius: 14px;

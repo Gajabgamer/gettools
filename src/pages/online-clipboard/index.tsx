@@ -664,6 +664,13 @@ export default function OnlineClipboardPage({
 
           {/* Centered Hero */}
           <Box textAlign="center" mt={2} mb={3}>
+            <img
+              src="/images/extensions/icons/online-clipboard.png"
+              alt=""
+              width={40}
+              height={40}
+              style={{ display: 'block', margin: '0 auto 8px' }}
+            />
             <Typography
               variant="h1"
               sx={{
