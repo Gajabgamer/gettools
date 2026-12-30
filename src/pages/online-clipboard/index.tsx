@@ -663,7 +663,12 @@ export default function OnlineClipboardPage({
           />
 
           {/* Centered Hero */}
-          <Box textAlign="center" mt={2} mb={3}>
+          <Box
+            textAlign="center"
+            mt={2}
+            mb={3}
+            sx={{ '& .MuiButton-startIcon': { width: 18 } }}
+          >
             <img
               src="/images/extensions/icons/online-clipboard.png"
               alt=""
@@ -744,16 +749,18 @@ export default function OnlineClipboardPage({
                   '&:hover': { borderColor: theme.palette.primary.main }
                 }}
               >
-                <Icon
-                  icon={card.icon}
-                  fontSize={22}
-                  style={{
-                    color: active
-                      ? theme.palette.primary.main
-                      : theme.palette.text.secondary,
-                    marginBottom: 4
-                  }}
-                />
+                <Box aria-hidden="true" sx={{ height: 27 }}>
+                  <Icon
+                    icon={card.icon}
+                    fontSize={22}
+                    style={{
+                      color: active
+                        ? theme.palette.primary.main
+                        : theme.palette.text.secondary,
+                      marginBottom: 4
+                    }}
+                  />
+                </Box>
                 <Typography
                   sx={{
                     fontWeight: 600,
@@ -815,19 +822,21 @@ export default function OnlineClipboardPage({
         }}
       >
         <ToggleButton value="send">
-          <Icon
-            icon="lucide:arrow-up"
-            fontSize={16}
-            style={{ marginRight: 6 }}
-          />
+          <span
+            aria-hidden="true"
+            style={{ width: 16, height: 16, marginRight: 6 }}
+          >
+            <Icon icon="lucide:arrow-up" fontSize={16} />
+          </span>
           Send
         </ToggleButton>
         <ToggleButton value="retrieve">
-          <Icon
-            icon="lucide:arrow-down"
-            fontSize={16}
-            style={{ marginRight: 6 }}
-          />
+          <span
+            aria-hidden="true"
+            style={{ width: 16, height: 16, marginRight: 6 }}
+          >
+            <Icon icon="lucide:arrow-down" fontSize={16} />
+          </span>
           Retrieve
         </ToggleButton>
       </ToggleButtonGroup>
