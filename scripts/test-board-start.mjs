@@ -57,6 +57,15 @@ try {
   release();
   await expect(ready).toBeVisible();
   console.log('Stalled download offered recovery and late completion worked');
+  const bootScript = /\/assets\/workspace-start-[a-f0-9]{16}\.js$/;
+  await p.route(bootScript, (r) => r.abort());
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  const retryLink = p.getByRole('link', { name: 'Try again' });
+  await expect(retryLink).toBeVisible({ timeout: 16000 });
+  await p.unroute(bootScript);
+  await retryLink.click();
+  await expect(ready).toBeVisible({ timeout: 9000 });
+  console.log('Recovery link worked even when the loader script was missing');
   const offline = await browser.newPage();
   await offline.goto(origin + '/extensions/desk?app=1#notes', {
     waitUntil: 'domcontentloaded'
@@ -71,7 +80,15 @@ try {
   await offline.context().setOffline(true);
   await offline.reload({ waitUntil: 'domcontentloaded' });
   await expect(note).toBeVisible();
-  console.log('Offline Desk still starts from cached assets');
+  await offline
+    .getByRole('navigation', { name: 'Desk tools' })
+    .getByRole('link', { name: 'Boards', exact: true })
+    .click();
+  await expect(offline.getByText(/Reconnect to open Boards/)).toBeVisible();
+  await expect(offline).toHaveURL(/extensions\/desk/);
+  console.log(
+    'Offline Desk starts from cached assets and explains board access.'
+  );
 } finally {
   await browser.close();
 }

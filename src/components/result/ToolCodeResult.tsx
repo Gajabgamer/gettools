@@ -1,10 +1,11 @@
-import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
+import { Pending } from '../experience/Feedback';
+import { Box, Typography, useTheme } from '@mui/material';
 import React, { useContext } from 'react';
 import { CustomSnackBarContext } from '../../contexts/CustomSnackBarContext';
 import InputHeader from '../InputHeader';
 import ResultFooter from './ResultFooter';
 import { useTranslation } from 'react-i18next';
-import Editor from '@monaco-editor/react';
+import Editor from '../experience/CodeEditor';
 import mime from 'mime';
 import {
   globalInputHeight,
@@ -29,7 +30,7 @@ export default function ToolCodeResult({
   const theme = useTheme();
 
   const handleCopy = () => {
-    navigator.clipboard
+    return navigator.clipboard
       .writeText(value)
       .then(() => showSnackBar(t('toolTextResult.copied'), 'success'))
       .catch((err) => {
@@ -76,10 +77,7 @@ export default function ToolCodeResult({
               justifyContent: 'center'
             }}
           >
-            <CircularProgress />
-            <Typography variant="body2" sx={{ mt: 2 }}>
-              {t('toolTextResult.loading')}
-            </Typography>
+            <Pending kind="result" label={t('toolTextResult.loading')} />
           </Box>
         ) : (
           <Box

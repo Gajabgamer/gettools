@@ -4,7 +4,7 @@ import { CustomSnackBarContext } from '../../contexts/CustomSnackBarContext';
 import InputHeader from '../InputHeader';
 import InputFooter from './InputFooter';
 import { useTranslation } from 'react-i18next';
-import Editor from '@monaco-editor/react';
+import Editor from '../experience/CodeEditor';
 import {
   globalInputHeight,
   codeInputHeightOffset
@@ -27,7 +27,7 @@ export default function ToolCodeInput({
   const theme = useTheme();
 
   const handleCopy = () => {
-    navigator.clipboard
+    return navigator.clipboard
       .writeText(value)
       .then(() => showSnackBar(t('toolTextInput.copied'), 'success'))
       .catch((err) => {

@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {createRequire} from 'node:module';
 import { transformSync } from 'esbuild';
 import { marked } from 'marked';
 
@@ -32,7 +35,13 @@ if (!fs.existsSync(BASE_HTML_PATH)) {
   process.exit(1);
 }
 
-const baseHtml = fs.readFileSync(BASE_HTML_PATH, 'utf8');
+const frameSource=fs.readFileSync('src/components/experience/Frames.tsx','utf8');
+const frameModule={exports:{}};
+vm.runInNewContext(transformSync(frameSource,{loader:'tsx',format:'cjs'}).code,{module:frameModule,require:createRequire(import.meta.url)});
+const {PublicStart,MissingContent,Brand}=frameModule.exports;
+const render=(component,props={})=>renderToStaticMarkup(React.createElement(component,props));
+const critical=transformSync(fs.readFileSync('src/components/experience/experience.css','utf8'),{loader:'css',minify:true}).code;
+const baseHtml = fs.readFileSync(BASE_HTML_PATH, 'utf8').replace('</head>','<style>'+critical+'</style></head>');
 
 // Load EN locale JSONs
 const locales = {};
@@ -153,8 +162,9 @@ function loadBlogPosts() {
   return posts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 
-function wrapStaticShell(innerHtml) {
-  return `<main class="gt-static-seo" style="max-width:1120px;margin:0 auto;padding:24px 20px;font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55">${innerHtml}</main>`;
+function wrapStaticShell(innerHtml, route) {
+  if(route==='/404')return '<header class="gt-head"><a href="/">'+render(Brand)+'</a><a href="/guides">Guides</a></header><main>'+render(MissingContent)+'</main><footer class="gt-head"><a href="/">All tools</a><a href="/blog">Blog</a></footer>';
+  return render(PublicStart,{path:route})+'<div class="gt-start-error" role="alert">'+render(Brand)+'<span>This page is taking longer than usual.</span><a class="gt-primary" href="">Try Again</a></div><main class="gt-static-seo">'+innerHtml+'</main>';
 }
 
 function injectHeadAndBody(route, metaTitle, metaDesc, jsonLdObj, bodyHtml) {
@@ -185,10 +195,14 @@ function injectHeadAndBody(route, metaTitle, metaDesc, jsonLdObj, bodyHtml) {
     `<link rel="canonical" href="${canonical}" />\n  <script type="application/ld+json">${JSON.stringify(jsonLdObj)}</script>`
   );
 
+  if(['/extensions/to-do','/extensions/timer','/extensions/desk'].includes(route)){
+    const font=fs.readdirSync(path.join(DIST_DIR,'assets')).find(name=>/^dm-sans-.*\.woff2$/.test(name));
+    if(font) html=html.replace('</head>','<link rel="preload" as="font" type="font/woff2" href="/assets/'+font+'" crossorigin></head>');
+  }
   // Inject real semantic HTML inside <div id="root">...</div>
   html = html.replace(
     /<div id="root"><\/div>/i,
-    `<div id="root">${wrapStaticShell(bodyHtml)}</div>`
+    `<div id="root">${wrapStaticShell(bodyHtml,route)}</div>`
   );
 
   // Let react-helmet replace prerendered tags on mount and client navigation.
@@ -1026,7 +1040,7 @@ const missing = injectHeadAndBody('/404', 'Page not found | Toolso.me', 'Browse 
   '<h1>Page not found</h1><a href="/">Browse all tools</a>')
   .replace(/<link rel="canonical"[^>]*>/, '')
   .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')
-  .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+  .replace(/<script[^>]*(?:application\/ld\+json|googlesyndication)[^>]*>[\s\S]*?<\/script>/gi, '');
 fs.writeFileSync(path.join(DIST_DIR, '404.html'), missing);
 
 // Keep previously published guide links and slash variants working in one hop.

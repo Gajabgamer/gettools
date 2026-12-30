@@ -1,3 +1,4 @@
+import { withActivity } from '../../../../components/experience/activity';
 import UploadPanel from '@components/input/UploadPanel';
 import React, { useState, useRef } from 'react';
 import { Box, Paper, Typography, Button } from '@mui/material';
@@ -395,7 +396,7 @@ export default function DragDropPdfEditor() {
             variant="contained"
             size="small"
             disabled={!fields.length}
-            onClick={generatePdf}
+            onClick={withActivity(generatePdf)}
           >
             {t('formBuilder.file.export')}
           </Button>

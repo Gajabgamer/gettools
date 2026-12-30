@@ -7,7 +7,7 @@ import {
   useMediaQuery,
   useTheme
 } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Location } from 'react-router-dom';
 import { USE_CASES } from '../../data/useCases';
 import { INFO_PAGES } from '../../data/legalPages';
 import { useJournal } from '../../data/useJournal';
@@ -17,18 +17,20 @@ import Sidebar from './Sidebar';
 import CommandSearch from './CommandSearch';
 
 interface AppShellProps {
+  location: Location;
   mode: Mode;
   onChangeMode: () => void;
   children: React.ReactNode;
 }
 
 export default function AppShell({
+  location,
   mode,
   onChangeMode,
   children
 }: AppShellProps) {
   const theme = useTheme();
-  const location = useLocation();
+
   const { posts: BLOG_POSTS } = useJournal();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -37,16 +39,16 @@ export default function AppShell({
     location.pathname === '/guides' ||
     location.pathname.startsWith('/categories/');
 
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(
-    () => isBrowsePage
-  );
+  const [choice, setChoice] = useState<{ path: string; open: boolean }>();
+  const desktopSidebarOpen =
+    choice?.path === location.pathname ? choice.open : isBrowsePage;
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Auto-collapse sidebar on individual tool pages for focus and ad space;
   // restore it cleanly when returning to Home or a category overview.
   useEffect(() => {
-    setDesktopSidebarOpen(isBrowsePage);
+    setChoice((prev) => (prev?.path === location.pathname ? prev : undefined));
     setMobileSidebarOpen(false);
   }, [location.pathname, isBrowsePage]);
 
@@ -59,7 +61,7 @@ export default function AppShell({
 
   const handleToggleSidebar = () => {
     if (isDesktop) {
-      setDesktopSidebarOpen((prev) => !prev);
+      setChoice({ path: location.pathname, open: !desktopSidebarOpen });
     } else {
       setMobileSidebarOpen((prev) => !prev);
     }
@@ -111,7 +113,15 @@ export default function AppShell({
           showBrand={showBrandInHeader}
         />
 
-        <Box component="main" sx={{ flex: 1, width: '100%', minWidth: 0 }}>
+        <Box
+          component="main"
+          sx={{
+            minHeight: 'calc(100dvh - 61px)',
+            flex: 1,
+            width: '100%',
+            minWidth: 0
+          }}
+        >
           {children}
         </Box>
 

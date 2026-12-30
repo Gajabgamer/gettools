@@ -1,3 +1,4 @@
+import { withActivity } from '../../../../components/experience/activity';
 import { useState } from 'react';
 import { Stack, Button, Alert, Typography } from '@mui/material';
 import ToolFileResult from '@components/result/ToolFileResult';
@@ -68,9 +69,9 @@ export default function MergePdf() {
               size="large"
               variant="contained"
               disabled={busy}
-              onClick={merge}
+              onClick={withActivity(merge)}
             >
-              {busy ? 'Merging…' : 'Merge PDF'}
+              Merge PDF
             </Button>
           )}
         </>

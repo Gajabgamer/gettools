@@ -1,3 +1,4 @@
+import { useProgress } from '../../components/experience/Feedback';
 import { PackList, PackRun } from './PackPanel';
 import { Config, defaults, detect } from './packs';
 import type { Part } from './worksheets';
@@ -353,6 +354,7 @@ function Workspace() {
     [sheet, pick] = useState(0),
     [warning, warn] = useState(''),
     [image, picture] = useState('');
+  useProgress(!!busy);
   const [ack, check] = useState(false);
   const current = useRef<AbortController>();
   const book = useRef<File>();
@@ -2308,6 +2310,9 @@ function Workspace() {
               <>
                 <Button
                   variant="outlined"
+                  disabled={!!busy}
+                  aria-busy={!!busy}
+                  data-gt-busy={busy ? '' : undefined}
                   onClick={() => file.current?.click()}
                 >
                   Browse files

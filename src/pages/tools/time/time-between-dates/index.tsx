@@ -129,27 +129,25 @@ export default function TimeBetweenDates() {
       title={t('timeBetweenDates.title')}
       inputComponent={null}
       resultComponent={
-        result ? (
-          <Paper
-            elevation={3}
-            sx={{
-              p: 3,
-              borderLeft: '5px solid',
-              borderColor: 'primary.main',
-              bgcolor: 'background.paper',
-              maxWidth: '100%',
-              mx: 'auto'
-            }}
+        <Paper
+          elevation={3}
+          sx={{
+            p: 3,
+            borderLeft: '5px solid',
+            borderColor: 'primary.main',
+            bgcolor: 'background.paper',
+            maxWidth: '100%',
+            mx: 'auto'
+          }}
+        >
+          <Typography
+            variant="h4"
+            align="center"
+            sx={{ fontWeight: 'bold', color: 'primary.main' }}
           >
-            <Typography
-              variant="h4"
-              align="center"
-              sx={{ fontWeight: 'bold', color: 'primary.main' }}
-            >
-              {result}
-            </Typography>
-          </Paper>
-        ) : null
+            {result || '\u00a0'}
+          </Typography>
+        </Paper>
       }
       initialValues={initialValues}
       validationSchema={validationSchema}

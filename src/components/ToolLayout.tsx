@@ -1,4 +1,5 @@
 import toolTitles from '../config/toolTitles.json';
+import { ErrorBoundary } from './experience/Feedback';
 import { Box, Grid, Stack, Typography, useTheme } from '@mui/material';
 import React, { ReactNode } from 'react';
 import { Helmet } from 'react-helmet';
@@ -210,7 +211,9 @@ export default function ToolLayout({
           />
 
           <FileWorkflow.Provider value={staged}>
-            <Box key={fullPath}>{children}</Box>
+            <Box key={fullPath}>
+              <ErrorBoundary resetKey={fullPath}>{children}</ErrorBoundary>
+            </Box>
           </FileWorkflow.Provider>
 
           <ToolGuideSection

@@ -1,3 +1,8 @@
+import { withActivity } from '../../components/experience/activity';
+import {
+  ErrorFallback,
+  EmptyState
+} from '../../components/experience/Feedback';
 import { useState } from 'react';
 import {
   Box,
@@ -127,7 +132,7 @@ export function Story({
               size="small"
               aria-label="Copy article link"
               sx={{ ml: 'auto', zIndex: 1 }}
-              onClick={async () => {
+              onClick={withActivity(async () => {
                 try {
                   await navigator.clipboard.writeText(SITE_URL + path);
                   copy(true);
@@ -135,7 +140,7 @@ export function Story({
                 } catch {
                   window.prompt('Copy article link', SITE_URL + path);
                 }
-              }}
+              })}
             >
               {copied ? '✓' : <LinkIcon fontSize="small" />}
             </IconButton>
@@ -147,7 +152,7 @@ export function Story({
 }
 
 export default function BlogIndexPage() {
-  const { posts } = useJournal();
+  const { posts, failed, retry } = useJournal();
   const [category, choose] = useState('All');
   const [q, search] = useState('');
   const visible = posts.filter(
@@ -259,18 +264,18 @@ export default function BlogIndexPage() {
           <Story key={p.slug} post={p} />
         ))}
       </Box>
-      {!visible.length && (
-        <Box py={6} textAlign="center">
-          No articles match your search.{' '}
-          <Button
-            onClick={() => {
-              choose('All');
-              search('');
-            }}
-          >
-            Show all
-          </Button>
-        </Box>
+      {failed && (
+        <ErrorFallback title="Couldn’t refresh articles" retry={retry} />
+      )}
+      {!visible.length && !failed && (
+        <EmptyState
+          title="No matching articles"
+          action="Show all articles"
+          onClick={() => {
+            choose('All');
+            search('');
+          }}
+        />
       )}
     </Box>
   );

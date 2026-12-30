@@ -1,3 +1,8 @@
+import { withActivity } from '../../components/experience/activity';
+import { DeskSidebar } from './DeskSidebar';
+import { useMediaQuery } from '@mui/material';
+import { Navigation } from './DeskJourney';
+import { requestedBoard } from './boardLocation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   startAuthentication,
@@ -201,6 +206,7 @@ async function contactBoard(action: string, data: object = {}) {
     ?.sendMessage(extId, { type: 'localBoard', action, ...data })
     .catch(() => undefined);
 }
+import { Pending, ErrorBoundary } from '../../components/experience/Feedback';
 export default function DeskNotes({ app = false }: { app?: boolean }) {
   useEffect(() => {
     if (!standalone) return;
@@ -209,9 +215,35 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
+  const scopeParam = new URLSearchParams(location.search).get('space');
+  const syncOnly =
+    (!!requestedBoard && !deviceRoute) ||
+    location.hash === '#sync' ||
+    scopeParam === 'sync';
   const [local, setLocal] = useState(
-    () => app && (!navigator.onLine || deviceRoute)
+    () =>
+      app &&
+      !syncOnly &&
+      (!navigator.onLine || deviceRoute || scopeParam === 'device')
   );
+  const [needConnection, explain] = useState(false);
+  useEffect(() => {
+    if (standalone) return;
+    const check = (e: MouseEvent) => {
+      const link = (e.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+      if (
+        !navigator.onLine &&
+        link &&
+        link.origin === location.origin &&
+        /^\/boards?(?:\/|$)/.test(link.pathname)
+      ) {
+        e.preventDefault();
+        explain(true);
+      }
+    };
+    window.addEventListener('click', check, true);
+    return () => window.removeEventListener('click', check, true);
+  }, []);
   const [offline, setOffline] = useState(!navigator.onLine);
 
   const [reload, refresh] = useState(0);
@@ -235,8 +267,25 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         ? 'timer'
         : ['#tasks', '#connect-todo'].includes(location.hash)
           ? 'tasks'
-          : 'notes';
+          : location.hash === '#boards'
+            ? 'boards'
+            : location.hash === '#trash'
+              ? 'trash'
+              : location.hash === '#notes' || location.hash === '#connect'
+                ? 'notes'
+                : location.hash === '#today' || !location.hash
+                  ? 'today'
+                  : 'notes';
   const [tab, setMode] = useState(mode);
+  const gallery = tab === 'boards';
+  useEffect(() => {
+    if (!app || !gallery) return;
+    const previous = document.title;
+    document.title = 'Boards · Toolso.me Desk';
+    return () => {
+      document.title = previous;
+    };
+  }, [app, gallery]);
   const todo = tab === 'tasks',
     timing = tab === 'timer';
   const [pairTimer, setPairTimer] = useState(
@@ -279,6 +328,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     };
   }, []);
   const [session, setSession] = useState<Session | null>(null);
+  const [checking, checkSession] = useState(protectedPage);
   const [busy, setBusy] = useState(protectedPage);
   const [error, setError] = useState('');
   const [create, setCreate] = useState(false);
@@ -286,8 +336,9 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
     if (!protectedPage || publicView) return;
     let live = true;
     if (app && !navigator.onLine) {
+      checkSession(false);
       setBusy(false);
-      setLocal(true);
+      setLocal(!syncOnly);
     } else
       request<Session>('session')
         .then((s) => {
@@ -299,15 +350,17 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
         .catch((e) => {
           if (!live) return;
           if (e.status === 401) setSession(null);
-          if (app && !reload && !invitation && location.hash !== '#sync')
-            setLocal(true);
+          if (app && !reload && !invitation && !syncOnly) setLocal(true);
           if (e.status !== 401)
             setError(
               'Desk is unavailable. Check your connection and try again.'
             );
         })
         .finally(() => {
-          if (live) setBusy(false);
+          if (live) {
+            checkSession(false);
+            setBusy(false);
+          }
         });
     const clear = () => {
       setSession(null);
@@ -425,13 +478,34 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       setBusy(false);
     }
   }
+  const wideDesk = useMediaQuery('(min-width:801px)');
   if (publicView) return <SharedBoard api={request} code={publicView} />;
   return (
     <section
       id={tab}
       className="dn"
-      aria-label={timing ? 'Timer' : todo ? 'My tasks' : 'My notes'}
+      aria-label={
+        timing
+          ? 'Timer'
+          : todo
+            ? 'My tasks'
+            : tab === 'today'
+              ? 'Today'
+              : gallery
+                ? 'Boards'
+                : tab === 'trash'
+                  ? 'Trash'
+                  : 'My notes'
+      }
     >
+      {(gallery || needConnection) && offline && (
+        <Alert
+          severity="info"
+          onClose={gallery ? undefined : () => explain(false)}
+        >
+          Reconnect to open Boards. Your device notes are available here.
+        </Alert>
+      )}
       {banner &&
         createPortal(
           <div role="alert" className="tm-banner">
@@ -464,56 +538,28 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
           </div>,
           document.body
         )}
-      {!standalone && (
-        <Stack
-          component="nav"
-          aria-label="Desk tools"
-          direction="row"
-          gap={1}
-          mb={2.5}
-        >
-          {(app
-            ? ['To-Do', 'Notes', 'Timer']
-            : ['Notes', 'To-Do', 'Timer']
-          ).map((title) => (
-            <Button
-              key={title}
-              startIcon={
-                <Icon
-                  name={
-                    title === 'Timer'
-                      ? 'clock'
-                      : title === 'To-Do'
-                        ? 'todo'
-                        : 'note'
-                  }
-                />
-              }
-              href={
-                title === 'Timer'
-                  ? '#timer'
-                  : title === 'To-Do'
-                    ? '#tasks'
-                    : '#notes'
-              }
-              aria-current={
-                (
-                  title === 'Timer'
-                    ? timing
-                    : title === 'To-Do'
-                      ? todo
-                      : tab === 'notes'
-                )
-                  ? 'page'
-                  : undefined
-              }
-              variant="text"
-            >
-              {title}
-            </Button>
-          ))}
-        </Stack>
-      )}
+      {!standalone &&
+        (app && wideDesk ? (
+          <DeskSidebar
+            key={current?.account || 'signed-out'}
+            api={request}
+            local={onDevice}
+            tab={tab}
+            account={current?.account}
+          >
+            <Navigation tab={tab} local={onDevice} />
+          </DeskSidebar>
+        ) : (
+          <Navigation tab={tab} local={onDevice} />
+        ))}
+      {wideDesk &&
+        app &&
+        !standalone &&
+        ['tasks', 'timer', 'trash'].includes(tab) && (
+          <h2 className="dj-page-title">
+            {todo ? 'To-Do' : timing ? 'Timer' : 'Trash'}
+          </h2>
+        )}
       {app && !standalone && (
         <>
           <footer className="desk-status">
@@ -527,7 +573,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
               }
             >
               <Icon name={onDevice ? 'device' : 'cloud'} />
-              {onDevice ? 'On this device' : 'Synced Desk'}
+              <span>{onDevice ? 'On this device' : 'Synced Desk'}</span>
               <Icon name="down" />
             </button>
             {onDevice && session && !offline && !timing ? (
@@ -558,7 +604,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
                   refresh((n) => n + 1);
                 }}
               >
-                <Icon name="cloud" /> Sync
+                <Icon name="cloud" /> <span>Sync</span>
               </button>
             ) : session ? (
               <span>{label(session.account)}</span>
@@ -607,14 +653,24 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
             Allow the Timer extension to control your shared timer. Notes, tasks
             and local sessions stay separate.
           </p>
-          <Button variant="contained" disabled={busy} onClick={approveTimer}>
+          <Button
+            variant="contained"
+            disabled={busy}
+            onClick={withActivity(approveTimer)}
+          >
             Allow Timer
           </Button>
           {error && <Alert severity="warning">{error}</Alert>}
         </Stack>
-      ) : timing && current ? null : current ? (
+      ) : timing && current ? null : checking && !current && app ? (
+        <Pending
+          kind={standalone ? 'board' : todo ? 'list' : 'form'}
+          label="Opening workspace"
+        />
+      ) : current ? (
         <Library
           key={current.account + todo}
+          tab={tab}
           todo={todo}
           syncedAccount={session?.account}
           session={current}
@@ -627,12 +683,18 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
               Toolso.me Board
             </a>
           )}
-          <div className="dn-welcome">
+          {standalone && !busy && (
+            <div className="dj-heading">
+              <Button href="/boards#device">Device boards</Button>
+              <Button onClick={() => refresh((n) => n + 1)}>Retry</Button>
+            </div>
+          )}
+          <div className="dn-welcome" aria-busy={checking}>
             <div>
               <h2>
                 {invitation
                   ? 'Join a shared board'
-                  : standalone
+                  : standalone || gallery
                     ? 'Open synced boards'
                     : timing
                       ? pairTimer
@@ -644,7 +706,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
               </h2>
               <p>
                 Use your passkey to sync{' '}
-                {standalone
+                {standalone || gallery
                   ? 'boards'
                   : timing
                     ? 'a timer'
@@ -660,7 +722,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
                   disabled={busy}
                   variant="contained"
                   startIcon={<KeyRounded />}
-                  onClick={() => login(false)}
+                  onClick={withActivity(() => login(false))}
                 >
                   Sign in
                 </Button>
@@ -700,7 +762,10 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
             </DialogContent>
             <DialogActions>
               <Button onClick={() => setCreate(false)}>Cancel</Button>
-              <Button variant="contained" onClick={() => login(true)}>
+              <Button
+                variant="contained"
+                onClick={withActivity(() => login(true))}
+              >
                 Create passkey
               </Button>
             </DialogActions>
@@ -709,7 +774,7 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
       )}
       {onDevice && !standalone && (
         <DeskTools>
-          <small>Local items stay in this browser after sign-out.</small>
+          <small>Device notes stay here after sign-out.</small>
         </DeskTools>
       )}
     </section>
@@ -717,11 +782,13 @@ export default function DeskNotes({ app = false }: { app?: boolean }) {
 }
 
 function Library({
+  tab,
   syncedAccount,
   todo,
   session,
   update
 }: {
+  tab: string;
   syncedAccount?: string;
   todo: boolean;
   session: Session;
@@ -733,8 +800,33 @@ function Library({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Connecting…');
   const [error, setError] = useState('');
-  const [query, search] = useState('');
-  const [view, setView] = useState('All');
+  const filterKey = 'desk.search.' + account;
+  const [query, search] = useState(() =>
+    standalone ? '' : sessionStorage.getItem(filterKey) || ''
+  );
+  const [view, setView] = useState(() =>
+    tab === 'trash'
+      ? 'Trash'
+      : standalone
+        ? 'All'
+        : sessionStorage.getItem(filterKey + '.mode') || 'All'
+  );
+  useEffect(() => {
+    if (!standalone) {
+      setView(
+        tab === 'trash'
+          ? 'Trash'
+          : sessionStorage.getItem(filterKey + '.mode') || 'All'
+      );
+      search(tab === 'notes' ? sessionStorage.getItem(filterKey) || '' : '');
+    }
+  }, [tab, filterKey]);
+  useEffect(() => {
+    if (!standalone && tab === 'notes' && view !== 'Trash') {
+      sessionStorage.setItem(filterKey, query);
+      sessionStorage.setItem(filterKey + '.mode', view);
+    }
+  }, [query, view]);
   const [devices, showDevices] = useState(false);
   const [draft, edit] = useState<Note | null>(null);
   const [fileHost, attachHost] = useState<HTMLDivElement | null>(null);
@@ -1141,11 +1233,55 @@ function Library({
       {error}
     </Alert>
   ) : null;
+  const filters = (
+    <div className="dn-bar">
+      <TextField
+        label="Search notes or sites"
+        autoComplete="off"
+        type="search"
+        size="small"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <Stack direction="row" gap={0.5}>
+        <Button
+          size="small"
+          onClick={(ev) => files.pocket(ev.currentTarget, account)}
+        >
+          Pocket
+        </Button>
+        {(standalone
+          ? ['All', 'Pinned', 'Trash']
+          : tab === 'trash'
+            ? []
+            : ['All', 'Pinned']
+        ).map((v) => (
+          <Button
+            size="small"
+            aria-pressed={view === v}
+            key={v}
+            onClick={() => setView(v)}
+          >
+            {v === 'Trash' && notes.some((n) => n.deleted)
+              ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
+              : v}
+          </Button>
+        ))}
+      </Stack>
+    </div>
+  );
   return (
     <>
       {!todo &&
         ['Storage unavailable', 'Offline · retrying'].includes(status) && (
-          <Alert severity="warning">{status}</Alert>
+          <Alert
+            severity="warning"
+            action={
+              <Button onClick={withActivity(() => pull())}>Try Again</Button>
+            }
+          >
+            {status}
+          </Alert>
         )}
       {!standalone && !(local && todo) && (
         <DeskTools>
@@ -1172,7 +1308,7 @@ function Library({
                   <IconButton
                     title="Refresh notes"
                     aria-label="Refresh notes"
-                    onClick={() => void pull()}
+                    onClick={withActivity(() => pull())}
                   >
                     <SyncRounded />
                   </IconButton>
@@ -1192,24 +1328,24 @@ function Library({
                     title="Devices"
                     aria-label="Devices"
                     disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
+                    onClick={withActivity(() =>
+                      run(async () => {
                         update(await request<Session>('session'));
                         showDevices(true);
                       })
-                    }
+                    )}
                   >
                     <DevicesRounded />
                   </IconButton>
                   <Button
                     startIcon={<LogoutRounded />}
                     disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
+                    onClick={withActivity(() =>
+                      run(async () => {
                         await request('logout', { account });
                         update(null);
                       })
-                    }
+                    )}
                   >
                     Sign out
                   </Button>
@@ -1223,7 +1359,11 @@ function Library({
         <Alert
           severity="info"
           action={
-            <Button disabled={busy} onClick={connect}>
+            <Button
+              disabled={busy}
+              data-gt-busy={busy ? '' : undefined}
+              onClick={connect}
+            >
               Connect
             </Button>
           }
@@ -1241,363 +1381,348 @@ function Library({
         </Alert>
       )}
       {!draft && !devices && problem}
-      {todo ? (
-        <DeskTasks account={account} update={update} />
-      ) : (
-        <>
-          {(!standalone || view === 'Trash') && (
-            <div className="dn-bar">
-              <TextField
-                label="Search notes or sites"
-                autoComplete="off"
-                type="search"
-                size="small"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <Stack direction="row" gap={0.5}>
-                <Button
-                  size="small"
-                  onClick={(ev) => files.pocket(ev.currentTarget, account)}
-                >
-                  Pocket
-                </Button>
-                {['All', 'Pinned', 'Trash'].map((v) => (
-                  <Button
-                    size="small"
-                    aria-pressed={view === v}
-                    key={v}
-                    onClick={() => setView(v)}
-                  >
-                    {v === 'Trash' && notes.some((n) => n.deleted)
-                      ? 'Trash (' + notes.filter((n) => n.deleted).length + ')'
-                      : v}
-                  </Button>
-                ))}
-              </Stack>
-            </div>
-          )}
-          {view === 'Trash' && <p>Deleted notes stay here for 30 days.</p>}
-          <NoteWorkspace
-            syncedAccount={syncedAccount}
-            trash={() => {
-              search('');
-              setView('Trash');
-            }}
-            account={account}
-            local={local}
-            all={notes}
-            notes={visible}
-            active={view !== 'Trash'}
-            error={setError}
-            api={request}
-            pull={pull}
-            open={open}
-            save={change}
-            fresh={() => ({
-              id: crypto.randomUUID(),
-              text: '',
-              title: '',
-              ...defaultPaper(),
-              tone: 0,
-              design: { paper: 'rules' },
-              pinned: false,
-              link: null,
-              deleted: false,
-              rev: 0,
-              updated: 0
-            })}
-          />
-          {view === 'Trash' && <div ref={bin} />}
-          <Dialog
-            fullWidth
-            maxWidth="sm"
-            PaperProps={
-              {
-                className: 'nw-paper ns-paper',
-                'data-tone': draft?.tone,
-                style: paper.notePaint(draft?.tone),
-                sx: { m: 1.5, width: 'calc(100% - 24px)', borderRadius: '18px' }
-              } as React.HTMLAttributes<HTMLDivElement>
-            }
-            open={!!draft}
-            onClose={() => {
-              if (!busy && draft === original.current) cancelDraft();
-            }}
-          >
-            {draft && (
-              <>
-                <DialogTitle
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    pb: 1
-                  }}
-                >
-                  {draft.link
-                    ? new URL(draft.link.origin).hostname
-                    : 'Quick note'}
-                  <IconButton
-                    aria-label="Note options"
-                    onClick={(e) => {
-                      const at = e.currentTarget;
-                      paper.menu(at, [
-                        [
-                          'Paper and reminders',
-                          () =>
-                            paper.customize(at, draft.design || {}, (d) =>
-                              edit({ ...draft, design: d })
-                            )
-                        ],
-                        [
-                          'Change placement',
-                          () =>
-                            paper.placement(
-                              at,
-                              draft.link?.kind || 'quick',
-                              (kind) => {
-                                if (kind === 'quick')
-                                  edit({ ...draft, link: null });
-                                else
-                                  window.alert(
-                                    'Open Sticky Notes from your browser toolbar on the target website to attach this note.'
-                                  );
-                              }
-                            )
-                        ],
-                        ['Share note', () => paper.shareNote(at, draft)],
-                        [
-                          'Back up notes and local files',
-                          () => {
-                            if (
-                              confirm(
-                                'Download all loaded notes and their files stored here, including Pocket and Trash?'
-                              )
-                            )
-                              void files
-                                .backup([account], notes)
-                                .catch(() =>
-                                  setError('Could not create a backup.')
-                                );
-                          }
-                        ],
-                        [
-                          'Use automatic title',
-                          () => edit({ ...draft, title: '' })
-                        ],
-                        [
-                          'Delete note',
-                          () => {
-                            if (!draft.rev) return cancelDraft();
-                            if (
-                              confirm(
-                                local
-                                  ? 'Move this note to Trash?'
-                                  : 'Move this note to Trash on all devices?'
-                              )
-                            )
-                              change(draft, { deleted: true });
-                          }
-                        ]
-                      ]);
-                    }}
-                  >
-                    <MoreHorizRounded />
-                  </IconButton>
-                </DialogTitle>
-                <DialogContent>
-                  <TextField
-                    fullWidth
-                    variant="standard"
-                    placeholder={paper.autoName(draft)}
-                    value={draft.title || ''}
-                    inputProps={{
-                      maxLength: 120,
-                      dir: 'auto',
-                      'aria-label': 'Note title'
-                    }}
+      <ErrorBoundary resetKey={tab}>
+        {!todo && status === 'Connecting…' ? (
+          <Pending kind={standalone ? 'board' : 'form'} label="Loading notes" />
+        ) : todo ? (
+          <DeskTasks account={account} update={update} />
+        ) : (
+          <>
+            {view === 'Trash' && filters}
+            {view === 'Trash' && <p>Deleted notes stay here for 30 days.</p>}
+            <NoteWorkspace
+              section={tab}
+              filters={filters}
+              syncedAccount={syncedAccount}
+              trash={() => {
+                search('');
+                setView('Trash');
+              }}
+              account={account}
+              local={local}
+              all={notes}
+              notes={visible}
+              active={view !== 'Trash'}
+              error={setError}
+              api={request}
+              pull={pull}
+              open={open}
+              save={change}
+              fresh={() => ({
+                id: crypto.randomUUID(),
+                text: '',
+                title: '',
+                ...defaultPaper(),
+                tone: 0,
+                design: { paper: 'rules' },
+                pinned: false,
+                link: null,
+                deleted: false,
+                rev: 0,
+                updated: 0
+              })}
+            />
+            {view === 'Trash' && <div ref={bin} />}
+            <Dialog
+              fullWidth
+              maxWidth="sm"
+              PaperProps={
+                {
+                  className: 'nw-paper ns-paper',
+                  'data-tone': draft?.tone,
+                  style: paper.notePaint(draft?.tone),
+                  sx: {
+                    m: 1.5,
+                    width: 'calc(100% - 24px)',
+                    borderRadius: '18px'
+                  }
+                } as React.HTMLAttributes<HTMLDivElement>
+              }
+              open={!!draft}
+              onClose={() => {
+                if (!busy && draft === original.current) cancelDraft();
+              }}
+            >
+              {draft && (
+                <>
+                  <DialogTitle
                     sx={{
-                      mb: 1.5,
-                      '& input': { fontWeight: 650, fontSize: 18 },
-                      '& input::placeholder': { opacity: 0.72 }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing) return;
-                      if (e.key === 'Escape') {
-                        e.stopPropagation();
-                        edit({
-                          ...draft,
-                          title: original.current?.title || ''
-                        });
-                      }
-                      if (e.key === 'Enter' || e.key === 'Escape')
-                        (e.target as HTMLInputElement).blur();
-                    }}
-                    onChange={(e) => edit({ ...draft, title: e.target.value })}
-                  />
-                  <TextField
-                    margin="dense"
-                    variant="standard"
-                    InputProps={{ disableUnderline: true }}
-                    sx={{ '& textarea': paper.typography(draft) }}
-                    autoFocus
-                    fullWidth
-                    multiline
-                    minRows={5}
-                    maxRows={12}
-                    placeholder="Write a note…"
-                    value={draft.text}
-                    inputProps={{
-                      'aria-label': 'Note',
-                      readOnly: !!draft.design?.locked,
-                      maxLength: 12000,
-                      dir: 'auto',
-                      spellCheck: false,
-                      autoComplete: 'off'
-                    }}
-                    onChange={(e) => edit({ ...draft, text: e.target.value })}
-                  />
-                  <div data-note-files ref={attachHost} />
-                  <div className="dn-colors">
-                    {colors.map((name, tone) => (
-                      <button
-                        type="button"
-                        data-tone={tone}
-                        style={paper.notePaint(tone)}
-                        aria-label={name}
-                        key={name}
-                        aria-pressed={draft.tone === tone}
-                        onClick={() => edit({ ...draft, tone })}
-                      >
-                        {draft.tone === tone && (
-                          <CheckRounded fontSize="small" />
-                        )}
-                      </button>
-                    ))}
-                    <Button
-                      aria-label="Text style"
-                      sx={{
-                        minWidth: 32,
-                        padding: '4px',
-                        textTransform: 'none',
-                        fontSize: 17,
-                        ml: 'auto'
-                      }}
-                      onClick={(e) =>
-                        paper.chooseStyle(
-                          e.currentTarget,
-                          draft,
-                          defaultPaper(),
-                          (style, save) => {
-                            edit({ ...draft, ...style });
-                            if (save)
-                              try {
-                                localStorage.setItem(
-                                  'sticky.style',
-                                  JSON.stringify(style)
-                                );
-                              } catch {
-                                setError('Could not save the default style.');
-                              }
-                          }
-                        )
-                      }
-                    >
-                      Aa
-                    </Button>
-                    <IconButton
-                      size="small"
-                      aria-label={draft.pinned ? 'Unpin' : 'Pin'}
-                      title={draft.pinned ? 'Unpin' : 'Pin'}
-                      color={draft.pinned ? 'primary' : 'default'}
-                      aria-pressed={draft.pinned}
-                      onClick={() => edit({ ...draft, pinned: !draft.pinned })}
-                    >
-                      {draft.pinned ? (
-                        <PushPinRounded fontSize="small" />
-                      ) : (
-                        <PushPinOutlined fontSize="small" />
-                      )}
-                    </IconButton>
-                  </div>
-                  {draft.link && (
-                    <Button onClick={() => edit({ ...draft, link: null })}>
-                      Detach from {new URL(draft.link.origin).host}
-                    </Button>
-                  )}
-                  {problem}
-                  {conflict && (
-                    <p
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere'
-                      }}
-                    >
-                      Latest version ·{' '}
-                      {latest?.deleted || !latest
-                        ? 'Removed on another device'
-                        : [latest.title, latest.text]
-                            .filter(Boolean)
-                            .join('\n')}
-                    </p>
-                  )}
-                </DialogContent>
-                <DialogActions>
-                  <Button disabled={busy} onClick={cancelDraft}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="contained"
-                    disabled={busy || (!draft.text.trim() && !fileCount)}
-                    onClick={() => {
-                      const source = conflict
-                        ? { ...draft, id: crypto.randomUUID(), rev: 0 }
-                        : draft;
-                      const patch: Partial<Note> = {
-                        title: draft.title?.trim() || '',
-                        font: draft.font,
-                        size: draft.size,
-                        text: draft.text,
-                        tone: draft.tone,
-                        pinned: draft.pinned,
-                        design: draft.design,
-                        link: draft.link
-                      };
-                      if (source.rev && original.current) {
-                        for (const key of [
-                          'title',
-                          'font',
-                          'size',
-                          'text',
-                          'tone',
-                          'pinned',
-                          'design',
-                          'link'
-                        ] as const)
-                          if (
-                            patch[key] ===
-                            (key === 'title'
-                              ? original.current.title || ''
-                              : original.current[key])
-                          )
-                            delete patch[key];
-                        if (!Object.keys(patch).length) {
-                          edit(null);
-                          return;
-                        }
-                      }
-                      change(source, patch);
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      pb: 1
                     }}
                   >
-                    {conflict ? 'Save as a copy' : 'Save note'}
-                  </Button>
-                </DialogActions>
-              </>
-            )}
-          </Dialog>
-        </>
-      )}
+                    {draft.link
+                      ? new URL(draft.link.origin).hostname
+                      : 'Quick note'}
+                    <IconButton
+                      aria-label="Note options"
+                      onClick={(e) => {
+                        const at = e.currentTarget;
+                        paper.menu(at, [
+                          [
+                            'Paper and reminders',
+                            () =>
+                              paper.customize(at, draft.design || {}, (d) =>
+                                edit({ ...draft, design: d })
+                              )
+                          ],
+                          [
+                            'Change placement',
+                            () =>
+                              paper.placement(
+                                at,
+                                draft.link?.kind || 'quick',
+                                (kind) => {
+                                  if (kind === 'quick')
+                                    edit({ ...draft, link: null });
+                                  else
+                                    window.alert(
+                                      'Open Sticky Notes from your browser toolbar on the target website to attach this note.'
+                                    );
+                                }
+                              )
+                          ],
+                          ['Share note', () => paper.shareNote(at, draft)],
+                          [
+                            'Back up notes and local files',
+                            () => {
+                              if (
+                                confirm(
+                                  'Download all loaded notes and their files stored here, including Pocket and Trash?'
+                                )
+                              )
+                                void files
+                                  .backup([account], notes)
+                                  .catch(() =>
+                                    setError('Could not create a backup.')
+                                  );
+                            }
+                          ],
+                          [
+                            'Use automatic title',
+                            () => edit({ ...draft, title: '' })
+                          ],
+                          [
+                            'Delete note',
+                            () => {
+                              if (!draft.rev) return cancelDraft();
+                              if (
+                                confirm(
+                                  local
+                                    ? 'Move this note to Trash?'
+                                    : 'Move this note to Trash on all devices?'
+                                )
+                              )
+                                change(draft, { deleted: true });
+                            }
+                          ]
+                        ]);
+                      }}
+                    >
+                      <MoreHorizRounded />
+                    </IconButton>
+                  </DialogTitle>
+                  <DialogContent>
+                    <TextField
+                      fullWidth
+                      variant="standard"
+                      placeholder={paper.autoName(draft)}
+                      value={draft.title || ''}
+                      inputProps={{
+                        maxLength: 120,
+                        dir: 'auto',
+                        'aria-label': 'Note title'
+                      }}
+                      sx={{
+                        mb: 1.5,
+                        '& input': { fontWeight: 650, fontSize: 18 },
+                        '& input::placeholder': { opacity: 0.72 }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing) return;
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          edit({
+                            ...draft,
+                            title: original.current?.title || ''
+                          });
+                        }
+                        if (e.key === 'Enter' || e.key === 'Escape')
+                          (e.target as HTMLInputElement).blur();
+                      }}
+                      onChange={(e) =>
+                        edit({ ...draft, title: e.target.value })
+                      }
+                    />
+                    <TextField
+                      margin="dense"
+                      variant="standard"
+                      InputProps={{ disableUnderline: true }}
+                      sx={{ '& textarea': paper.typography(draft) }}
+                      autoFocus
+                      fullWidth
+                      multiline
+                      minRows={5}
+                      maxRows={12}
+                      placeholder="Write a note…"
+                      value={draft.text}
+                      inputProps={{
+                        'aria-label': 'Note',
+                        readOnly: !!draft.design?.locked,
+                        maxLength: 12000,
+                        dir: 'auto',
+                        spellCheck: false,
+                        autoComplete: 'off'
+                      }}
+                      onChange={(e) => edit({ ...draft, text: e.target.value })}
+                    />
+                    <div data-note-files ref={attachHost} />
+                    <div className="dn-colors">
+                      {colors.map((name, tone) => (
+                        <button
+                          type="button"
+                          data-tone={tone}
+                          style={paper.notePaint(tone)}
+                          aria-label={name}
+                          key={name}
+                          aria-pressed={draft.tone === tone}
+                          onClick={() => edit({ ...draft, tone })}
+                        >
+                          {draft.tone === tone && (
+                            <CheckRounded fontSize="small" />
+                          )}
+                        </button>
+                      ))}
+                      <Button
+                        aria-label="Text style"
+                        sx={{
+                          minWidth: 32,
+                          padding: '4px',
+                          textTransform: 'none',
+                          fontSize: 17,
+                          ml: 'auto'
+                        }}
+                        onClick={(e) =>
+                          paper.chooseStyle(
+                            e.currentTarget,
+                            draft,
+                            defaultPaper(),
+                            (style, save) => {
+                              edit({ ...draft, ...style });
+                              if (save)
+                                try {
+                                  localStorage.setItem(
+                                    'sticky.style',
+                                    JSON.stringify(style)
+                                  );
+                                } catch {
+                                  setError('Could not save the default style.');
+                                }
+                            }
+                          )
+                        }
+                      >
+                        Aa
+                      </Button>
+                      <IconButton
+                        size="small"
+                        aria-label={draft.pinned ? 'Unpin' : 'Pin'}
+                        title={draft.pinned ? 'Unpin' : 'Pin'}
+                        color={draft.pinned ? 'primary' : 'default'}
+                        aria-pressed={draft.pinned}
+                        onClick={() =>
+                          edit({ ...draft, pinned: !draft.pinned })
+                        }
+                      >
+                        {draft.pinned ? (
+                          <PushPinRounded fontSize="small" />
+                        ) : (
+                          <PushPinOutlined fontSize="small" />
+                        )}
+                      </IconButton>
+                    </div>
+                    {draft.link && (
+                      <Button onClick={() => edit({ ...draft, link: null })}>
+                        Detach from {new URL(draft.link.origin).host}
+                      </Button>
+                    )}
+                    {problem}
+                    {conflict && (
+                      <p
+                        style={{
+                          whiteSpace: 'pre-wrap',
+                          overflowWrap: 'anywhere'
+                        }}
+                      >
+                        Latest version ·{' '}
+                        {latest?.deleted || !latest
+                          ? 'Removed on another device'
+                          : [latest.title, latest.text]
+                              .filter(Boolean)
+                              .join('\n')}
+                      </p>
+                    )}
+                  </DialogContent>
+                  <DialogActions>
+                    <Button disabled={busy} onClick={cancelDraft}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="contained"
+                      disabled={busy || (!draft.text.trim() && !fileCount)}
+                      data-gt-busy={busy ? '' : undefined}
+                      aria-busy={busy}
+                      onClick={() => {
+                        const source = conflict
+                          ? { ...draft, id: crypto.randomUUID(), rev: 0 }
+                          : draft;
+                        const patch: Partial<Note> = {
+                          title: draft.title?.trim() || '',
+                          font: draft.font,
+                          size: draft.size,
+                          text: draft.text,
+                          tone: draft.tone,
+                          pinned: draft.pinned,
+                          design: draft.design,
+                          link: draft.link
+                        };
+                        if (source.rev && original.current) {
+                          for (const key of [
+                            'title',
+                            'font',
+                            'size',
+                            'text',
+                            'tone',
+                            'pinned',
+                            'design',
+                            'link'
+                          ] as const)
+                            if (
+                              patch[key] ===
+                              (key === 'title'
+                                ? original.current.title || ''
+                                : original.current[key])
+                            )
+                              delete patch[key];
+                          if (!Object.keys(patch).length) {
+                            edit(null);
+                            return;
+                          }
+                        }
+                        change(source, patch);
+                      }}
+                    >
+                      {conflict ? 'Save as a copy' : 'Save note'}
+                    </Button>
+                  </DialogActions>
+                </>
+              )}
+            </Dialog>
+          </>
+        )}
+      </ErrorBoundary>
       <Dialog
         open={devices}
         fullWidth
@@ -1625,13 +1750,13 @@ function Library({
               {!d.current && (
                 <Button
                   disabled={busy}
-                  onClick={() =>
-                    void run(async () =>
+                  onClick={withActivity(() =>
+                    run(async () =>
                       update(
                         await request<Session>('revoke', { account, id: d.id })
                       )
                     )
-                  }
+                  )}
                 >
                   Disconnect
                 </Button>
@@ -1751,7 +1876,7 @@ function DeskTasks({
           <IconButton
             title="Refresh tasks"
             aria-label="Refresh tasks"
-            onClick={() => void pull()}
+            onClick={withActivity(() => pull())}
           >
             <SyncRounded />
           </IconButton>
@@ -1766,9 +1891,20 @@ function DeskTasks({
         </Stack>
       </DeskTools>
       {['Storage unavailable', 'Offline · retrying'].includes(status) && (
-        <Alert severity="warning">{status}</Alert>
+        <Alert
+          severity="warning"
+          action={
+            <Button onClick={withActivity(() => pull())}>Try Again</Button>
+          }
+        >
+          {status}
+        </Alert>
       )}
-      <TaskBoard tasks={items} change={save} />
+      {status === 'Connecting…' ? (
+        <Pending kind="list" label="Loading tasks" />
+      ) : (
+        <TaskBoard tasks={items} change={save} />
+      )}
     </div>
   );
 }
@@ -1812,10 +1948,17 @@ function CopyToDesk({
         setRows(
           data.notes
             .filter((n) => !n.deleted)
-            .map(({ id, text, tone, pinned }) => ({
+            .map(({ id, text, title, tone, font, size, pinned }) => ({
               id,
-              title: text,
-              patch: { text, tone, pinned }
+              title: title || text || 'Untitled note',
+              patch: {
+                title,
+                text: text.replace(/\[\[media:[a-f0-9-]{36}\]\]/gi, ''),
+                tone,
+                font,
+                size,
+                pinned
+              }
             }))
         );
     } catch {
@@ -1862,7 +2005,11 @@ function CopyToDesk({
   }
   return (
     <>
-      <Button size="small" variant="outlined" onClick={() => void start()}>
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={withActivity(() => start())}
+      >
         Copy to Desk
       </Button>
       <Dialog
@@ -1881,7 +2028,7 @@ function CopyToDesk({
             Selected items become separate copies on your synced Desk.{' '}
             {todo
               ? 'Stop any timers first. Subtasks and time spent are included.'
-              : ''}
+              : 'Files and saved page addresses stay on this device.'}
           </p>
           {rows.map((row) => (
             <label
@@ -1922,7 +2069,7 @@ function CopyToDesk({
           <Button
             variant="contained"
             disabled={busy || !ids.length}
-            onClick={() => void copy()}
+            onClick={withActivity(() => copy())}
           >
             Copy selected ({ids.length})
           </Button>

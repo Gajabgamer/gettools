@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import React, { useEffect, useState } from 'react';
 import {
   Box,
@@ -238,7 +239,7 @@ export default function DeskShare({
               fullWidth
               variant="contained"
               disabled={!file}
-              onClick={() => file && share(file)}
+              onClick={withActivity(() => file && share(file))}
               startIcon={<IosShareRounded />}
             >
               {file ? 'Share image & message' : 'Preparing image…'}
@@ -283,7 +284,7 @@ export default function DeskShare({
               startIcon={
                 status === 'Link copied' ? <CheckRounded /> : <LinkRounded />
               }
-              onClick={() => copy(url, 'Link')}
+              onClick={withActivity(() => copy(url, 'Link'))}
             >
               Copy link
             </Button>
@@ -297,7 +298,7 @@ export default function DeskShare({
                   <ContentCopyRounded />
                 )
               }
-              onClick={() => copy(full, 'Message')}
+              onClick={withActivity(() => copy(full, 'Message'))}
             >
               Copy message
             </Button>
@@ -319,7 +320,7 @@ export default function DeskShare({
                 <Tooltip title="Share text and link">
                   <IconButton
                     aria-label="Share text and link"
-                    onClick={() => share()}
+                    onClick={withActivity(() => share())}
                   >
                     <ShareOutlined fontSize="small" />
                   </IconButton>

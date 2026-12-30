@@ -8,7 +8,7 @@ export function boardIndex(kv) {
     boards: value.boards.map(({ id, name }) => ({ id, name })),
     membership: Object.fromEntries(
       Object.entries(value.nodes)
-        .filter(([, n]) => !n.kind)
+        .filter(([, n]) => !n.kind && !n.source)
         .map(([id, n]) => [id, n.board])
     )
   };
@@ -65,7 +65,7 @@ export function moveCard(kv, { id, board, name }, now) {
   next.edges = next.edges.filter((e) => e.a !== id && e.b !== id);
   const saved = boards(
     kv,
-    { action: 'boardSave', base: rev, value: next },
+    { action: 'boardSave', version: 2, base: rev, value: next },
     now
   );
   return saved.error ? saved : boardIndex(kv);

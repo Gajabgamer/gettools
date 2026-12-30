@@ -1,3 +1,5 @@
+import { withActivity } from '../../components/experience/activity';
+import { mediaOwner } from './BoardMedia';
 import React, { useEffect, useState } from 'react';
 import JSZip from 'jszip';
 import {
@@ -217,7 +219,29 @@ async function image(
       continue;
     ctx.save();
     ctx.translate(r.x, r.y);
-    if (kind && kind !== 'calendar' && kind !== 'tasks') {
+    if (kind === 'media') {
+      const [f] = await localMedia(mediaOwner(account), id);
+      if (f?.blob && f.type.startsWith('image/')) {
+        const bitmap = await createImageBitmap(f.blob);
+        const [l, t, right, b] = r.crop || [0, 0, 0, 0];
+        ctx.drawImage(
+          bitmap,
+          l * bitmap.width,
+          t * bitmap.height,
+          (1 - l - right) * bitmap.width,
+          (1 - t - b) * bitmap.height,
+          0,
+          0,
+          w,
+          h
+        );
+        bitmap.close();
+      } else {
+        box(w, h, '#eef1fe');
+        label(r.label || 'File', 12, 32, w - 24, '#344070');
+        unavailable++;
+      }
+    } else if (kind && kind !== 'calendar' && kind !== 'tasks') {
       const p = paints(r);
       if (kind !== 'text') {
         const path = new Path2D();
@@ -323,7 +347,7 @@ async function image(
           y += 24;
         }
       }
-      for (const file of await localMedia(account, id)) {
+      for (const file of await localMedia(account, r.source || id)) {
         if (y > h) break;
         if (
           file.blob &&
@@ -381,8 +405,16 @@ async function archive(p: Data) {
   const files: { id: string; fileId: string; name: string; type: string }[] =
     [];
   let total = 0;
-  for (const n of p.notes)
-    for (const f of await localMedia(p.account, n.id)) {
+  for (const n of [
+    ...p.notes,
+    ...Object.keys(p.nodes)
+      .filter((k) => p.nodes[k].kind === 'media')
+      .map((id) => ({ id }))
+  ])
+    for (const f of await localMedia(
+      p.nodes[n.id].kind === 'media' ? mediaOwner(p.account) : p.account,
+      p.nodes[n.id].source || n.id
+    )) {
       if (!f.blob) continue;
       total += f.blob.size;
       if (total > 100 * 1048576)
@@ -395,7 +427,9 @@ async function archive(p: Data) {
   const nodes = Object.fromEntries(
     Object.entries(p.nodes).map(([id, r]) => [
       id,
-      r.kind === 'tasks' ? { ...r, taskIds: [], list: undefined } : r
+      r.kind === 'tasks'
+        ? { ...r, taskIds: [], list: undefined }
+        : { ...r, source: undefined }
     ])
   );
   const notes = p.notes.map(
@@ -485,6 +519,7 @@ async function restore(file: File, p: Props) {
   const nodes = Object.fromEntries(
     [...ids].map(([k, next]) => {
       const r: Rect = raw.nodes[k];
+      if (r.source) throw Error('Invalid external reference.');
       if (r.group && !groups.has(r.group))
         groups.set(r.group, crypto.randomUUID());
       return [
@@ -533,7 +568,11 @@ async function restore(file: File, p: Props) {
     let bytes = 0;
     for (const f of raw.files) {
       const noteId = ids.get(f.id);
-      if (!noteId || nodes[noteId].kind || !/^[a-f0-9-]{36}$/.test(f.fileId))
+      if (
+        !noteId ||
+        (nodes[noteId].kind && nodes[noteId].kind !== 'media') ||
+        !/^[a-f0-9-]{36}$/.test(f.fileId)
+      )
         throw Error('Invalid file record.');
       const data = zip.file('files/' + f.id + '/' + f.fileId);
       if (!data) throw Error('An attachment is missing.');
@@ -544,12 +583,17 @@ async function restore(file: File, p: Props) {
       bytes += blob.size;
       const encoded = await encode(blob);
       added.add(noteId);
-      await applyTransfer(p.account, noteId, f.fileId, {
-        id: f.fileId,
-        type: f.type,
-        name: f.name,
-        bytes: encoded
-      });
+      await applyTransfer(
+        nodes[noteId].kind === 'media' ? mediaOwner(p.account) : p.account,
+        noteId,
+        f.fileId,
+        {
+          id: f.fileId,
+          type: f.type,
+          name: f.name,
+          bytes: encoded
+        }
+      );
     }
     await p.api('boardImport', {
       account: p.account,
@@ -559,7 +603,14 @@ async function restore(file: File, p: Props) {
       notes
     });
   } catch (e) {
-    await Promise.all([...added].map((k) => clearNote(p.account, k)));
+    await Promise.all(
+      [...added].map((k) =>
+        clearNote(
+          nodes[k].kind === 'media' ? mediaOwner(p.account) : p.account,
+          k
+        )
+      )
+    );
     throw e;
   }
   p.restored(id);
@@ -746,18 +797,16 @@ export function BoardExport(p: Props) {
         </Button>
         <Button
           variant="contained"
-          onClick={() => void submit()}
+          onClick={withActivity(() => submit())}
           disabled={
             busy || (mode === 'png' && !result) || (mode === 'restore' && !file)
           }
         >
-          {busy
-            ? 'Working…'
-            : mode === 'png'
-              ? 'Download PNG'
-              : mode === 'restore'
-                ? 'Restore copy'
-                : 'Download ZIP'}
+          {mode === 'png'
+            ? 'Download PNG'
+            : mode === 'restore'
+              ? 'Restore copy'
+              : 'Download ZIP'}
         </Button>
       </DialogActions>
     </Dialog>

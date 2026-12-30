@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import React, { useState } from 'react';
 import {
   Box,
@@ -206,7 +207,7 @@ export default function InfoPage({ page }: InfoPageProps) {
               <Button
                 variant="outlined"
                 size="small"
-                onClick={handleCopyEmail}
+                onClick={withActivity(handleCopyEmail)}
                 startIcon={
                   <Icon
                     icon={copied ? 'lucide:check' : 'lucide:copy'}

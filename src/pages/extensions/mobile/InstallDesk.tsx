@@ -1,3 +1,4 @@
+import { withActivity } from '../../../components/experience/activity';
 import React, { useEffect, useState } from 'react';
 import {
   Button,
@@ -70,7 +71,7 @@ export default function InstallDesk({
         variant={compact ? 'text' : 'outlined'}
         size="small"
         startIcon={<InstallMobileRounded />}
-        onClick={() => void install()}
+        onClick={withActivity(() => install())}
         sx={{
           textTransform: 'none',
           whiteSpace: 'nowrap',
@@ -135,7 +136,7 @@ export default function InstallDesk({
         <DialogActions sx={{ flexWrap: 'wrap', px: 2, pb: 2 }}>
           <Button onClick={() => show(false)}>Close</Button>
           {available ? (
-            <Button variant="contained" onClick={() => void install()}>
+            <Button variant="contained" onClick={withActivity(() => install())}>
               Install
             </Button>
           ) : (

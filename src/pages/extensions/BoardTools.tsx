@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/experience/Feedback';
 import { paths, Drawing, Geometry } from './BoardGeometry';
 import React, { useRef, useState } from 'react';
 import { IconButton, Tooltip, Popover, Button } from '@mui/material';
@@ -27,10 +28,10 @@ import {
   NorthEastRounded
 } from '@mui/icons-material';
 import { noteTones } from './noteTools';
-import { overviewUrl } from './boardLocation';
+import { deskUrl, overviewUrl } from './boardLocation';
 
 export type Shape = 'text' | Drawing | 'calendar' | 'tasks';
-export type Extra = 'calendar' | 'tasks' | 'timer' | 'audio';
+export type Extra = 'existing' | 'calendar' | 'tasks' | 'timer' | 'audio';
 export type Tool = 'select' | 'hand' | 'connect';
 type Click = (e: React.MouseEvent<HTMLButtonElement>) => void;
 export function ToolButton({
@@ -92,9 +93,7 @@ export function BoardLogo({ local }: { local: boolean }) {
   return (
     <a className="bw-logo" href={overviewUrl(local)} aria-label="All boards">
       <BoardMark />
-      <b>
-        Tool<span>so.me</span>
-      </b>
+      <b>Boards</b>
     </a>
   );
 }
@@ -107,8 +106,8 @@ export function BoardTools(p: {
   draw?: Drawing;
   extra: (x: Extra) => void;
   more: Click;
-  history: boolean;
-  future: boolean;
+  history?: string;
+  future?: string;
   undo: (reverse?: boolean) => void;
   add: (tone: number) => void;
   insert: (shape: Shape) => void;
@@ -147,6 +146,9 @@ export function BoardTools(p: {
   return (
     <>
       <div className="bw-float bw-identity">
+        <a className="dj-back" href={deskUrl(p.local)}>
+          Desk
+        </a>
         <BoardLogo local={p.local} />
         <i />
         {renaming !== null ? (
@@ -305,14 +307,14 @@ export function BoardTools(p: {
       {p.isCanvas ? (
         <div className="bw-float bw-history">
           <ToolButton
-            label="Undo layout"
+            label={'Undo ' + (p.history || 'layout')}
             disabled={!p.history}
             onClick={() => p.undo()}
           >
             <UndoRounded />
           </ToolButton>
           <ToolButton
-            label="Redo layout"
+            label={'Redo ' + (p.future || 'layout')}
             disabled={!p.future}
             onClick={() => p.undo(true)}
           >
@@ -360,6 +362,7 @@ export function BoardTools(p: {
           <div className="bp-insert">
             {(
               [
+                ['existing', 'Existing notes', <StickyNote2Outlined />],
                 ['calendar', 'Calendar', <CalendarMonthOutlined />],
                 ['tasks', 'To-Do', <ChecklistRounded />],
                 ['timer', 'Timer', <TimerOutlined />],
@@ -421,7 +424,13 @@ export function BoardTools(p: {
                 <NorthEastRounded />
               </button>
             ))}
-            {!results.length && <p>No matches</p>}
+            {!results.length && (
+              <EmptyState
+                title={search ? 'No matches' : 'This board is empty'}
+                action={search ? 'Clear search' : 'Close'}
+                onClick={() => (search ? query('') : close())}
+              />
+            )}
           </div>
         )}
       </Popover>

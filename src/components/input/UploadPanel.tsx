@@ -129,7 +129,9 @@ export default function UploadPanel({
         alignItems="center"
         justifyContent="center"
         spacing={1.6}
-        onClick={() => ref.current?.click()}
+        onClick={() => {
+          if (!busy) ref.current?.click();
+        }}
         sx={{
           p: { xs: 2.5, sm: 4 },
           minHeight: { xs: 220, sm: 274 },
@@ -157,6 +159,8 @@ export default function UploadPanel({
           variant="contained"
           size="large"
           disabled={busy}
+          aria-busy={busy}
+          data-gt-busy={busy ? '' : undefined}
           startIcon={<Add />}
           sx={{
             minHeight: 48,
@@ -166,7 +170,7 @@ export default function UploadPanel({
             textTransform: 'none'
           }}
         >
-          {busy ? 'Opening…' : 'Select ' + name + (multiple ? 's' : '')}
+          {'Select ' + name + (multiple ? 's' : '')}
         </Button>
         <Typography variant="body2" color="text.secondary">
           {isDragging ? 'Drop here' : 'or drag and drop here'}

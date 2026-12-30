@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import { markDownload } from 'lib/extensionDownload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -1001,7 +1002,7 @@ export default function OnlineClipboardPage({
                 <Button
                   variant="outlined"
                   color="error"
-                  onClick={() => void handleDeleteSent(sentCode)}
+                  onClick={withActivity(() => handleDeleteSent(sentCode))}
                   startIcon={<Icon icon="lucide:trash-2" fontSize={16} />}
                   sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
@@ -1241,7 +1242,7 @@ export default function OnlineClipboardPage({
                   fullWidth
                   size="large"
                   disabled={sending}
-                  onClick={() => void handleSend()}
+                  onClick={withActivity(() => handleSend())}
                   startIcon={<Icon icon="lucide:arrow-up" fontSize={18} />}
                   sx={{
                     textTransform: 'none',
@@ -1261,7 +1262,7 @@ export default function OnlineClipboardPage({
                     variant="outlined"
                     size="large"
                     disabled={sending}
-                    onClick={() => void handleSendFromClipboard()}
+                    onClick={withActivity(() => handleSendFromClipboard())}
                     startIcon={
                       <Icon icon="lucide:clipboard-paste" fontSize={17} />
                     }
@@ -1322,7 +1323,9 @@ export default function OnlineClipboardPage({
                 variant="contained"
                 size="large"
                 disabled={retrieving || retrieveCode.length !== 6}
-                onClick={() => void handleRetrieve()}
+                data-gt-busy={retrieving ? '' : undefined}
+                aria-busy={retrieving}
+                onClick={withActivity(() => handleRetrieve())}
                 startIcon={<Icon icon="lucide:arrow-down" fontSize={18} />}
                 sx={{
                   px: 3,
@@ -1332,7 +1335,7 @@ export default function OnlineClipboardPage({
                   whiteSpace: 'nowrap'
                 }}
               >
-                {retrieving ? 'Loading...' : 'Retrieve'}
+                Retrieve
               </Button>
             </Stack>
 
@@ -1506,9 +1509,9 @@ export default function OnlineClipboardPage({
                                   size="small"
                                   variant="outlined"
                                   disabled={downloadingId === f.id}
-                                  onClick={() =>
-                                    void handleDownloadFile(f, true)
-                                  }
+                                  onClick={withActivity(() =>
+                                    handleDownloadFile(f, true)
+                                  )}
                                   sx={{
                                     textTransform: 'none',
                                     fontWeight: 600
@@ -1521,9 +1524,9 @@ export default function OnlineClipboardPage({
                                 size="small"
                                 variant="contained"
                                 disabled={downloadingId === f.id}
-                                onClick={() =>
-                                  void handleDownloadFile(f, false)
-                                }
+                                onClick={withActivity(() =>
+                                  handleDownloadFile(f, false)
+                                )}
                                 startIcon={
                                   <Icon icon="lucide:download" fontSize={15} />
                                 }
@@ -1533,9 +1536,7 @@ export default function OnlineClipboardPage({
                                   boxShadow: 'none'
                                 }}
                               >
-                                {downloadingId === f.id
-                                  ? 'Working...'
-                                  : 'Download'}
+                                Download
                               </Button>
                             </Stack>
                           </Stack>
@@ -1563,7 +1564,9 @@ export default function OnlineClipboardPage({
                     <Button
                       size="small"
                       color="error"
-                      onClick={() => void handleDeleteSent(retrieved.code)}
+                      onClick={withActivity(() =>
+                        handleDeleteSent(retrieved.code)
+                      )}
                       startIcon={<Icon icon="lucide:trash-2" fontSize={14} />}
                       sx={{ textTransform: 'none' }}
                     >

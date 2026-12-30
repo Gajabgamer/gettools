@@ -131,6 +131,33 @@ assert.equal(access({ secretHash: member }).error, 403);
 assert.equal(access({ action: 'boardJoin' }, member).error, 403);
 assert.equal(access({ action: 'boardEdit', id: note }, member).error, 403);
 assert.equal(access({ action: 'boardMedia', id: note }, member).error, 403);
+const placement = id(),
+  asset = id(),
+  hiddenEdge = { ...edges[0], id: id(), a: placement, b: asset };
+const enriched = {
+  ...current.value,
+  nodes: {
+    ...nodes,
+    [placement]: { ...rect, source: note },
+    [asset]: { ...rect, kind: 'media', label: 'private-file.jpg', tone: 2 }
+  },
+  edges: [...edges, hiddenEdge]
+};
+assert.equal(
+  run('boardSave', { version: 2, base: current.rev, value: enriched }).rev,
+  current.rev + 1
+);
+assert.deepEqual(boardIndex(kv).membership, { [note]: board.id });
+assert.equal(
+  run('boardSave', { base: current.rev + 1, value: current.value }).error,
+  409
+);
+assert(
+  !validWorkspace({
+    ...enriched,
+    nodes: { ...enriched.nodes, [placement]: { ...rect, source: shape } }
+  })
+);
 const view = access();
 assert.equal(view.notes.length, 1);
 assert.equal(view.notes[0].design.paper, 'rules');

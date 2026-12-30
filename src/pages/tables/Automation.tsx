@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import { labels, stepsOf } from './pipeline';
 import { useState } from 'react';
 import {
@@ -71,7 +72,7 @@ export function Planner({
         <Button
           variant="outlined"
           disabled={busy || !text.trim()}
-          onClick={() => run(false)}
+          onClick={withActivity(() => run(false))}
         >
           Preview commands
         </Button>
@@ -101,7 +102,7 @@ export function Planner({
             <Button
               disabled={busy || !text.trim()}
               variant="outlined"
-              onClick={() => run(true)}
+              onClick={withActivity(() => run(true))}
             >
               Ask on-device AI
             </Button>
@@ -307,7 +308,7 @@ export function Recipes({
               ))}
             </TextField>
             <Button
-              onClick={async () => {
+              onClick={withActivity(async () => {
                 try {
                   const text = JSON.stringify(recipe);
                   if (navigator.share && navigator.canShare?.({ text }))
@@ -325,7 +326,7 @@ export function Recipes({
                   if (!(e instanceof Error && e.name === 'AbortError'))
                     fail('Use Export recipe to share a JSON file.');
                 }
-              }}
+              })}
             >
               Share recipe
             </Button>
@@ -367,14 +368,14 @@ export function Recipes({
                 <Typography variant="body2">{r.summary}</Typography>
                 {r.grid && (
                   <Button
-                    onClick={() =>
+                    onClick={withActivity(() =>
                       download(
                         r.grid!,
                         'xlsx',
                         undefined,
                         r.name.replace(/\.[^.]+$/, '') + '-clean'
                       ).catch((e) => fail(e.message))
-                    }
+                    )}
                   >
                     Download Excel
                   </Button>

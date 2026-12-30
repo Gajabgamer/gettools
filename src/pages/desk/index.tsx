@@ -1,3 +1,4 @@
+import { Pending } from '../../components/experience/Feedback';
 import { useState, useRef, useEffect } from 'react';
 import { Portal, useTheme } from '@mui/material';
 import { Helmet } from 'react-helmet';
@@ -306,7 +307,9 @@ export default function Workspace() {
               </label>
             </section>
           )}
-          {status ? (
+          {status === 'Opening Desk…' ? (
+            <Pending kind="form" label="Opening Desk" />
+          ) : status ? (
             <p role="status">{status}</p>
           ) : (
             <>

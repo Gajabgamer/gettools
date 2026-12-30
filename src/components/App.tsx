@@ -1,7 +1,8 @@
-import { BrowserRouter, useRoutes } from 'react-router-dom';
+import { BrowserRouter, useRoutes, Location } from 'react-router-dom';
 import routesConfig from '../config/routesConfig';
-import { Suspense, useState, useEffect } from 'react';
-import Loading from './Loading';
+import { useState, useEffect } from 'react';
+import { TopProgressBar, ErrorBoundary } from './experience/Feedback';
+import { RouteView, useRouteView } from './experience/RouteView';
 import { CssBaseline, Theme, ThemeProvider } from '@mui/material';
 import { CustomSnackBarProvider } from '../contexts/CustomSnackBarContext';
 import { SnackbarProvider } from 'notistack';
@@ -16,14 +17,36 @@ import AppShell from './layout/AppShell';
 
 export type Mode = 'dark' | 'light' | 'system';
 
-const AppRoutes = () => {
+const AppRoutes = ({ view }: { view: Location }) => {
   const updatedRoutesConfig = [...routesConfig];
   tools.forEach((tool) => {
     updatedRoutesConfig.push({ path: tool.path, element: tool.component() });
   });
-  return useRoutes(updatedRoutesConfig);
+  return useRoutes(updatedRoutesConfig, view);
 };
 
+function Site({
+  mode,
+  onChangeMode
+}: {
+  mode: Mode;
+  onChangeMode: () => void;
+}) {
+  const view = useRouteView();
+  if (view.pathname === '/desk')
+    return (
+      <RouteView path={view.pathname}>
+        <AppRoutes view={view} />
+      </RouteView>
+    );
+  return (
+    <AppShell mode={mode} onChangeMode={onChangeMode} location={view}>
+      <RouteView path={view.pathname}>
+        <AppRoutes view={view} />
+      </RouteView>
+    </AppShell>
+  );
+}
 function App() {
   const [mode, setMode] = useState<Mode>(
     () => (localStorage.getItem('theme') || 'system') as Mode
@@ -75,11 +98,10 @@ function App() {
           <CustomSnackBarProvider>
             <UserTypeFilterProvider>
               <BrowserRouter>
-                <AppShell mode={mode} onChangeMode={handleCycleMode}>
-                  <Suspense fallback={<Loading />}>
-                    <AppRoutes />
-                  </Suspense>
-                </AppShell>
+                <TopProgressBar />
+                <ErrorBoundary>
+                  <Site mode={mode} onChangeMode={handleCycleMode} />
+                </ErrorBoundary>
               </BrowserRouter>
             </UserTypeFilterProvider>
           </CustomSnackBarProvider>

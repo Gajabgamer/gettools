@@ -1,3 +1,4 @@
+import { withActivity } from '../experience/activity';
 import { Stack } from '@mui/material';
 import Button from '@mui/material/Button';
 import PublishIcon from '@mui/icons-material/Publish';
@@ -21,7 +22,7 @@ export default function InputFooter({
       <Button
         size="small"
         variant="outlined"
-        onClick={handleImport}
+        onClick={withActivity(handleImport)}
         startIcon={<PublishIcon sx={{ fontSize: 16 }} />}
       >
         {t('inputFooter.importFromFile')}
@@ -30,7 +31,7 @@ export default function InputFooter({
         <Button
           size="small"
           variant="text"
-          onClick={handleCopy}
+          onClick={withActivity(handleCopy)}
           startIcon={<ContentPasteIcon sx={{ fontSize: 16 }} />}
         >
           {t('inputFooter.copyToClipboard')}

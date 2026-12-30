@@ -518,12 +518,12 @@ export default function ExtensionsPage() {
           {desk && (
             <>
               <Button
-                href="/extensions/desk?app=1#tasks"
+                href="/extensions/desk?app=1#today"
                 variant="contained"
                 size="small"
                 startIcon={<DashboardOutlined />}
               >
-                Open app
+                Open Desk
               </Button>
               <InstallDesk />
             </>

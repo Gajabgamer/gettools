@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@mui/material';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
@@ -226,7 +227,7 @@ export function AgentPanel({
                 <Button
                   variant="contained"
                   disabled={busy || !!disabled}
-                  onClick={() => void act('implement')}
+                  onClick={withActivity(() => act('implement'))}
                 >
                   Implement plan
                 </Button>
@@ -258,7 +259,10 @@ export function AgentPanel({
                   </div>
                 ))}
                 {(retry || (!verified && !busy)) && (
-                  <Button disabled={busy} onClick={() => void act('verify')}>
+                  <Button
+                    disabled={busy}
+                    onClick={withActivity(() => act('verify'))}
+                  >
                     Retry verification
                   </Button>
                 )}
@@ -267,15 +271,15 @@ export function AgentPanel({
                   (report.parts || source.other ? (
                     <Button
                       variant="contained"
-                      onClick={() =>
-                        void download(
+                      onClick={withActivity(() =>
+                        download(
                           report.grid,
                           'xlsx',
                           undefined,
                           'Tables-agent.xlsx',
                           report.parts
                         ).catch((e) => fail(e.message))
-                      }
+                      )}
                     >
                       Download workbook
                     </Button>

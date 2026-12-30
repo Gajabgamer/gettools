@@ -1,3 +1,4 @@
+import { withActivity } from './experience/activity';
 import React, { useState } from 'react';
 import {
   Box,
@@ -206,7 +207,10 @@ export default function ShareButton({
         <Divider />
 
         <Box sx={{ py: 0.5 }}>
-          <MenuItem onClick={() => void handleCopy()} sx={{ py: 1, gap: 1.25 }}>
+          <MenuItem
+            onClick={withActivity(() => handleCopy())}
+            sx={{ py: 1, gap: 1.25 }}
+          >
             <Icon
               icon={copied ? 'lucide:check' : 'lucide:copy'}
               fontSize={16}
@@ -275,7 +279,7 @@ export default function ShareButton({
 
           {canNativeShare && (
             <MenuItem
-              onClick={() => void handleNativeShare()}
+              onClick={withActivity(() => handleNativeShare())}
               sx={{ py: 1, gap: 1.25 }}
             >
               <Icon

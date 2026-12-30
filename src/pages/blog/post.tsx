@@ -1,4 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { withActivity } from '../../components/experience/activity';
+import { NotFoundPage } from '../../config/routesConfig';
+import { ErrorFallback, Pending } from '../../components/experience/Feedback';
+import React, {
+  useLayoutEffect,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import {
   Box,
   Button,
@@ -36,9 +45,9 @@ export default function BlogPostPage() {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  const { post, posts, failed } = useJournal(slug);
+  const { post, posts, failed, missing, retry } = useJournal(slug);
   const [sections, setSections] = useState<string[]>([]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = [...(contentRef.current?.querySelectorAll('h2') || [])];
     setSections(
       list.map((el, i) => {
@@ -128,17 +137,14 @@ export default function BlogPostPage() {
     };
   }, [renderedHtml, navigate]);
 
-  if (!post) {
-    return failed ? (
-      <Box textAlign="center" py={8}>
-        Article unavailable. <Link to="/blog">Back to blog</Link>
-      </Box>
+  if (!post)
+    return missing ? (
+      <NotFoundPage />
+    ) : failed ? (
+      <ErrorFallback retry={retry} title="Couldn’t load this article" />
     ) : (
-      <Typography role="status" textAlign="center" py={8}>
-        Loading article…
-      </Typography>
+      <Pending kind="article" label="Loading article" />
     );
-  }
 
   const canonicalUrl = buildCanonicalUrl(`/blog/${post.slug}`);
 
@@ -357,7 +363,7 @@ export default function BlogPostPage() {
           <Button
             size="small"
             variant="outlined"
-            onClick={handleCopyUrl}
+            onClick={withActivity(handleCopyUrl)}
             startIcon={
               <Icon
                 icon={copiedUrl ? 'lucide:check' : 'lucide:link-2'}

@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AddRounded,
@@ -217,12 +218,12 @@ function TaskRow({
               </label>
               <button
                 aria-label={'Remove ' + s.title}
-                onClick={() =>
-                  void save({
+                onClick={withActivity(() =>
+                  save({
                     steps: t.steps.filter((v) => v.id !== s.id),
                     ...(t.timer?.target === s.id ? { timer: null } : {})
                   })
-                }
+                )}
               >
                 <CloseRounded />
               </button>
@@ -302,7 +303,12 @@ function NewTask({
         placeholder={day ? 'Add task for ' + short(day) : 'Add a task'}
         maxLength={350}
       />
-      <button disabled={busy || !text.trim()} aria-label="Add task">
+      <button
+        disabled={busy || !text.trim()}
+        data-gt-busy={busy ? '' : undefined}
+        aria-busy={busy}
+        aria-label="Add task"
+      >
         <AddRounded />
       </button>
     </form>
@@ -626,7 +632,9 @@ export function Calendar({
                         <CheckRounded />
                       ) : (
                         <button
-                          onClick={() => void reschedule(t, shift(t.due, 7))}
+                          onClick={withActivity(() =>
+                            reschedule(t, shift(t.due, 7))
+                          )}
                         >
                           Move to {short(shift(t.due, 7))}
                         </button>
@@ -760,7 +768,9 @@ export function Planner({
       {message && <p role="alert">{message}</p>}
       <button
         disabled={!valid || busy}
-        onClick={async () => {
+        data-gt-busy={busy ? '' : undefined}
+        aria-busy={busy}
+        onClick={withActivity(async () => {
           lock(true);
           const changes: Record<string, string> = {};
           for (const [i, v] of rows.entries()) {
@@ -775,7 +785,7 @@ export function Planner({
           }
           if (Object.keys(changes).length) schedule(changes);
           close();
-        }}
+        })}
       >
         Apply dates
       </button>

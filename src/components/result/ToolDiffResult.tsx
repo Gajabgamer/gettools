@@ -1,4 +1,5 @@
-import { Box, Typography, CircularProgress, useTheme } from '@mui/material';
+import { Pending } from '../experience/Feedback';
+import { Box, Typography, useTheme } from '@mui/material';
 import InputHeader from '../InputHeader';
 import ResultFooter from './ResultFooter';
 import { useContext } from 'react';
@@ -30,7 +31,7 @@ export default function ToolDiffResult({
 
   const handleCopy = () => {
     const text = isHtml ? stripAndDecodeHtml(value) : value;
-    navigator.clipboard
+    return navigator.clipboard
       .writeText(text)
       .then(() => showSnackBar(t('toolTextResult.copied'), 'success'))
       .catch((err) =>
@@ -76,10 +77,7 @@ export default function ToolDiffResult({
             height: globalInputHeight
           }}
         >
-          <CircularProgress />
-          <Typography variant="body2" sx={{ mt: 2 }}>
-            {t('toolTextResult.loading')}
-          </Typography>
+          <Pending kind="result" label={t('toolTextResult.loading')} />
         </Box>
       ) : isHtml ? (
         <Box

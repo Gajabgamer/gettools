@@ -10,7 +10,7 @@ import {
 import ToolBreadcrumb from './ToolBreadcrumb';
 import { Icon, IconifyIcon } from '@iconify/react';
 import { getToolsByCategory } from '@tools/index';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   BOOKMARKS_UPDATED_EVENT,
   isBookmarked,
@@ -50,11 +50,8 @@ export default function ToolHeader({
     return () => window.removeEventListener(BOOKMARKS_UPDATED_EVENT, sync);
   }, [path]);
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setExamplesVisible(Boolean(document.getElementById('examples')));
-    }, 450);
-    return () => clearTimeout(timeout);
+  useLayoutEffect(() => {
+    setExamplesVisible(Boolean(document.getElementById('examples')));
   }, [path]);
 
   const category = getToolsByCategory([], t).find((c) => c.type === type);
@@ -137,6 +134,8 @@ export default function ToolHeader({
               }
               onClick={() => toggleBookmarked(path)}
               sx={{
+                width: 30,
+                height: 30,
                 color: bookmarked ? 'primary.main' : 'text.secondary',
                 '&:hover': {
                   bgcolor: 'primary.light',

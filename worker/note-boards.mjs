@@ -66,6 +66,8 @@ export function validWorkspace(w) {
         'lane',
         'locked',
         'group',
+        'source',
+        'crop',
         'kind',
         'label',
         'tone',
@@ -76,6 +78,19 @@ export function validWorkspace(w) {
         'taskIds',
         'list'
       ]) ||
+      (n.source !== undefined &&
+        (!uuid(n.source) ||
+          n.source === id ||
+          n.kind !== undefined ||
+          w.nodes[n.source]?.kind ||
+          w.nodes[n.source]?.source)) ||
+      (n.crop !== undefined &&
+        (n.kind !== 'media' ||
+          !Array.isArray(n.crop) ||
+          n.crop.length !== 4 ||
+          !n.crop.every((x) => number(x, 0.95)) ||
+          n.crop[0] + n.crop[2] > 0.98 ||
+          n.crop[1] + n.crop[3] > 0.98)) ||
       (n.stroke !== undefined &&
         (!Number.isInteger(n.stroke) || !number(n.stroke, 5))) ||
       (n.weight !== undefined && ![1, 2, 4, 6].includes(n.weight)) ||
@@ -94,6 +109,7 @@ export function validWorkspace(w) {
       (n.group !== undefined && !uuid(n.group)) ||
       (n.kind !== undefined
         ? ![
+            'media',
             'text',
             'frame',
             'rectangle',
@@ -110,7 +126,7 @@ export function validWorkspace(w) {
             'tasks'
           ].includes(n.kind) ||
           typeof n.label !== 'string' ||
-          n.label.length > 500 ||
+          n.label.length > (n.kind === 'media' ? 4096 : 500) ||
           !Number.isInteger(n.tone) ||
           !number(n.tone, 5)
         : n.label !== undefined || n.tone !== undefined) ||
@@ -183,6 +199,15 @@ export function boards(kv, data, now) {
     case 'boardSave': {
       if (data.base !== w.rev) return conflict;
       if (!validWorkspace(data.value)) return invalid;
+      if (
+        data.version !== 2 &&
+        Object.values(w.value.nodes).some((r) => r.source || r.kind === 'media')
+      )
+        return conflict;
+      for (const [id, r] of Object.entries(data.value.nodes)) {
+        if (r.source && (kv.get('n:' + id) || !kv.get('n:' + r.source)))
+          return invalid;
+      }
       const saved = { rev: w.rev + 1, value: data.value };
       kv.put('workspace', saved);
       return saved;
@@ -191,6 +216,12 @@ export function boards(kv, data, now) {
       // Stage new records before touching the account. A validation or quota
       // failure must never leave a partially imported board in the inbox.
       const { board, nodes, edges, notes } = data;
+      const placing = data.place === true;
+      if (
+        placing &&
+        (w.rev !== data.base || !w.value.boards.some((b) => b.id === board?.id))
+      )
+        return conflict;
       if (
         !board ||
         !Array.isArray(edges) ||
@@ -199,13 +230,17 @@ export function boards(kv, data, now) {
         notes.length > 300 ||
         Object.entries(nodes).some(
           ([id, r]) =>
-            !r || r.board !== board.id || w.value.nodes[id] || kv.get('n:' + id)
+            !r ||
+            r.source ||
+            r.board !== board.id ||
+            w.value.nodes[id] ||
+            kv.get('n:' + id)
         ) ||
         edges.some((e) => !e || !nodes[e.a] || !nodes[e.b])
       )
         return invalid;
       const value = {
-        boards: [...w.value.boards, board],
+        boards: placing ? w.value.boards : [...w.value.boards, board],
         nodes: { ...w.value.nodes, ...nodes },
         edges: [...w.value.edges, ...edges]
       };
@@ -325,7 +360,9 @@ export function shared(kv, member, d, now) {
     uuid(id) &&
     (g.note
       ? g.note === id
-      : !w.value.nodes[id]?.kind && w.value.nodes[id]?.board === g.board);
+      : !w.value.nodes[id]?.source &&
+        !w.value.nodes[id]?.kind &&
+        w.value.nodes[id]?.board === g.board);
   if (d.action === 'boardEdit') {
     if (
       g.role !== 'edit' ||
@@ -372,7 +409,7 @@ export function shared(kv, member, d, now) {
           .filter(
             ([id, n]) =>
               n.kind &&
-              !['calendar', 'tasks'].includes(n.kind) &&
+              !['calendar', 'tasks', 'media'].includes(n.kind) &&
               n.board === g.board
           )
           .map(([id, n]) => [id, publicRect(n)])

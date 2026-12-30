@@ -1,3 +1,20 @@
+import { withActivity } from '../../components/experience/activity';
+import { BoardMedia, ImageTools, mediaOwner, mediaSize } from './BoardMedia';
+import { web } from './noteLinks';
+import {
+  CropRounded,
+  AspectRatioRounded,
+  FitScreenOutlined,
+  VisibilityOutlined
+} from '@mui/icons-material';
+import { ExistingNotes } from './ExistingNotes';
+import { parseBackup } from '../desk/model';
+import { BoardTiles, Today, DeskStart } from './DeskJourney';
+import { Pending, EmptyState } from '../../components/experience/Feedback';
+import { deskUrl, recentTimes } from './boardLocation';
+import { today } from './todo/model';
+import { BoardAnchor } from './BoardAnchor';
+import './journey.css';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Dialog,
@@ -120,7 +137,9 @@ export type Rect = {
   z: number;
   lane: number;
   locked: boolean;
-  kind?: Shape;
+  source?: string;
+  crop?: number[];
+  kind?: Shape | 'media';
   label?: string;
   tone?: number;
   group?: string;
@@ -150,6 +169,8 @@ export type Api = <T>(
   endpoint?: string
 ) => Promise<T>;
 type Props = {
+  section: string;
+  filters: React.ReactNode;
   syncedAccount?: string;
   trash: () => void;
   account: string;
@@ -582,6 +603,8 @@ function objectStyle(r: Rect): React.CSSProperties {
   };
 }
 export default function NoteWorkspace({
+  section,
+  filters,
   syncedAccount,
   trash,
   account,
@@ -605,8 +628,20 @@ export default function NoteWorkspace({
     chain = useRef(Promise.resolve()),
     pending = useRef(0),
     alive = useRef(true);
-  const history = useRef<Layout[]>([]),
-    future = useRef<Layout[]>([]);
+  type Step = {
+    label: string;
+    before: () => void;
+    after: () => void;
+    key?: string;
+    at?: number;
+  };
+  const stacks = useRef(
+    new Map<
+      string,
+      { history: { current: Step[] }; future: { current: Step[] } }
+    >()
+  ).current;
+  const initialized = useRef(false);
   const [area, choose] = useState(
       () =>
         (requestedBoard && requestedBoard !== 'share' ? requestedBoard : '') ||
@@ -616,6 +651,28 @@ export default function NoteWorkspace({
     [mode, switchMode] = useState<Mode>(() =>
       !standalone && matchMedia('(max-width:700px)').matches ? 'Grid' : 'Board'
     );
+  if (!stacks.has(area))
+    stacks.set(area, { history: { current: [] }, future: { current: [] } });
+  const { history, future } = stacks.get(area)!;
+  const [, redrawHistory] = useState(0);
+  function record(step: Step, burst = false) {
+    const last = history.current.at(-1),
+      now = Date.now();
+    if (burst && last?.key === step.key && last?.at && now - last.at < 300) {
+      last.after = step.after;
+      last.at = now;
+    } else
+      history.current = [
+        ...history.current.slice(-29),
+        { ...step, at: burst ? now : 0 }
+      ];
+    future.current = [];
+    redrawHistory((i) => i + 1);
+  }
+  function restoreView(v: import('./useNoteCamera').View) {
+    const { w, h } = camera.current;
+    go({ ...v, w, h, x: v.x + (v.w - w) / 2, y: v.y + (v.h - h) / 2 });
+  }
   const [selection, select] = useState<string[]>([]),
     [wire, connect] = useState(''),
     [snap, snapTo] = useState(true),
@@ -683,7 +740,15 @@ export default function NoteWorkspace({
       paintPins((x) => x + 1);
     }
   }
-  const gallery = location.pathname === '/boards';
+  const [renamingFrame, frameName] = useState('');
+  const [embedded, toggleEmbedded] = useState(false);
+  const home = !standalone && section === 'today';
+  const library = !standalone && section === 'notes' && !embedded;
+  const [unavailable, failed] = useState(false);
+  const [picker, pickNotes] = useState<string[]>();
+  const [localFiles, countLocal] = useState<number>();
+  const copyId = useRef('');
+  const gallery = !standalone && section === 'boards';
   const [guides, guide] = useState<{ x?: number; y?: number }>({});
   const apiCall = useCallback(
     <T,>(action: string, data: object = {}) =>
@@ -694,13 +759,14 @@ export default function NoteWorkspace({
     if (pending.current) return;
     const result = await apiCall<Store>('boardRead');
     if (!alive.current || pending.current || result.rev < rev.current) return;
-    if (result.rev !== rev.current || !rev.current) {
+    if (result.rev !== rev.current || !initialized.current) {
       rev.current = result.rev;
       latest.current = result.value;
       set(result.value);
-      history.current = [];
-      future.current = [];
+      initialized.current = true;
+      stacks.clear();
     }
+    failed(false);
     members(result.joined);
     access(result.grants);
     load(false);
@@ -710,6 +776,8 @@ export default function NoteWorkspace({
     const check = () => {
       if (!document.hidden)
         void refresh().catch(() => {
+          if (!alive.current) return;
+          if (!initialized.current) failed(true);
           load(false);
           error('Board unavailable. Reconnect to update its layout.');
         });
@@ -726,9 +794,14 @@ export default function NoteWorkspace({
     };
   }, [refresh, error]);
   const board = layout.boards.find((b) => b.id === area) || layout.boards[0];
-  const rows = notes.filter(
-    (n) => (layout.nodes[n.id]?.board || 'inbox') === board.id
-  );
+  const linked = Object.entries(layout.nodes).flatMap(([id, r]) => {
+    const original =
+      r.source && r.board === board.id && notes.find((n) => n.id === r.source);
+    return original ? [{ ...original, id }] : [];
+  });
+  const rows = notes
+    .filter((n) => (layout.nodes[n.id]?.board || 'inbox') === board.id)
+    .concat(linked);
   const {
     canvas,
     view: scroll,
@@ -738,9 +811,28 @@ export default function NoteWorkspace({
     magnify
   } = useNoteCamera(
     (standalone ? 'board.' : '') + account + '.' + board.id,
-    mode === 'Board' && active && !gallery && !grant,
-    !!wire
+    mode === 'Board' && active && !gallery && !home && !library && !grant,
+    !!wire,
+    (a, b, burst) =>
+      record(
+        {
+          label: 'board zoom',
+          key: 'camera',
+          before: () => restoreView(a),
+          after: () => restoreView(b)
+        },
+        burst
+      )
   );
+  useEffect(() => {
+    const el = canvas.current;
+    function receive(e: Event) {
+      const { burst, ...step } = (e as CustomEvent).detail;
+      record({ ...step, label: 'image zoom' }, burst);
+    }
+    el?.addEventListener('desk-image-zoom', receive);
+    return () => el?.removeEventListener('desk-image-zoom', receive);
+  });
   const zoom = scroll.z;
   const defaultRect = (i: number): Rect => ({
     board: 'inbox',
@@ -767,7 +859,12 @@ export default function NoteWorkspace({
       )
     );
   }
-  function change(next: Layout, remember = true) {
+  function change(
+    next: Layout,
+    remember = true,
+    label = 'layout',
+    from?: typeof scroll
+  ) {
     if (
       Object.keys(next.nodes).length > 300 ||
       next.boards.length > 40 ||
@@ -780,8 +877,25 @@ export default function NoteWorkspace({
       return;
     }
     if (remember) {
-      history.current = [...history.current.slice(-29), latest.current];
-      future.current = [];
+      const prior = latest.current,
+        to = camera.current;
+      const restore = (
+        target: Layout,
+        expected: Layout,
+        view?: typeof scroll
+      ) => {
+        if (latest.current !== expected) {
+          notify('The layout has changed. Reopen this board to refresh.');
+          return;
+        }
+        change(target, false);
+        if (view) restoreView(view);
+      };
+      record({
+        label,
+        before: () => restore(prior, next, from),
+        after: () => restore(next, prior, from ? to : undefined)
+      });
     }
     latest.current = next;
     set(next);
@@ -789,6 +903,7 @@ export default function NoteWorkspace({
     chain.current = chain.current.then(async () => {
       try {
         const saved = await apiCall<Store>('boardSave', {
+          version: 2,
           base: rev.current,
           value: next
         });
@@ -835,8 +950,11 @@ export default function NoteWorkspace({
     const list = reverse ? future : history;
     const prev = list.current.pop();
     if (!prev) return;
-    (reverse ? history : future).current.push(latest.current);
-    change(prev, false);
+    prev.at = 0;
+    (reverse ? history : future).current.push(prev);
+    if (reverse) prev.after();
+    else prev.before();
+    redrawHistory((i) => i + 1);
   }
   const limit =
     Math.max(1, ...Object.values(layout.nodes).map((n) => n.z), all.length) + 1;
@@ -860,7 +978,7 @@ export default function NoteWorkspace({
     !!active &&
       !grant &&
       !gallery &&
-      (!!framePlan || shapes.some((k) => widget(rect(k)))),
+      (home || !!framePlan || shapes.some((k) => widget(rect(k)))),
     notify
   );
   const beginFocus = (label: string) =>
@@ -876,6 +994,10 @@ export default function NoteWorkspace({
     );
   };
   function extra(x: Extra) {
+    if (x === 'existing') {
+      pickNotes([]);
+      return;
+    }
     if (x === 'timer') {
       timing({ label: board.name, board: board.id, start: false });
       return;
@@ -903,15 +1025,16 @@ export default function NoteWorkspace({
     w: Math.max(right + 24, (scroll.x + scroll.w) / zoom) - x0,
     h: Math.max(bottom + 24, (scroll.y + scroll.h) / zoom) - y0
   };
-  const fit = () => {
-    if (!boxes.length) return go({ ...scroll, x: 0, y: 0, z: 1 });
+  const fit = (intent = false) => {
+    const apply = (v: typeof scroll) => go(v, intent ? 'zoom' : undefined);
+    if (!boxes.length) return apply({ ...scroll, x: 0, y: 0, z: 1 });
     const z = Math.min(
       1,
       (scroll.w - (standalone ? (scroll.w > 600 ? 148 : 44) : 56)) /
         Math.max(1, right - left),
       (scroll.h - (standalone ? 170 : 104)) / Math.max(1, bottom - top)
     );
-    go({
+    apply({
       ...scroll,
       z,
       x: ((left + right) * z) / 2 - scroll.w / 2,
@@ -1095,7 +1218,7 @@ export default function NoteWorkspace({
             return;
           }
         }
-        if (moved) change(next);
+        if (moved) change(next, true, resize ? 'resize' : 'move', scroll);
       },
       () => {
         guide({});
@@ -1115,6 +1238,7 @@ export default function NoteWorkspace({
     (kind: Command, note?: Note) => (e: React.MouseEvent<HTMLButtonElement>) =>
       show({ at: e.currentTarget, kind, note });
   function popup(label: Box, value = '') {
+    if (label === 'copyBoard') copyId.current = uid();
     rename(value);
     display('');
     dialog(label);
@@ -1258,7 +1382,8 @@ export default function NoteWorkspace({
       Math.max(6, Math.min(innerWidth - 220, e.clientX + 14)) + 'px';
     el.style.top =
       Math.max(6, Math.min(innerHeight - 52, e.clientY + 16)) + 'px';
-    el.querySelector('span')!.textContent = 'New note from ' + type;
+    el.querySelector('span')!.textContent =
+      type === 'text' ? 'New note from text' : 'Place ' + type + ' on board';
   }
   async function undoDrop() {
     const items = batch;
@@ -1304,6 +1429,10 @@ export default function NoteWorkspace({
         e.dataTransfer.getData('text/uri-list') ||
         e.dataTransfer.getData('text/plain');
     try {
+      if (mode === 'Board' && imgs.length)
+        return await addMedia(imgs, { x, y });
+      if (mode === 'Board' && web(text.trim()) && text.trim().length <= 4096)
+        return await addMedia([text.trim()], { x, y });
       if (imgs.length)
         for (const [i, file] of imgs.entries())
           created.push(
@@ -1325,6 +1454,115 @@ export default function NoteWorkspace({
       error('Could not add this item. Check file size and available space.');
     } finally {
       if (created.length) rememberDrop(created);
+    }
+  }
+  const [pilot, previewPilot] = useState<Note[]>([]);
+  async function pilotBackup(file: File) {
+    if (file.size > 16000000) throw Error();
+    const imported = parseBackup(await file.text())
+      .filter((t) => t.note)
+      .map((t) => ({
+        ...fresh(),
+        title: t.title.slice(0, 120),
+        text: [t.text, ...t.links].filter(Boolean).join('\n').slice(0, 12000),
+        pinned: t.pin
+      }));
+    const valid = imported.filter(
+      (v, i) =>
+        !ordered
+          .concat(imported.slice(0, i))
+          .some((r) => r.text === v.text && r.title === v.title)
+    );
+    notify(
+      valid.length +
+        ' new notes · ' +
+        (imported.length - valid.length) +
+        ' duplicates skipped'
+    );
+    if (valid.length) {
+      previewPilot(valid);
+      pickNotes([]);
+    }
+  }
+  function jump(dest: string, id: string) {
+    pickNotes(undefined);
+    previewPilot([]);
+    if (standalone && dest === board.id) {
+      switchMode('Board');
+      focus(id);
+    } else
+      location.assign(
+        boardUrl(dest, local) + (local ? '&' : '#') + 'note=' + id
+      );
+  }
+  async function place(items: Note[], target: string, copy: boolean) {
+    await chain.current;
+    const base =
+      target === board.id && standalone
+        ? freeSpot(270, 238, true)
+        : {
+            x: 60,
+            y:
+              Math.max(
+                0,
+                ...Object.values(latest.current.nodes)
+                  .filter((r) => r.board === target)
+                  .map((r) => r.y + r.h)
+              ) + 52
+          };
+    const copies = copy || !!pilot.length;
+    const ids = items.map(() => uid());
+    const nodes = Object.fromEntries(
+      items.map((n, i) => [
+        ids[i],
+        {
+          ...defaultRect(i),
+          board: target,
+          x: base.x + (i % 3) * 292,
+          y: base.y + Math.floor(i / 3) * 256,
+          z: limit + i,
+          ...(copies ? {} : { source: n.id })
+        }
+      ])
+    );
+    if (copies) {
+      await apiCall('boardImport', {
+        place: true,
+        base: rev.current,
+        board: { id: target },
+        nodes,
+        edges: [],
+        notes: items.map(
+          ({ title, text, design, font, size, pinned, tone }, i) => ({
+            id: ids[i],
+            patch: {
+              title,
+              text: text.replace(/\[\[media:[\da-f-]{36}\]\]/gi, ''),
+              font,
+              size,
+              pinned,
+              tone,
+              design: { ...design, remind: 0 }
+            }
+          })
+        )
+      });
+      await refresh();
+      await pull();
+    } else {
+      assign(nodes);
+      await chain.current;
+      if (!latest.current.nodes[ids[0]] || rev.current < 0) return;
+    }
+    pickNotes(undefined);
+    previewPilot([]);
+    if (!standalone || target !== board.id) jump(target, ids[0]);
+    else {
+      switchMode('Board');
+      select(ids);
+      notify(
+        copies ? 'Independent copies added' : 'Notes linked · Undo to remove'
+      );
     }
   }
   function placement() {
@@ -1370,11 +1608,28 @@ export default function NoteWorkspace({
       assign({ [p.id]: p.rect });
     }
   });
+  function trashNote(n: Note) {
+    const used = Object.values(layout.nodes).filter(
+      (r) => r.source === n.id
+    ).length;
+    if (
+      !used ||
+      confirm(
+        'This note also appears on ' +
+          used +
+          ' other board' +
+          (used === 1 ? '' : 's') +
+          '. Move it to Trash everywhere?'
+      )
+    )
+      save(n, { deleted: true });
+  }
   function card(n: Note) {
     const r = rect(n.id),
-      selected = selection.includes(n.id);
+      selected = selection.includes(n.id),
+      source = all.find((v) => v.id === r.source) || n;
     const style: React.CSSProperties =
-      mode === 'Board'
+      !home && !library && mode === 'Board'
         ? { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: r.z }
         : {};
     return (
@@ -1403,7 +1658,7 @@ export default function NoteWorkspace({
         <header className="nw-head">
           <button
             className="nw-grab"
-            onDoubleClick={() => open(n)}
+            onDoubleClick={() => open(source)}
             draggable={mode === 'Kanban' && !r.locked}
             onDragStart={(e) => {
               laneDrag.current = n.id;
@@ -1413,9 +1668,11 @@ export default function NoteWorkspace({
             title={
               r.locked ? 'Position locked' : 'Drag to move · Shift to select'
             }
-            onPointerDown={(e) => drag(e, n)}
+            onPointerDown={(e) => {
+              if (!home && !library) drag(e, n);
+            }}
             onClick={(e) => {
-              if (e.detail === 0) open(n);
+              if (e.detail === 0) open(source);
             }}
           >
             {r.locked ? (
@@ -1432,17 +1689,17 @@ export default function NoteWorkspace({
             </strong>
           </button>
           <Action
-            name={isPinned(n) ? 'Unpin' : 'Pin'}
-            onClick={() => togglePin(n)}
+            name={isPinned(source) ? 'Unpin' : 'Pin'}
+            onClick={withActivity(() => togglePin(source))}
           >
-            {isPinned(n) ? <PushPinRounded /> : <PushPinOutlined />}
+            {isPinned(source) ? <PushPinRounded /> : <PushPinOutlined />}
           </Action>
           <Action name="Card options" onClick={actions('actions', n)}>
             <MoreHorizRounded />
           </Action>
         </header>
         <CardContent
-          note={n}
+          note={source}
           account={account}
           api={api}
           pull={pull}
@@ -1458,10 +1715,30 @@ export default function NoteWorkspace({
                   ? new Date(n.design.remind).toLocaleString()
                   : '')}
           </small>
-          <Action name="Edit note" onClick={() => open(n)}>
+          {(home || library) && (
+            <>
+              <Action
+                name="Show on board"
+                onClick={() =>
+                  location.assign(
+                    boardUrl(r.board, local) +
+                      (local ? '&' : '#') +
+                      'note=' +
+                      n.id
+                  )
+                }
+              >
+                <DashboardOutlined />
+              </Action>
+              <Action name="Add to board" onClick={() => pickNotes([n.id])}>
+                <AddRounded />
+              </Action>
+            </>
+          )}
+          <Action name="Edit note" onClick={() => open(source)}>
             <EditOutlined />
           </Action>
-          {mode === 'Board' && (
+          {!home && !library && mode === 'Board' && (
             <Action
               name="Connect notes"
               pressed={wire === n.id}
@@ -1471,12 +1748,18 @@ export default function NoteWorkspace({
             </Action>
           )}
           <Action
-            name={local ? 'Move to trash' : 'Move to trash everywhere'}
-            onClick={() => save(n, { deleted: true })}
+            name={
+              r.source
+                ? 'Remove from board'
+                : local
+                  ? 'Move to trash'
+                  : 'Move to trash everywhere'
+            }
+            onClick={() => (r.source ? removeObject(n.id) : trashNote(n))}
           >
             <DeleteOutlineRounded />
           </Action>
-          {mode === 'Board' && !r.locked && (
+          {!home && !library && mode === 'Board' && !r.locked && (
             <button
               className="nw-resize"
               aria-label="Resize note"
@@ -1542,6 +1825,26 @@ export default function NoteWorkspace({
   }
   function commands(n: Note) {
     const r = rect(n.id);
+    if (r.source) {
+      const original = all.find((v) => v.id === r.source)!;
+      return [
+        item('Edit linked note', <EditOutlined />, () => open(original)),
+        item('Show original', <LinkRounded />, () =>
+          jump(rect(original.id).board, original.id)
+        ),
+        item('Schedule note', <CalendarMonthOutlined />, () =>
+          setSchedule(n.id)
+        ),
+        item(
+          'Place attachment on board',
+          <ImageOutlined />,
+          () => void attachments(original)
+        ),
+        item('Remove from board', <DeleteOutlineRounded />, () =>
+          removeObject(n.id)
+        )
+      ];
+    }
     return [
       item('Edit note', <EditOutlined />, () => open(n)),
       standalone &&
@@ -1556,6 +1859,13 @@ export default function NoteWorkspace({
               n.id
           )
         ),
+      standalone &&
+        item(
+          'Place attachment on board',
+          <ImageOutlined />,
+          () => void attachments(n)
+        ),
+      item('Add to board', <DashboardOutlined />, () => pickNotes([n.id])),
       item('Duplicate', <ContentCopyRounded />, () =>
         create(n, { ...r, x: r.x + 22, y: r.y + 22, z: limit }, n)
       ),
@@ -1629,9 +1939,7 @@ export default function NoteWorkspace({
         void agenda.refresh();
       }),
       !local && item('Share access', <ShareOutlined />, () => share(n)),
-      item('Delete note', <DeleteOutlineRounded />, () =>
-        save(n, { deleted: true })
-      )
+      item('Delete note', <DeleteOutlineRounded />, () => trashNote(n))
     ];
   }
   async function submit() {
@@ -1639,7 +1947,7 @@ export default function NoteWorkspace({
     if (box === 'new' && value) {
       const b = makeBoard(uid(), value);
       change({ ...layout, boards: [...layout.boards, b] });
-      if (gallery) {
+      if (gallery || home || library) {
         await chain.current;
         if (rev.current >= 0) location.assign(boardUrl(b.id, local));
       } else reset(b.id);
@@ -1668,14 +1976,14 @@ export default function NoteWorkspace({
         },
         edges: [...layout.edges.filter((e) => e.id !== link.id), link]
       });
-    if (box === 'object' && object) {
+    if (box === 'object' && object && latest.current.nodes[object]) {
       update(object, { label: value, tone, ...pen });
     }
     if (box === 'copyBoard' && syncedAccount) {
-      const id = uid();
+      const id = copyId.current || uid();
       const map = new Map(
         idsOnBoard
-          .filter((key) => !widget(rect(key)))
+          .filter((key) => !widget(rect(key)) && rect(key).kind !== 'media')
           .map((key) => [key, uid()])
       );
       const notes = rows.map(
@@ -1695,7 +2003,7 @@ export default function NoteWorkspace({
       const nodes = Object.fromEntries(
         Array.from(map, ([key, newId]) => [
           newId,
-          { ...rect(key), day: undefined, board: id }
+          { ...rect(key), source: undefined, day: undefined, board: id }
         ])
       );
       const edges = layout.edges
@@ -1747,8 +2055,21 @@ export default function NoteWorkspace({
       .finally(() => work(false));
   }
   useEffect(() => {
-    if (!loading) localStorage.setItem('notes.area.' + account, board.id);
-  }, [account, board.id, loading]);
+    if (
+      !loading &&
+      !unavailable &&
+      !gallery &&
+      !grant &&
+      layout.boards.some((b) => b.id === area)
+    ) {
+      localStorage.setItem('notes.area.' + account, board.id);
+      if (standalone)
+        localStorage.setItem(
+          'desk.recent.' + account,
+          JSON.stringify({ ...recentTimes(account), [board.id]: Date.now() })
+        );
+    }
+  }, [account, board.id, loading, area, unavailable]);
   const [destination, readDestination] = useState(0);
   useEffect(() => {
     const reveal = () => {
@@ -1890,7 +2211,7 @@ export default function NoteWorkspace({
     select([id]);
   }
   useEffect(() => {
-    if (!standalone || loading || !active) return;
+    if (!standalone || loading || !active || unavailable) return;
     if (!loadedLocation.current) {
       loadedLocation.current = true;
       if (invitation) {
@@ -1910,8 +2231,8 @@ export default function NoteWorkspace({
           visit(g);
           return;
         }
-        notify('Board unavailable in this workspace. Showing your board.');
-        choose(board.id);
+        loadedLocation.current = false;
+        return;
       }
       if (
         !gallery &&
@@ -1919,15 +2240,11 @@ export default function NoteWorkspace({
         !local &&
         board.id === requestedBoard
       )
-        share();
+        popup('share');
       if (!gallery && startCamera) {
         const at = cameraAt(startCamera, camera.current);
         if (at) go({ ...camera.current, ...at });
       }
-    }
-    if (gallery) {
-      document.title = 'Boards · Toolso.me';
-      return;
     }
     if (grant) {
       window.history.replaceState(null, '', '/board/' + grant.id);
@@ -2158,28 +2475,142 @@ export default function NoteWorkspace({
     assign({ [id]: r });
     select([id]);
     if (text) {
+      select([id]);
       editObject(id);
+      setPen({});
       paint(r.tone);
       popup('object', r.label);
     }
   }
+  const [assets, showAssets] = useState<Medium[]>([]);
+  const [crop, cropping] = useState<{
+    src: string;
+    id: string;
+    w: number;
+    h: number;
+  }>();
+  const [original, viewOriginal] = useState('');
+  useEffect(
+    () => () => {
+      if (original) URL.revokeObjectURL(original);
+    },
+    [original]
+  );
+  useEffect(
+    () => () => {
+      if (crop) URL.revokeObjectURL(crop.src);
+    },
+    [crop]
+  );
+  async function attachments(n: Note) {
+    const list = await files.localMedia(account, n.id);
+    if (!list.length) notify('No files available on this device.');
+    else showAssets(list);
+  }
+  async function imageAction(id: string, action: string) {
+    const [file] = await files.localMedia(mediaOwner(account), id);
+    if (!file?.blob) {
+      notify('File unavailable on this device');
+      return;
+    }
+    const bitmap = await createImageBitmap(file.blob),
+      { width: w, height: h } = bitmap;
+    bitmap.close();
+    if (action === 'original') viewOriginal(URL.createObjectURL(file.blob));
+    else if (action === 'crop')
+      cropping({ id, src: URL.createObjectURL(file.blob), w, h });
+    else {
+      const k = Math.min(
+        8000 / w,
+        8000 / h,
+        action === 'fit' ? Math.min(1, 480 / w, 360 / h) : 1
+      );
+      update(id, {
+        crop: undefined,
+        w: Math.max(64, w * k),
+        h: Math.max(36, h * k)
+      });
+    }
+  }
+  async function addMedia(
+    items: (File | string)[],
+    at?: { x: number; y: number }
+  ) {
+    if (!items.length) return;
+    const next: Record<string, Rect> = {};
+    if (items.length + Object.keys(latest.current.nodes).length > 300)
+      throw Error();
+    for (const [i, f] of items.entries()) {
+      const id = uid(),
+        link = typeof f === 'string';
+      if (link && f.length > 4096) throw Error();
+      const { w, h } = link ? { w: 320, h: 108 } : await mediaSize(f);
+      const { x, y } = at || freeSpot(w, h, true);
+      if (!link) await files.addLocal(mediaOwner(account), id, f, f.name);
+      next[id] = {
+        ...defaultRect(i),
+        kind: 'media',
+        label: link ? f : f.name.slice(0, 250),
+        tone: 2,
+        board: board.id,
+        w,
+        h,
+        x: x + 28 * i,
+        y: y + 28 * i,
+        z: limit + i
+      };
+    }
+    assign(next);
+    chooseTool('select');
+    select(Object.keys(next));
+  }
   function upload(list: File[]) {
-    perform(async () => {
-      const created: Note[] = [];
-      const at = freeSpot(270, 238);
-      for (const [i, f] of list.entries()) {
-        created.push(
-          await create(
-            { ...fresh(), title: f.name.slice(0, 120) },
-            { x: at.x + i * 34, y: at.y + i * 34 },
-            undefined,
-            f
+    perform(() => addMedia(list));
+  }
+  useEffect(() => {
+    if (
+      !standalone ||
+      gallery ||
+      loading ||
+      grant ||
+      mode !== 'Board' ||
+      !active ||
+      box ||
+      picker
+    )
+      return;
+    const paste = (e: ClipboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        !e.clipboardData ||
+        document.querySelector('[role=dialog],.nw-writing') ||
+        e
+          .composedPath()
+          .some(
+            (t) =>
+              t instanceof Element &&
+              t.matches('input,textarea,[contenteditable=true]')
+          )
+      )
+        return;
+      const files = Array.from(e.clipboardData.files),
+        text = e.clipboardData.getData('text/plain');
+      if (!files.length && !text.trim()) return;
+      e.preventDefault();
+      if (files.length) upload(files);
+      else if (web(text.trim()) && text.trim().length <= 4096)
+        perform(() => addMedia([text.trim()]));
+      else
+        perform(() =>
+          create(
+            { ...fresh(), text: text.slice(0, 12000) },
+            freeSpot(270, 238, true)
           )
         );
-      }
-      rememberDrop(created);
-    });
-  }
+    };
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  });
   function copy(url: string) {
     return navigator.clipboard.writeText(url).then(
       () => notify('Link copied'),
@@ -2187,6 +2618,8 @@ export default function NoteWorkspace({
     );
   }
   function editShape(id: string) {
+    if (rect(id).kind === 'media') return;
+    select([id]);
     editObject(id);
     const { stroke, weight, hollow } = rect(id);
     setPen({ stroke, weight, hollow });
@@ -2204,7 +2637,35 @@ export default function NoteWorkspace({
     select([]);
   }
   function shape(id: string) {
-    const r = rect(id);
+    const r =
+      box === 'object' && id === object
+        ? { ...rect(id), tone, ...pen, label: name }
+        : rect(id);
+    if (r.kind === 'media')
+      return (
+        <article
+          key={id}
+          className="dj-media"
+          data-object="media"
+          data-selected={selection.includes(id)}
+          style={objectStyle(r)}
+          onPointerDown={(e) => {
+            if (!(e.target as Element).closest('audio,video,button,a,input'))
+              drag(e, { id });
+          }}
+          onClick={() => {
+            if (wire) edge(wire, id);
+            else if (tool === 'connect') connect(id);
+          }}
+        >
+          <BoardMedia id={id} account={account} r={r} />
+          <button
+            className="nw-resize"
+            aria-label="Resize media"
+            onPointerDown={(e) => drag(e, { id }, true)}
+          />
+        </article>
+      );
     if (widget(r))
       return (
         <article
@@ -2283,18 +2744,45 @@ export default function NoteWorkspace({
             else connect(id);
           }
         }}
-        onDoubleClick={() => editShape(id)}
+        onDoubleClick={() =>
+          r.kind === 'frame' ? frameName(id) : editShape(id)
+        }
       >
         <Geometry r={r} />
-        <button
-          className="bw-label"
-          aria-label={'Edit ' + r.kind}
-          onClick={(e) => {
-            if (!e.detail) editShape(id);
-          }}
-        >
-          {r.label}
-        </button>
+        {renamingFrame === id ? (
+          <input
+            className="bw-label dj-rename"
+            aria-label="Rename frame"
+            autoFocus
+            maxLength={500}
+            defaultValue={r.label}
+            onFocus={(e) => e.target.select()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                e.currentTarget.value = r.label || '';
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={(e) => {
+              const label = e.target.value.trim();
+              if (label && label !== r.label) update(id, { label });
+              frameName('');
+            }}
+          />
+        ) : (
+          <button
+            className="bw-label"
+            aria-label={'Edit ' + r.kind}
+            onClick={(e) => {
+              if (!e.detail) editShape(id);
+            }}
+          >
+            {r.label}
+          </button>
+        )}
         {!r.locked && (
           <button
             aria-label={'Resize ' + r.kind}
@@ -2362,7 +2850,7 @@ export default function NoteWorkspace({
       if (k === 't') insert('text');
       if (k === 'f') startDrawing('frame');
       if (k === 'enter' && drawing) insert(drawing);
-      if (k === '1') fit();
+      if (k === '1') fit(true);
       if (k === 'delete' && picked.length === 1 && firstRect?.kind)
         removeObject(first);
       if (
@@ -2439,7 +2927,64 @@ export default function NoteWorkspace({
     '=' +
     code +
     (shareView ? '&at=' + cameraLink(scroll) : '');
+  const includedIds = idsOnBoard.filter(
+    (id) => !widget(rect(id)) && rect(id).kind !== 'media'
+  );
+  const attached = shapes.filter((id) => rect(id).kind === 'media');
+  const plural = (n: number, label: string) =>
+    n ? n + ' ' + label + (n === 1 ? '' : 's') : '';
+  useEffect(() => {
+    if (box !== 'copyBoard') return;
+    let live = true;
+    countLocal(undefined);
+    void Promise.all(
+      [...new Set(rows.map((n) => rect(n.id).source || n.id))].map((k) =>
+        files.localMedia(account, k)
+      )
+    )
+      .then((list) => {
+        if (live) countLocal(list.flat().length);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [box, account, layout, all]);
+  const missing =
+    standalone &&
+    !gallery &&
+    !invitation &&
+    !grant &&
+    !loading &&
+    (unavailable ||
+      (!!requestedBoard &&
+        requestedBoard !== 'share' &&
+        !layout.boards.some((b) => b.id === area) &&
+        !joined.some((g) => g.id === area)));
+  const due = agenda.data.filter((t) => !t.done && t.due === today());
   if (!active) return null;
+  if (missing)
+    return (
+      <div className="dj-missing">
+        <BoardMark />
+        <h2>
+          {unavailable ? 'Couldn’t load this board' : 'Board unavailable'}
+        </h2>
+        <p>
+          {unavailable
+            ? 'Reconnect to try again.'
+            : 'Check your workspace or ask the owner for access.'}
+        </p>
+        <Button variant="contained" onClick={() => location.reload()}>
+          Retry
+        </Button>
+        <Button href={overviewUrl(local)}>All boards</Button>
+        <Button href={boardUrl(requestedBoard!, !local)}>
+          Switch workspace
+        </Button>
+        <Button href={deskUrl(local)}>Desk</Button>
+      </div>
+    );
   if (standalone && grant)
     return (
       <Guest
@@ -2451,9 +2996,7 @@ export default function NoteWorkspace({
   return (
     <div
       className={
-        'nw' +
-        (full ? ' nw-full' : '') +
-        (standalone ? (gallery ? ' bw-gallery' : ' bw-stage') : '')
+        'nw' + (full ? ' nw-full' : '') + (standalone ? ' bw-stage' : '')
       }
       onDragStartCapture={(e) => {
         if ((e.target as Element).closest('.bp-drag')) return;
@@ -2482,6 +3025,78 @@ export default function NoteWorkspace({
         }
       }}
     >
+      <Dialog
+        open={!!original}
+        onClose={() => viewOriginal('')}
+        maxWidth={false}
+      >
+        <img
+          alt="Original image"
+          src={original || undefined}
+          style={{ maxWidth: 'none' }}
+        />
+        <Button
+          sx={{ position: 'fixed', top: 18, right: 18 }}
+          variant="contained"
+          onClick={() => viewOriginal('')}
+        >
+          Close
+        </Button>
+      </Dialog>
+      {crop && (
+        <ImageTools
+          src={crop.src}
+          initial={rect(crop.id).crop}
+          close={() => cropping(undefined)}
+          apply={(values) => {
+            const { w, h, id } = crop;
+            const width = w * (1 - values[0] - values[2]),
+              height = h * (1 - values[1] - values[3]),
+              k = Math.min(rect(id).w / width, 8000 / height);
+            update(id, {
+              crop: values,
+              w: Math.max(64, width * k),
+              h: Math.max(36, height * k)
+            });
+            cropping(undefined);
+          }}
+        />
+      )}
+      <Dialog open={!!assets.length} onClose={() => showAssets([])}>
+        <DialogTitle>Place on board</DialogTitle>
+        <DialogContent>
+          {assets.map((f) => (
+            <Button
+              key={f.id}
+              onClick={() => {
+                showAssets([]);
+                if (f.blob)
+                  upload([new File([f.blob], f.name, { type: f.type })]);
+              }}
+            >
+              {f.name}
+            </Button>
+          ))}
+        </DialogContent>
+      </Dialog>
+      {picker && (
+        <ExistingNotes
+          busy={working}
+          seed={picker}
+          notes={pilot.length ? pilot : ordered.slice().reverse()}
+          boards={layout.boards}
+          area={board.id}
+          nodes={layout.nodes}
+          shared={grants.flatMap((g) => (g.board && !g.note ? [g.board] : []))}
+          local={local}
+          close={() => {
+            pickNotes(undefined);
+            previewPilot([]);
+          }}
+          place={(...args) => perform(() => place(...args))}
+          jump={jump}
+        />
+      )}
       {exporting && (
         <BoardExport
           mode={exporting}
@@ -2514,14 +3129,7 @@ export default function NoteWorkspace({
       {microphone && (
         <BoardAudio
           close={() => audio(false)}
-          add={async (file) => {
-            await create(
-              { ...fresh(), title: file.name.slice(0, 120), tone: 4 },
-              { ...freeSpot(320, 210, true), w: 320, h: 210 },
-              undefined,
-              file
-            );
-          }}
+          add={(file) => addMedia([file])}
         />
       )}
       {scheduleId && (
@@ -2605,7 +3213,10 @@ export default function NoteWorkspace({
           batch.length === 1 ? 'Note added' : batch.length + ' notes added'
         }
         action={
-          <Button sx={{ color: 'inherit' }} onClick={() => void undoDrop()}>
+          <Button
+            sx={{ color: 'inherit' }}
+            onClick={withActivity(() => undoDrop())}
+          >
             Undo
           </Button>
         }
@@ -2628,21 +3239,21 @@ export default function NoteWorkspace({
         </button>
       )}
       <Snackbar
+        sx={standalone ? { bottom: '124px !important' } : undefined}
         message={notice}
         open={!!notice}
         autoHideDuration={3500}
         onClose={() => notify('')}
       />
       {gallery ? (
-        <>
-          <div className="bw-gallery-head">
-            <BoardMark />
-            <h2>Boards</h2>
-            <a href="/extensions/desk?app=1#notes">Desk</a>
-          </div>
-          <div className="bw-gallery-title">
-            <h3>{local ? 'On this device' : 'Synced boards'}</h3>
+        <div className="dj-board-library">
+          <div className="dj-heading">
+            <div className="dj-date">
+              <h2>Boards</h2>
+              <small>{local ? 'On this device' : 'Synced Desk'}</small>
+            </div>
             <Button
+              disabled={loading || unavailable}
               variant="contained"
               startIcon={<AddRounded />}
               onClick={() => popup('new')}
@@ -2650,54 +3261,140 @@ export default function NoteWorkspace({
               New board
             </Button>
           </div>
-          <div className="bw-tiles">
-            {layout.boards.map((b) => {
-              const entries = all.filter(
-                (n) => !n.deleted && rect(n.id).board === b.id
-              );
-              return (
-                <a key={b.id} href={boardUrl(b.id, local)}>
-                  <div data-surface={b.background} className="nw-work">
-                    {entries.length ? (
-                      entries.slice(0, 6).map((n) => (
-                        <span key={n.id} style={paper.notePaint(n.tone)}>
-                          {paper.name(n)}
-                        </span>
-                      ))
-                    ) : (
-                      <DashboardCustomizeOutlined />
-                    )}
-                  </div>
-                  <b>{b.name}</b>
-                  <small>
-                    {entries.length} {entries.length === 1 ? 'note' : 'notes'}
-                  </small>
-                </a>
-              );
-            })}
-          </div>
-          {!!joined.length && (
-            <>
-              <h3>Shared with me</h3>
-              <div className="bw-tiles">
-                {joined.map((g) => (
-                  <a key={g.id} href={boardUrl(g.id, false)}>
-                    <GroupOutlined />
-                    <b>{g.name}</b>
-                    <small>
-                      {g.role === 'edit' ? 'Can edit' : 'View only'}
-                    </small>
-                  </a>
-                ))}
-              </div>
-            </>
+          {loading && <Pending kind="cards" label="Loading boards" />}
+          {!loading && !unavailable && (
+            <BoardTiles
+              {...{
+                account,
+                local,
+                boards: layout.boards,
+                nodes: layout.nodes,
+                notes: all,
+                joined
+              }}
+            />
           )}
-          <Button href={local ? '/boards#sync' : '/boards#device'}>
-            {local ? 'Open synced boards' : 'Open device boards'}
-          </Button>
-        </>
+          {unavailable && (
+            <Button onClick={() => location.reload()}>Retry</Button>
+          )}
+        </div>
+      ) : home ? (
+        <div className="dj-home">
+          <Today
+            ready={!loading && !unavailable}
+            newBoard={() => popup('new')}
+            newNote={(text) => open({ ...fresh(), text })}
+          />
+          {!loading &&
+            !ordered.length &&
+            !due.length &&
+            !Object.keys(recentTimes(account)).length && (
+              <DeskStart local={local} />
+            )}
+          {!!due.length && (
+            <section>
+              <div className="dj-heading">
+                <h3>Due today</h3>
+                <Button href="#tasks">To-Do</Button>
+              </div>
+              {due.slice(0, 5).map((t) => (
+                <a className="dj-task" key={t.id} href="#tasks">
+                  {t.title}
+                </a>
+              ))}
+            </section>
+          )}
+          <BoardTiles
+            compact
+            {...{
+              account,
+              local,
+              boards: layout.boards,
+              nodes: layout.nodes,
+              notes: all,
+              joined
+            }}
+          />
+          {!!ordered.length && (
+            <section>
+              <div className="dj-heading">
+                <h3>Latest notes</h3>
+                <Button href="#notes">Notes</Button>
+              </div>
+              <div className="dj-grid dn-grid">
+                {ordered.slice(-3).reverse().map(card)}
+              </div>
+            </section>
+          )}
+        </div>
+      ) : library ? (
+        <div className="dj-library">
+          <div className="dj-heading">
+            <h2>Notes</h2>
+            <div className="dj-library-actions">
+              <Button
+                component="label"
+                title="Import an older Desk backup"
+                startIcon={<DriveFileMoveOutlined />}
+              >
+                Import
+                <input
+                  hidden
+                  type="file"
+                  accept=".json"
+                  aria-label="Import Desk pilot backup"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) perform(() => pilotBackup(f));
+                    e.target.value = '';
+                  }}
+                />
+              </Button>
+              <Button
+                onClick={() => toggleEmbedded(true)}
+                startIcon={<GridViewRounded />}
+              >
+                Views
+              </Button>
+              <Button
+                onClick={() =>
+                  navigator.onLine
+                    ? location.assign(boardUrl(board.id, local))
+                    : notify('Reconnect to open Boards.')
+                }
+                disabled={loading}
+                startIcon={<DashboardOutlined />}
+              >
+                Open Board
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<AddRounded />}
+                disabled={loading}
+                onClick={() => open(fresh())}
+              >
+                New note
+              </Button>
+            </div>
+          </div>
+          {filters}
+          <div className="dj-grid dn-grid">{notes.map(card)}</div>
+          {!notes.length && !loading && (
+            <EmptyState
+              title={ordered.length ? 'No matching notes' : 'No notes yet'}
+              action="Create a note"
+              onClick={() => open(fresh())}
+            />
+          )}
+        </div>
       ) : (
         <>
+          {!standalone && (
+            <>
+              <Button onClick={() => toggleEmbedded(false)}>All notes</Button>
+              {filters}
+            </>
+          )}
           {standalone ? (
             <BoardTools
               title={board.name}
@@ -2705,8 +3402,8 @@ export default function NoteWorkspace({
               isCanvas={mode === 'Board'}
               boards={actions('boards')}
               more={actions('area')}
-              history={!!history.current.length}
-              future={!!future.current.length}
+              history={history.current.at(-1)?.label}
+              future={future.current.at(-1)?.label}
               undo={undo}
               add={(tone) => add(0, tone)}
               insert={startDrawing}
@@ -2725,7 +3422,7 @@ export default function NoteWorkspace({
               setTool={chooseTool}
               disabled={loading}
               share={() => {
-                if (local)
+                if (local || board.id === 'inbox')
                   popup(
                     'copyBoard',
                     board.id === 'inbox' ? 'Shared notes' : board.name
@@ -2995,11 +3692,14 @@ export default function NoteWorkspace({
             {standalone &&
               mode === 'Board' &&
               firstRect &&
+              !marquee &&
+              !box &&
+              !renamingFrame &&
               !wire &&
               tool === 'select' &&
               (firstRect.kind || picked.length > 1) &&
               (picked.length > 1 || !widget(firstRect)) && (
-                <div className="bw-float bw-context">
+                <BoardAnchor view={scroll} items={picked.map((id) => rect(id))}>
                   <Action
                     name="Download selection as PNG"
                     onClick={() => exportBoard('png')}
@@ -3022,12 +3722,60 @@ export default function NoteWorkspace({
                     </Button>
                   ) : (
                     <>
-                      <Action
-                        name="Edit object"
-                        onClick={() => editShape(first)}
-                      >
-                        <EditOutlined />
-                      </Action>
+                      {firstRect.kind === 'media' ? (
+                        /\.(?:png|jpeg|jpg|gif|webp|avif|bmp)$/i.test(
+                          firstRect.label || ''
+                        ) &&
+                        !web(firstRect.label || '') && (
+                          <>
+                            <Action
+                              name="View original"
+                              onClick={() =>
+                                perform(() => imageAction(first, 'original'))
+                              }
+                            >
+                              <VisibilityOutlined />
+                            </Action>
+                            <Action
+                              name="Crop image"
+                              onClick={() =>
+                                perform(() => imageAction(first, 'crop'))
+                              }
+                            >
+                              <CropRounded />
+                            </Action>
+                            <Action
+                              name="Fit image"
+                              onClick={() =>
+                                perform(() => imageAction(first, 'fit'))
+                              }
+                            >
+                              <FitScreenOutlined />
+                            </Action>
+                            <Action
+                              name="Actual size"
+                              onClick={() =>
+                                perform(() => imageAction(first, 'actual'))
+                              }
+                            >
+                              <AspectRatioRounded />
+                            </Action>
+                          </>
+                        )
+                      ) : (
+                        <Action
+                          name={
+                            firstRect.kind === 'frame'
+                              ? 'Style frame'
+                              : firstRect.kind === 'text'
+                                ? 'Edit text'
+                                : 'Edit object'
+                          }
+                          onClick={() => editShape(first)}
+                        >
+                          <EditOutlined />
+                        </Action>
+                      )}
                       <Action
                         name="Connect object"
                         onClick={() => connect(first)}
@@ -3042,7 +3790,7 @@ export default function NoteWorkspace({
                       </Action>
                     </>
                   )}
-                </div>
+                </BoardAnchor>
               )}
             {standalone &&
               mode === 'Board' &&
@@ -3087,7 +3835,7 @@ export default function NoteWorkspace({
                   <Action name="Zoom in" onClick={() => magnify(zoom * 1.2)}>
                     <ZoomInRounded />
                   </Action>
-                  <Action name="Fit all notes" onClick={fit}>
+                  <Action name="Fit all notes" onClick={() => fit(true)}>
                     <CenterFocusStrongRounded />
                   </Action>
                   {standalone && (
@@ -3212,7 +3960,10 @@ export default function NoteWorkspace({
             item(
               b.name,
               <DashboardOutlined />,
-              () => reset(b.id),
+              () =>
+                standalone
+                  ? location.assign(boardUrl(b.id, local))
+                  : reset(b.id),
               b.id === board.id
             )
           )}
@@ -3248,7 +3999,7 @@ export default function NoteWorkspace({
         {standalone &&
           menu?.kind === 'area' &&
           item('Return to Desk', <HomeOutlined />, () =>
-            location.assign('/extensions/desk?app=1#notes')
+            location.assign(deskUrl(local))
           )}
         {menu?.kind === 'area' &&
           !standalone &&
@@ -3334,8 +4085,112 @@ export default function NoteWorkspace({
             )
           )}
       </Menu>
+      {box === 'object' && object && layout.nodes[object] && (
+        <BoardAnchor panel view={scroll} items={[rect(object)]}>
+          <form
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                dialog(null);
+              }
+            }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              perform(submit);
+            }}
+          >
+            <strong>
+              {rect(object).kind === 'frame'
+                ? 'Frame style'
+                : rect(object).kind === 'text'
+                  ? 'Edit text'
+                  : 'Shape style'}
+            </strong>
+            <TextField
+              fullWidth
+              autoFocus
+              multiline={rect(object).kind !== 'frame'}
+              size="small"
+              maxRows={4}
+              margin="normal"
+              label={rect(object).kind === 'frame' ? 'Frame name' : 'Text'}
+              value={name}
+              onFocus={(e) => e.target.select()}
+              inputProps={{ maxLength: 500 }}
+              onChange={(e) => rename(e.target.value)}
+            />
+            <small>{rect(object).kind === 'text' ? 'Color' : 'Fill'}</small>
+            <div className="dj-colors">
+              {paper.noteTones.map((c, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  aria-label={c.name}
+                  style={{ background: c.band }}
+                  aria-pressed={tone === i}
+                  onClick={() => {
+                    paint(i);
+                    setPen({ ...pen, hollow: false });
+                  }}
+                >
+                  {tone === i && <CheckRounded />}
+                </button>
+              ))}
+            </div>
+            {object && rect(object).kind !== 'text' && (
+              <>
+                <label className="bg-mode">
+                  <input
+                    type="checkbox"
+                    checked={!!pen.hollow}
+                    onChange={(e) =>
+                      setPen({ ...pen, hollow: e.target.checked })
+                    }
+                  />
+                  No fill
+                </label>
+                <small>Outline</small>
+                <div className="dj-colors">
+                  {paper.noteTones.map((c, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-label={'Outline ' + c.name}
+                      aria-pressed={i === (pen.stroke ?? tone)}
+                      style={{ background: c.band }}
+                      onClick={() => setPen({ ...pen, stroke: i })}
+                    >
+                      {i === (pen.stroke ?? tone) && <CheckRounded />}
+                    </button>
+                  ))}
+                </div>
+                <div className="dj-lines">
+                  {[1, 2, 4, 6].map((w) => (
+                    <Button
+                      key={w}
+                      variant={w === (pen.weight ?? 2) ? 'contained' : 'text'}
+                      onClick={() => setPen({ ...pen, weight: w })}
+                    >
+                      <span
+                        aria-label={w + ' pixels'}
+                        style={{ width: 23, borderTop: w + 'px solid' }}
+                      />
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="dj-end">
+              <Button onClick={() => dialog(null)}>Cancel</Button>
+              <Button type="submit" variant="contained">
+                Apply
+              </Button>
+            </div>
+          </form>
+        </BoardAnchor>
+      )}
       <Dialog
-        open={!!box}
+        open={!!box && box !== 'object'}
         onClose={() => dialog(null)}
         fullWidth
         maxWidth="xs"
@@ -3346,7 +4201,7 @@ export default function NoteWorkspace({
             (
               {
                 object: object ? 'Edit ' + rect(object).kind : 'Edit object',
-                copyBoard: 'Share a synced copy',
+                copyBoard: 'Share this board',
                 new: 'New board',
                 name: 'Rename board',
                 edge: 'Connection',
@@ -3359,85 +4214,52 @@ export default function NoteWorkspace({
           }
         </DialogTitle>
         <DialogContent>
-          {box === 'object' && (
-            <>
-              <TextField
-                fullWidth
-                autoFocus
-                multiline
-                minRows={2}
-                margin="normal"
-                label="Text"
-                value={name}
-                onFocus={(e) => e.target.select()}
-                inputProps={{ maxLength: 500 }}
-                onChange={(e) => rename(e.target.value)}
-              />
-              <div className="bw-tones">
-                {paper.noteTones.map((c, i) => (
-                  <button
-                    key={i}
-                    aria-label={c.name}
-                    style={{ background: c.band }}
-                    aria-pressed={tone === i}
-                    onClick={() => paint(i)}
-                  >
-                    {tone === i && <CheckRounded />}
-                  </button>
-                ))}
-              </div>
-              {object && rect(object).kind !== 'text' && (
-                <>
-                  <label className="bg-mode">
-                    <input
-                      type="checkbox"
-                      checked={!!pen.hollow}
-                      onChange={(e) =>
-                        setPen({ ...pen, hollow: e.target.checked })
-                      }
-                    />
-                    No fill
-                  </label>
-                  <div className="bw-tones">
-                    Outline{' '}
-                    {paper.noteTones.map((c, i) => (
-                      <button
-                        key={i}
-                        aria-label={'Outline ' + c.name}
-                        aria-pressed={i === (pen.stroke ?? tone)}
-                        style={{ background: c.band }}
-                        onClick={() => setPen({ ...pen, stroke: i })}
-                      >
-                        {i === (pen.stroke ?? tone) && <CheckRounded />}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="bg-mode">
-                    Weight{' '}
-                    {[1, 2, 4, 6].map((w) => (
-                      <Button
-                        key={w}
-                        variant={w === (pen.weight ?? 2) ? 'contained' : 'text'}
-                        onClick={() => setPen({ ...pen, weight: w })}
-                      >
-                        {w}px
-                      </Button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          )}
           {box === 'copyBoard' && (
             <>
-              <p>
-                {local
-                  ? 'The original stays on this device.'
-                  : 'Your personal inbox stays private.'}{' '}
-                Copy {rows.length} notes, shapes and connections to a new
-                private board in synced Desk. Files and page addresses are
-                excluded.
-              </p>
+              <div className="dj-share">
+                <strong>{local ? 'On this device' : 'Personal inbox'}</strong>
+                <p>
+                  Create a private synced copy to share. Your original stays
+                  here.
+                </p>
+                <small>Included</small>
+                <div>
+                  {[
+                    plural(rows.length, 'note'),
+                    plural(includedIds.length - rows.length, 'shape'),
+                    plural(
+                      layout.edges.filter(
+                        (e) =>
+                          includedIds.includes(e.a) && includedIds.includes(e.b)
+                      ).length,
+                      'connection'
+                    )
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || 'Empty board'}
+                </div>
+                <small>Left out</small>
+                <div>
+                  {[
+                    localFiles === undefined
+                      ? 'Attachments'
+                      : plural(localFiles, 'local file'),
+                    plural(attached.length, 'media object'),
+                    plural(
+                      shapes.filter((id) => widget(rect(id))).length,
+                      'widget'
+                    ),
+                    rows.some((n) => n.link) ? 'saved page addresses' : '',
+                    'cloud files'
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </div>
+                {rows.some((n) => /https?:/.test(n.text)) && (
+                  <p>Links in note text stay visible.</p>
+                )}
+                {!!linked.length && <p>Linked notes become separate copies.</p>}
+              </div>
               {syncedAccount ? (
                 <TextField
                   label="Board name"
@@ -3449,16 +4271,17 @@ export default function NoteWorkspace({
                 />
               ) : (
                 <Button
+                  variant="contained"
                   href="/board#sync"
                   target="_blank"
                   rel="noopener"
                   startIcon={<NorthEastRounded />}
                 >
-                  Sign in to Desk
+                  Sign in to continue
                 </Button>
               )}
               {!syncedAccount && (
-                <p>Return here after signing in to copy this board.</p>
+                <small className="dj-auth">Return here after signing in.</small>
               )}
             </>
           )}
@@ -3533,22 +4356,51 @@ export default function NoteWorkspace({
               {standalone && board.id !== 'inbox' && (
                 <Button
                   startIcon={<LinkRounded />}
-                  onClick={() =>
+                  onClick={withActivity(() =>
                     copy(
                       location.origin +
                         boardUrl(board.id, false) +
                         '#at=' +
                         cameraLink(scroll)
                     )
-                  }
+                  )}
                 >
-                  Copy private view link
+                  Copy board link
                 </Button>
               )}
               {board.id !== 'inbox' && (
-                <Button startIcon={<ShareOutlined />} onClick={() => share()}>
-                  Share {board.name}
-                </Button>
+                <div className="dj-share">
+                  <small>
+                    Board links work for people who already have access.
+                  </small>
+                  {!!linked.length && (
+                    <>
+                      <p>
+                        Linked notes stay private. Share a separate copy to
+                        include them.
+                      </p>
+                      <Button onClick={() => popup('copyBoard', board.name)}>
+                        Copy with linked notes
+                      </Button>
+                    </>
+                  )}
+                  {!!attached.length && <p>Standalone media stays private.</p>}
+                  <Button
+                    variant="outlined"
+                    startIcon={<ShareOutlined />}
+                    onClick={() => share()}
+                  >
+                    Invite
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      share();
+                      publish(true);
+                    }}
+                  >
+                    Public view
+                  </Button>
+                </div>
               )}
               <Button
                 startIcon={<InboxOutlined />}
@@ -3629,7 +4481,7 @@ export default function NoteWorkspace({
                 />
                 <Button
                   startIcon={<ContentCopyRounded />}
-                  onClick={() => copy(inviteUrl)}
+                  onClick={withActivity(() => copy(inviteUrl))}
                 >
                   Copy link
                 </Button>
@@ -3714,7 +4566,9 @@ export default function NoteWorkspace({
                 Remove
               </Button>
             )}
-          <Button onClick={() => dialog(null)}>Close</Button>
+          <Button onClick={() => dialog(null)}>
+            {box === 'copyBoard' ? 'Cancel' : 'Close'}
+          </Button>
           {box &&
             box !== 'share' &&
             (box !== 'copyBoard' || !!syncedAccount) &&
@@ -3730,7 +4584,7 @@ export default function NoteWorkspace({
                 {box === 'invite'
                   ? 'Create link'
                   : box === 'copyBoard'
-                    ? 'Copy board'
+                    ? 'Create private copy'
                     : box === 'join'
                       ? 'Join'
                       : 'Save'}
@@ -3965,7 +4819,7 @@ function Guest({
             )}
             <Preview note={n} items={media} account={grant.id} />
             {board?.media && (
-              <Button onClick={() => void browse(n.id)}>
+              <Button onClick={withActivity(() => browse(n.id))}>
                 View shared files
               </Button>
             )}
@@ -3996,7 +4850,7 @@ function Guest({
         {n && grant.role === 'edit' && (
           <Button
             variant="contained"
-            onClick={async () => {
+            onClick={withActivity(async () => {
               try {
                 await api('boardEdit', {
                   grant: grant.id,
@@ -4017,7 +4871,7 @@ function Guest({
                   'This note changed or access ended. Copy your edits before going back.'
                 );
               }
-            }}
+            })}
           >
             Save edits
           </Button>
@@ -4185,8 +5039,16 @@ function GuestCanvas({
           </div>
         </div>
         {(!board || !Object.values(positions).length) && (
-          <div className="bw-welcome" role="status">
-            {problem || (!board ? 'Opening board…' : 'This board is empty')}
+          <div
+            className="bw-welcome"
+            role={problem || board ? 'status' : undefined}
+          >
+            {problem ||
+              (!board ? (
+                <Pending kind="result" label="Opening shared board" />
+              ) : (
+                'This board is empty'
+              ))}
           </div>
         )}
         <div className="nw-zoom">

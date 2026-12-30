@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React from 'react';
 import {
   Box,
   Paper,
@@ -17,7 +17,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import ToolBreadcrumb from '@components/ToolBreadcrumb';
 import Separator from '@components/Separator';
-import Loading from '@components/Loading';
+import { ErrorBoundary } from '@components/experience/Feedback';
 import AdSlot from '@components/ads/AdSlot';
 import { USE_CASES, UseCasePage } from '../../data/useCases';
 import { getCategoryAccent } from 'config/uiConfig';
@@ -166,9 +166,9 @@ export default function UseCaseLandingPage({ page }: { page: UseCasePage }) {
       <AdSlot slot="toolTop" variant="banner" />
 
       {/* Live embedded working tool */}
-      <Suspense fallback={<Loading />}>
+      <ErrorBoundary resetKey={page.slug}>
         <ToolComponent title={page.toolTitle} />
-      </Suspense>
+      </ErrorBoundary>
 
       <AdSlot slot="toolBottom" variant="banner" />
 
@@ -179,7 +179,7 @@ export default function UseCaseLandingPage({ page }: { page: UseCasePage }) {
         sx={{
           display: 'grid',
           gridTemplateColumns: {
-            xs: '1fr',
+            xs: 'minmax(0, 1fr)',
             lg: 'minmax(0, 1fr) minmax(0, 1.2fr)'
           },
           gap: 3

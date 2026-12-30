@@ -1,3 +1,4 @@
+import { withActivity } from '../../components/experience/activity';
 import React, { useRef, useState, useMemo, useEffect } from 'react';
 import {
   TimerOutlined,
@@ -328,7 +329,7 @@ export function BoardFocus({
           aria-label="Timer notifications"
           aria-pressed={view?.prefs.alerts}
           disabled={!view || busy}
-          onClick={alerts}
+          onClick={withActivity(alerts)}
         >
           {view?.prefs.alerts ? (
             <NotificationsActiveOutlined />

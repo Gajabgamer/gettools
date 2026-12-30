@@ -21,7 +21,7 @@ export default function ToolTextInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCopy = () => {
-    navigator.clipboard
+    return navigator.clipboard
       .writeText(value)
       .then(() => showSnackBar(t('toolTextInput.copied'), 'success'))
       .catch((err) => {

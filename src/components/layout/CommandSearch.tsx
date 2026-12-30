@@ -27,6 +27,7 @@ import {
 import { getCategoryAccent } from 'config/uiConfig';
 import { FEATURED_TOOLS } from 'config/featuredTools';
 
+import { EmptyState } from '../experience/Feedback';
 interface SearchResultItem {
   path: string;
   title: string;
@@ -219,11 +220,11 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
         }}
       >
         {results.length === 0 ? (
-          <Box sx={{ py: 5, textAlign: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
-              No tools matched "{query}".
-            </Typography>
-          </Box>
+          <EmptyState
+            title="No matching tools"
+            action="Clear search"
+            onClick={() => setQuery('')}
+          />
         ) : (
           results.map((tool, index) => {
             const isActive = index === activeIndex;

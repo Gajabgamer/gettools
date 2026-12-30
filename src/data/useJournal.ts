@@ -10,8 +10,16 @@ function catalog() {
   if (!pending || Date.now() - last > 30000) {
     last = Date.now();
     pending = fetch('/api/blog')
-      .then((r) => (r.ok ? r.json() : { posts: [] }))
-      .catch(() => ({ posts: [] }));
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!Array.isArray(data?.posts)) throw Error();
+        return data;
+      })
+      .catch((e) => {
+        pending = undefined;
+        throw e;
+      });
   }
   return pending;
 }
@@ -26,12 +34,16 @@ export function mergePosts(live: BlogPost[]) {
 }
 export function useJournal(slug?: string) {
   const [data, set] = useState<Catalog | null>(initial);
+  const [attempt, again] = useState(0);
+  const [missing, markMissing] = useState(false);
   const [failed, fail] = useState(false);
   useEffect(() => {
     let active = true;
     fail(false);
+    markMissing(false);
     (slug
       ? fetch('/api/blog/' + slug).then((r) => {
+          if (r.status === 404) return { posts: [], article: undefined };
           if (!r.ok) throw Error();
           return r.json();
         })
@@ -41,7 +53,7 @@ export function useJournal(slug?: string) {
         if (active) {
           set(next);
           if (slug && !next.article && !BLOG_POSTS.some((p) => p.slug === slug))
-            fail(true);
+            markMissing(true);
         }
       })
       .catch(() => {
@@ -50,11 +62,20 @@ export function useJournal(slug?: string) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, attempt]);
   const posts = mergePosts(data?.posts || []);
   const post =
     data?.article?.slug === slug
       ? data?.article
       : posts.find((p) => p.slug === slug);
-  return { posts, post: post?.body ? post : undefined, failed };
+  return {
+    posts,
+    post: post?.body ? post : undefined,
+    failed,
+    missing,
+    retry: () => {
+      pending = undefined;
+      again((x) => x + 1);
+    }
+  };
 }

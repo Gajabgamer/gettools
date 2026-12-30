@@ -61,10 +61,10 @@ test('Desk keeps its heading and actions readable at phone and desktop widths', 
   await page.goto('/extensions/desk');
   const title = page.getByRole('heading', { name: 'Desk', exact: true });
   const actions = page.getByRole('group', { name: 'Desk actions' });
-  const launch = actions.getByRole('link', { name: 'Open app' });
+  const launch = actions.getByRole('link', { name: 'Open Desk' });
   const install = actions.getByRole('button', { name: 'Install Desk' });
   const share = actions.getByRole('button', { name: 'Share Toolso.me Desk' });
-  await expect(launch).toHaveAttribute('href', '/extensions/desk?app=1#tasks');
+  await expect(launch).toHaveAttribute('href', '/extensions/desk?app=1#today');
   for (const width of [1280, 639, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(actions).toBeInViewport({ ratio: 1 });
