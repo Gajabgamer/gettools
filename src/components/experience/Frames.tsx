@@ -182,6 +182,7 @@ export function Frame({ kind }: { kind: string }) {
         <>
           <Skeleton width={175} />
           <div className="gt-tool-header">
+            <Skeleton width={40} height={40} radius={10} />
             {heading}
             <Skeleton width="39%" />
           </div>
