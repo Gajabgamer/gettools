@@ -13,9 +13,11 @@ export const startCamera = standalone ? fragment.get('at') : null;
 export const boardUrl = (id: string, local: boolean) =>
   '/board/' + id + (local ? '#device' : '');
 export const overviewUrl = (local: boolean) =>
-  !standalone && new URLSearchParams(location.search).get('app') === '1'
+  !standalone &&
+  (location.pathname === '/desk/app' ||
+    new URLSearchParams(location.search).get('app') === '1')
     ? '#boards'
-    : '/extensions/desk?app=1&space=' + (local ? 'device' : 'sync') + '#boards';
+    : '/desk/app?space=' + (local ? 'device' : 'sync') + '#boards';
 export function cameraLink({
   x,
   y,
@@ -46,7 +48,9 @@ export function rememberDesk(local: boolean, tab: string) {
     'desk.return.' + local,
     JSON.stringify({
       tab,
-      app: new URLSearchParams(location.search).has('app')
+      app:
+        location.pathname === '/desk/app' ||
+        new URLSearchParams(location.search).has('app')
     })
   );
 }
@@ -55,8 +59,7 @@ export function deskUrl(local: boolean) {
     sessionStorage.getItem('desk.return.' + local) || '{}'
   );
   return (
-    '/extensions/desk?' +
-    (app || local ? 'app=1&' : '') +
+    (app || local ? '/desk/app?' : '/extensions/desk?') +
     'space=' +
     (local ? 'device' : 'sync') +
     '#' +

@@ -33,8 +33,9 @@ function put(name: string, obj: unknown) {
   localStorage.setItem(key + name, JSON.stringify(obj));
 }
 async function registration() {
-  const reg =
-    await navigator.serviceWorker?.getRegistration('/extensions/desk');
+  const reg = await navigator.serviceWorker?.getRegistration(
+    location.pathname === '/extensions/desk' ? '/extensions/desk' : '/desk/app'
+  );
   return reg?.active ? reg : undefined;
 }
 async function notify(

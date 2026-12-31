@@ -106,6 +106,7 @@ export async function notesRoute(request, env, allow) {
   if (
     !ext &&
     referringPage !== url.origin + '/extensions/desk' &&
+    referringPage !== url.origin + '/desk/app' &&
     !(
       referringPage?.startsWith(url.origin + '/') &&
       boardPath.test(referringPage.slice(url.origin.length))

@@ -36,6 +36,7 @@ const TimerPage = lazy(() => import('../pages/extensions/TimerPage'));
 const Desk = lazy(() => import('../pages/desk'));
 const routes: RouteObject[] = [
   { path: '/desk', element: <Desk /> },
+  { path: '/online-whiteboard', element: <Desk board /> },
   {
     path: '/',
     element: <Home />

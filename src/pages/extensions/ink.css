@@ -1,0 +1,127 @@
+.nw .dn-grid article.ink-shape {
+  position: absolute;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  cursor: move;
+}
+.nw .ink-shape[data-selected='true'] {
+  outline: 1.5px solid #6366f1;
+}
+.ink-shape button {
+  pointer-events: auto;
+}
+.ink-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+.ink-preview[style*='opacity: 0'] {
+  transition: opacity 0.46s;
+}
+.nw.bw-stage .ink-panel {
+  left: 80px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 288px;
+  max-height: calc(100% - 148px);
+  overflow: auto;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 9px;
+  gap: 6px;
+  z-index: 5;
+}
+.ink-row,
+.ink-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 2px;
+}
+.ink-panel label {
+  padding: 5px 7px;
+}
+.ink-panel small {
+  padding: 6px;
+  color: var(--mute);
+}
+.ink-edit {
+  padding: 8px;
+}
+.ink-row button,
+.nw .ink-row button {
+  background: none;
+  border: none;
+  padding: 0;
+  min-width: 0;
+  min-height: 34px;
+  border-radius: 8px;
+  color: inherit;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ink-edit button {
+  min-width: 36px;
+}
+.ink-row button:hover,
+.ink-row button[aria-pressed='true'],
+.ink-row button[aria-expanded='true'] {
+  background: #7785fe25;
+  color: #6370fa;
+}
+.ink-row button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #7182f87a;
+}
+.ink-row input[type='color'] {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.nw .ink-panel .ink-row button i {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #8a899a44;
+}
+@media (max-width: 600px), (max-height: 510px) {
+  .nw.bw-stage .ink-panel {
+    left: 50%;
+    transform: translateX(-50%);
+    top: auto;
+    bottom: calc(var(--down) + 109px);
+    max-height: calc(100% - 188px);
+    max-width: 95vw;
+  }
+  @media (max-width: 599px) {
+    .nw.bw-stage .bw-dock .MuiIconButton-root {
+      width: min(9.1vw, 40px);
+    }
+  }
+}
+.board-presets {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 12px auto;
+}
+.board-presets button {
+  font-size: 12px;
+  text-transform: none;
+}

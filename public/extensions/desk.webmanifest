@@ -3,8 +3,8 @@
   "name": "Toolso.me Desk",
   "short_name": "Desk",
   "description": "Manage tasks, subtasks, focus timers and sticky notes in one place.",
-  "start_url": "/extensions/desk?app=1#tasks",
-  "scope": "/extensions/desk",
+  "start_url": "/desk/app#today",
+  "scope": "/desk/",
   "display": "standalone",
   "background_color": "#f6f7fb",
   "theme_color": "#4d61da",
@@ -35,15 +35,15 @@
   "shortcuts": [
     {
       "name": "My tasks",
-      "url": "/extensions/desk?app=1#tasks"
+      "url": "/desk/app#tasks"
     },
     {
       "name": "My notes",
-      "url": "/extensions/desk?app=1#notes"
+      "url": "/desk/app#notes"
     },
     {
       "name": "Timer",
-      "url": "/extensions/desk?app=1#timer"
+      "url": "/desk/app#timer"
     }
   ]
 }

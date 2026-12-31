@@ -1,0 +1,42 @@
+{
+  "online-whiteboard": {
+    "name": "Board",
+    "title": "Free Online Whiteboard for Drawing and Sticky Notes | Toolso.me",
+    "heading": "Bring ideas together on one canvas.",
+    "description": "Sketch with a pen, connect sticky notes and arrange images on a free infinite whiteboard. Start on this device or share a synced board.",
+    "faq": [
+      [
+        "Can I draw without signing in?",
+        "Yes. Open Board and press P to draw. Device boards stay in this browser. Download a backup before clearing browser data."
+      ],
+      [
+        "Can I draw over images?",
+        "Add an image, open brush settings and turn on Group with image. Start drawing inside the image to move your marks with it."
+      ],
+      [
+        "How do I share my board?",
+        "Choose Share on the canvas. For a device board, sign in to Desk to create a synced copy. Review what is included before sharing. You can also download a PNG."
+      ]
+    ]
+  },
+  "desk": {
+    "name": "Desk",
+    "title": "Daily Planner with Notes, To-Do Lists and Focus Timer | Toolso.me Desk",
+    "heading": "Make room for today.",
+    "description": "Plan your day with sticky notes, tasks, boards and a focus timer in one free workspace. Start on this device and sync across devices when you choose.",
+    "faq": [
+      [
+        "What can I do in Desk?",
+        "Review today’s tasks, open a recent board, capture a note or start a focus session. Use the same workspace on desktop and mobile."
+      ],
+      [
+        "Can I use Desk offline?",
+        "Open the app online first. Once the offline shell is ready, use device notes and tasks in this browser. Sign-in, syncing and sharing need a connection."
+      ],
+      [
+        "Do I need a browser extension?",
+        "No. Desk runs in your browser. The optional extensions let you capture notes, manage tasks and run timers from other tabs."
+      ]
+    ]
+  }
+}

@@ -134,4 +134,5 @@ writeFileSync(
     '\n' +
     code
 );
+writeFileSync('dist/desk/sw.js', readFileSync('dist/extensions/desk-sw.js'));
 console.log('Built standalone Desk with ' + files.length + ' public assets');

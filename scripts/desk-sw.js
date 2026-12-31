@@ -1,5 +1,5 @@
 // The build supplies SHELL, HEADERS, FILES and VERSION. Only versioned public assets enter Cache Storage.
-const prefix = 'toolsome-desk-shell-';
+const prefix = self.location.pathname === '/desk/sw.js' ? 'toolsome-workspace-' : 'toolsome-desk-shell-';
 const bucket = prefix + VERSION;
 self.addEventListener('push', (event) => {
   const data = event.data?.json();
@@ -31,7 +31,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const url = new URL('/extensions/desk?app=1#timer', self.location.origin);
+      const url = new URL('/desk/app#timer', self.location.origin);
       const windows = await self.clients.matchAll({ type: 'window' });
       const client = windows.find(
         (w) => new URL(w.url).pathname === url.pathname
@@ -86,6 +86,10 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate' && url.pathname === '/desk/app') {
+    event.respondWith(offlineDesk());
+    return;
+  }
   if (request.mode === 'navigate' && url.pathname === '/extensions/desk') {
     // The installed view is a public, build-time shell. Session checks always go to the live API.
     if (url.searchParams.get('app') === '1') event.respondWith(offlineDesk());

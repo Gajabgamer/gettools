@@ -155,6 +155,10 @@ export function useNoteCamera(
     };
     let primary: PointerEvent | undefined;
     const down = (e: PointerEvent) => {
+      if (el.dataset.stylus && e.pointerType === 'touch') {
+        e.stopImmediatePropagation();
+        return;
+      }
       if (
         ![0, 1].includes(e.button) ||
         (e.target as HTMLElement).closest('dialog,.ns-expanded')

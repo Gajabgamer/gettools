@@ -127,7 +127,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           )}
           <p>
             On your phone, sign in to{' '}
-            <a href={'/extensions/desk#' + section}>Desk</a> with the same
+            <a href={'/desk/app#' + section}>Desk</a> with the same
             passkey and open {timer ? 'Timer' : todo ? 'To-Do' : 'Notes'}.
           </p>
         </>
@@ -255,7 +255,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
           <Button
             variant="outlined"
             size="small"
-            href={board ? '/board' : '/extensions/desk#' + section}
+            href={board ? '/board' : '/desk/app#' + section}
             aria-label={board ? 'Open Board' : 'Open Desk · Manage my ' + section}
             startIcon={<DashboardOutlined />}
           >

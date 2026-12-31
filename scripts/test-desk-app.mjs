@@ -1,9 +1,9 @@
 // Run against a local production build on wrangler dev --local --port 8794.
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
-const base = 'http://localhost:8794';
+const base = 'http://localhost:'+(process.env.STICKY_TEST_PORT||8794);
 const desk = base + '/extensions/desk';
-const app = desk + '?app=1#tasks';
+const app = base + '/desk/app#tasks';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) => page.getByRole('link', { name, exact: true });
 async function authenticator(page, credential) {
@@ -58,8 +58,8 @@ try {
   const manifest = await (
     await context.request.get(base + '/extensions/desk.webmanifest')
   ).json();
-  assert.equal(new URL(manifest.start_url, base).href, app);
-  assert.equal(manifest.scope, '/extensions/desk');
+  assert.equal(new URL(manifest.start_url, base).href, base+'/desk/app#today');
+  assert.equal(manifest.scope, '/desk/');
   assert.equal(manifest.display, 'standalone');
   assert.equal(
     await phone.evaluate(
@@ -131,7 +131,7 @@ try {
   await button(phone, 'Sign in to sync').click();
   await button(phone, 'Create a Desk').click();
   await button(phone, 'Create passkey').click();
-  await expect(phone.locator('.dn-empty')).toBeVisible();
+  await expect(phone.getByText('No notes yet',{exact:true})).toBeVisible();
   assert.equal(changes.length, 0);
   console.log(
     'Passed offline launch, timer and note recovery, no implicit uploads'

@@ -155,12 +155,12 @@ export default {
     }
     if (/^\/desk-app(?:\.html|\/)?$/.test(pathname)) {
       return Response.redirect(
-        url.origin + '/extensions/desk?app=1#tasks',
+        url.origin + '/desk/app#tasks',
         302
       );
     }
     if (
-      (boardPath.test(pathname) ||
+      (boardPath.test(pathname) || pathname === '/desk/app' ||
         (pathname === '/extensions/desk' && url.searchParams.get('app') === '1')) &&
       ['GET', 'HEAD'].includes(request.method)
     ) {

@@ -15,7 +15,7 @@ with sync_playwright() as pw:
             p.screenshot(path='build/dj-'+name+str(width)+'.png',animations='disabled')
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), name
         def check_gallery():
-            expect(p).to_have_url(re.compile(r'/extensions/desk\?.*#boards$'))
+            expect(p).to_have_url(re.compile(r'/desk/app(?:\?.*)?#boards$'))
             expect(p.locator('nav.dj-nav a[aria-current=page]')).to_have_text('Boards')
             expect(p.locator('.dj-board-library')).to_be_visible()
             expect(p.locator('nav.dj-nav')).to_be_visible()
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
             if name=='All boards':
                 check_gallery()
         try:
-            p.goto(base+'/extensions/desk?app=1#today',wait_until='domcontentloaded')
+            p.goto(base+'/desk/app#today',wait_until='domcontentloaded')
             expect(btn('New note')).to_be_enabled()
             shot('start')
             if width>800:

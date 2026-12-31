@@ -339,7 +339,7 @@ const homeJsonLd = {
 
 const homeBody = [
   `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and ${Object.keys(extensions).length} lightweight browser extensions.</p></header>
-  <nav aria-label="More utilities"><a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
+  <nav aria-label="More utilities"><a href="/tables">Tables</a> Ã‚Â· <a href="/online-clipboard">Online Clipboard</a> · <a href="/online-whiteboard">Board</a> · <a href="/desk">Desk</a> Ã‚Â· <a href="/extensions">Browser extensions</a> Ã‚Â· <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
     .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
@@ -360,14 +360,14 @@ const homeBody = [
         .join('')}</ul></section>`;
     }),
   '<section><h2>About Toolsome</h2><p>Toolsome is the collection of free browser tools at Toolso.me. Resize photos, merge PDFs and format code on your device without creating an account.</p></section>',
-  `<footer><nav aria-label="Site information"><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Contact</a></nav></footer>`
+  `<footer><nav aria-label="Site information"><a href="/about">About</a> Ã‚Â· <a href="/privacy">Privacy Policy</a> Ã‚Â· <a href="/terms">Terms of Service</a> Ã‚Â· <a href="/contact">Contact</a></nav></footer>`
 ].join('\n');
 
 writeRouteFile(
   '/',
   injectHeadAndBody(
     '/',
-    'Toolsome (Toolso.me) – Free Online Tools for Images, PDF & More',
+    'Toolsome (Toolso.me) Ã¢â‚¬â€œ Free Online Tools for Images, PDF & More',
     'Toolsome brings free image, PDF, audio, video and developer tools together at Toolso.me. Work directly in your browser without signing up.',
     homeJsonLd,
     homeBody
@@ -436,13 +436,17 @@ writeRouteFile(
 );
 count += 1;
 
-const deskDescription = 'Capture notes and tasks, focus on a next step and resume your work in this browser.';
-const deskPage = injectHeadAndBody('/desk', 'Desk | Toolso.me', deskDescription, {
-  '@context':'https://schema.org','@type':'WebApplication',name:'Toolso.me Desk',url:SITE_URL+'/desk'
-}, '<main><h1>Toolso.me Desk</h1><p>'+deskDescription+'</p></main>');
-writeRouteFile('/desk', deskPage.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />').replace(/<script[^>]*src="[^"]*googlesyndication[^"]*"><\/script>/g,''));
+const products=JSON.parse(fs.readFileSync(path.join(ROOT,'src/pages/desk/products.json'),'utf8'));
+for(const [slug,p] of Object.entries(products)){
+ const route='/'+slug,url=SITE_URL+route,image=SITE_URL+'/images/desk/'+slug+'.png';
+ const html=injectHeadAndBody(route,p.title,p.description,{
+ '@context':'https://schema.org','@graph':[{'@type':'WebApplication',name:'Toolso.me '+p.name,url,image,description:p.description,operatingSystem:'Any',applicationCategory:'ProductivityApplication'}]
+ },'<main><h1>'+esc(p.heading)+'</h1><p>'+esc(p.description)+'</p><a href="'+(slug==='desk'?'/desk/app#today':'/board')+'">Open '+p.name+'</a>'+p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+'<a href="'+(slug==='desk'?'/online-whiteboard':'/desk')+'">'+(slug==='desk'?'Board':'Desk')+'</a></main>');
+ writeRouteFile(route,html.replace('</head>','<meta data-react-helmet="true" property="og:url" content="'+url+'"><meta data-react-helmet="true" property="og:image" content="'+image+'"><meta data-react-helmet="true" name="twitter:image" content="'+image+'"><meta data-react-helmet="true" name="twitter:card" content="summary_large_image"></head>'));
+ count++;
+}
 const tablesDescription = 'Clean messy CSV and TSV files, save repeatable recipes, compare rows by key and export changes to Excel. Process tables in your browser without an account.';
-const tablesPage = injectHeadAndBody('/tables', 'Tables – Clean and compare CSV files | Toolso.me', tablesDescription, {
+const tablesPage = injectHeadAndBody('/tables', 'Tables Ã¢â‚¬â€œ Clean and compare CSV files | Toolso.me', tablesDescription, {
   '@context': 'https://schema.org',
   '@graph': [{ '@type': 'WebApplication', name: 'Toolso.me Tables', url: SITE_URL + '/tables', publisher: PUBLISHER, description: tablesDescription, operatingSystem:'Any', applicationCategory:'BusinessApplication' }]
 }, '<main><h1>Tables</h1><p>'+tablesDescription+'</p><h2>Clean and compare two tables</h2><p>Import a CSV, TSV, Excel worksheet or English table screenshot. Review data quality, trim spaces, combine columns and remove duplicates. Move steps to change their order. Select key columns to review conflicting rows before export. Save a recipe to repeat the steps in your browser. Match two files by a unique ID to find new, removed and changed records, even if the rows moved.</p><h2>Export the result</h2><p>Download an Excel workbook with a changes sheet or export CSV, TSV or JSON. Try the two-week supplier example without uploading a file.</p><a href="/string/table-text-converter">Convert table formats</a></main>');
@@ -524,7 +528,7 @@ const extJsonLd = {
 const extBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
   `<h1>Browser Extensions (Free During Beta)</h1>`,
-  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions/to-do">To-Do</a> · <a href="/extensions?ext=online-clipboard">Online Clipboard</a> · <a href="/extensions?ext=tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
+  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> Ã‚Â· <a href="/extensions/to-do">To-Do</a> Ã‚Â· <a href="/extensions?ext=online-clipboard">Online Clipboard</a> Ã‚Â· <a href="/extensions?ext=tables">Tables</a> Ã‚Â· <a href="/extensions/desk">Desk</a></nav>',
   `<p>Explore browser extensions by Toolsome. ${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
   ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
@@ -546,11 +550,11 @@ count += 1;
 
 for (const [route, title, description, body] of [
   ['/extensions/desk', 'Desk browser extensions | Toolso.me', 'Manage sticky notes and tasks, sync across devices with a passkey and explore Desk extensions.',
-   '<h1>Desk</h1><a href="/extensions/sticky-notes">Get Sticky Notes</a> · <a href="/extensions/to-do">Get To-Do</a> · <a href="/extensions/timer">Get Timer</a>'],
+   '<h1>Desk</h1><a href="/extensions/sticky-notes">Get Sticky Notes</a> Ã‚Â· <a href="/extensions/to-do">Get To-Do</a> Ã‚Â· <a href="/extensions/timer">Get Timer</a>'],
   ['/extensions/timer','Timer browser extension | Toolso.me Desk','Start a Pomodoro, countdown or stopwatch from your toolbar. Work offline or sync with Desk.',
-   '<h1>Timer</h1><p>Time a session in <a href="/extensions/desk#timer">Desk</a>.</p><a href="/downloads/toolsome-timer-extension.zip">Download Timer ZIP</a>'],
+   '<h1>Timer</h1><p>Time a session in <a href="/desk/app#timer">Desk</a>.</p><a href="/downloads/toolsome-timer-extension.zip">Download Timer ZIP</a>'],
   ['/extensions/to-do','To-Do browser extension | Toolso.me Desk','Manage tasks and subtasks, start a focus timer and optionally sync across devices with Toolso.me Desk.',
-  '<h1>To-Do</h1><p>Organize tasks and subtasks and start a focus timer in <a href="/extensions/desk#tasks">Desk</a>.</p><a href="/downloads/toolsome-to-do-extension.zip">Download To-Do ZIP</a>'],
+  '<h1>To-Do</h1><p>Organize tasks and subtasks and start a focus timer in <a href="/desk/app#tasks">Desk</a>.</p><a href="/downloads/toolsome-to-do-extension.zip">Download To-Do ZIP</a>'],
   ['/extensions/sticky-notes', 'Sticky Notes browser extension | Toolso.me Desk', 'Pin sticky notes to web pages. Download the extension, write offline and optionally sync selected notes with Toolso.me Desk.',
    '<h1>Sticky Notes</h1><p>Keep notes local or sync selected notes with <a href="/extensions/desk">Toolso.me Desk</a>.</p><a href="/downloads/toolsome-sticky-notes-extension.zip">Download Sticky Notes ZIP</a>']
 ]) {
@@ -1020,7 +1024,7 @@ for (const post of blogPosts) {
     `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/blog">Blog</a> / ${esc(post.title)}</nav>`,
     `<h1>${esc(post.title)}</h1>`,
     `<p>${esc(post.description)}</p>`,
-    post.date ? `<p><small>${esc(post.date)} · ${post.readMinutes} min read</small></p>` : '',
+    post.date ? `<p><small>${esc(post.date)} Ã‚Â· ${post.readMinutes} min read</small></p>` : '',
     `<img src="${esc(post.cover)}" width="1200" height="690" style="max-width:100%;height:auto" alt="${esc(post.coverAlt)}">`,
     `<article>${renderedArticle}</article>`,
     relatedHtml

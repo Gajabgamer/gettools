@@ -34,7 +34,24 @@ const rect = {
   locked: false,
   group
 };
+const sketch = id();
 const nodes = {
+  [sketch]: {
+    ...rect,
+    kind: 'ink',
+    label: 'Pen',
+    tone: 0,
+    ink: {
+      width: 2,
+      brush: 'Pen',
+      color: '#123456',
+      opacity: 100,
+      points: [
+        [0, 0, 70],
+        [10000, 5000, 100]
+      ]
+    }
+  },
   [note]: { ...rect, day: '2027-02-11' },
   [id()]: {
     ...rect,
@@ -102,6 +119,30 @@ assert.equal(run('boardImport', { board, nodes, edges, notes }).id, board.id);
 assert.deepEqual(boardIndex(kv).membership, { [note]: board.id });
 const current = run('boardRead');
 assert(validWorkspace(current.value));
+for (const patch of [
+  { points: [] },
+  { points: [[1, 23, 200]] },
+  {
+    points: [
+      [0, 0, 50],
+      [null, 0, 100]
+    ]
+  },
+  { points: Array(257).fill([1, 1, 40]) },
+  { brush: 'Laser' },
+  { color: 'url(example)' },
+  { width: 200 }
+]) {
+  assert(
+    !validWorkspace({
+      ...current.value,
+      nodes: {
+        ...nodes,
+        [sketch]: { ...nodes[sketch], ink: { ...nodes[sketch].ink, ...patch } }
+      }
+    })
+  );
+}
 assert(
   !validWorkspace({
     ...current.value,
@@ -163,7 +204,8 @@ assert.equal(view.notes.length, 1);
 assert.equal(view.notes[0].design.paper, 'rules');
 assert.equal(view.notes[0].rect.day, undefined);
 assert(!JSON.stringify(view).includes('private'));
-assert.deepEqual(Object.keys(view.objects), [shape, frame]);
+assert.deepEqual(Object.keys(view.objects), [sketch, shape, frame]);
+assert.deepEqual(view.objects[sketch].ink, nodes[sketch].ink);
 assert.deepEqual(view.edges, edges);
 assert(!JSON.stringify(run('boardRead')).includes(secretHash));
 run('boardRevoke', { grant });

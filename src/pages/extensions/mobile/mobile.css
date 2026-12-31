@@ -123,6 +123,11 @@ body {
   background: color-mix(in srgb, var(--hub-surface) 95%, var(--hub-primary));
   font-size: 13px;
 }
+/* Keep the chevron in place while the local account check resolves. */
+.desk-app .desk-status > button:first-child > span {
+  min-width: 92px;
+  text-align: left;
+}
 .desk-app .desk-status button {
   min-height: 44px;
 }

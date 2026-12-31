@@ -26,6 +26,8 @@ const routes = new Set([
   '/online-clipboard',
   '/tables',
   '/extensions',
+  '/desk',
+  '/online-whiteboard',
   '/extensions/desk',
   '/extensions/sticky-notes',
   '/extensions/to-do',

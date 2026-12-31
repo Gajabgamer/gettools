@@ -1,3 +1,4 @@
+import { WorkspaceFeatures } from '../desk/Showcase';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Box, Grid, Stack, Typography, useTheme } from '@mui/material';
 import { Helmet } from 'react-helmet';
@@ -84,7 +85,7 @@ export default function Home() {
     >
       <Helmet>
         <title>
-          Toolsome (Toolso.me) – Free Online Tools for Images, PDF &amp; More
+          Toolsome (Toolso.me) â€“ Free Online Tools for Images, PDF &amp; More
         </title>
         <meta
           name="description"
@@ -92,7 +93,7 @@ export default function Home() {
         />
         <meta
           property="og:title"
-          content="Toolsome (Toolso.me) – Free Online Tools for Images, PDF &amp; More"
+          content="Toolsome (Toolso.me) â€“ Free Online Tools for Images, PDF &amp; More"
         />
         <meta
           property="og:description"
@@ -179,20 +180,7 @@ export default function Home() {
               Featured
             </Typography>
           </Stack>
-          <Grid container spacing={2}>
-            {FEATURED_TOOLS.map((tool) => (
-              <Grid item xs={12} sm={6} lg={3} key={`featured-${tool.path}`}>
-                <ToolCard
-                  title={tool.name as any}
-                  description={tool.shortDescription as any}
-                  link={`/${tool.path}`}
-                  icon={tool.icon}
-                  category={tool.category}
-                  badge={tool.badge}
-                />
-              </Grid>
-            ))}
-          </Grid>
+          <WorkspaceFeatures />
         </Box>
       )}
 

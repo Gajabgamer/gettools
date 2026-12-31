@@ -1,3 +1,4 @@
+import { paintInk } from './BoardInk';
 import { withActivity } from '../../components/experience/activity';
 import { mediaOwner } from './BoardMedia';
 import React, { useEffect, useState } from 'react';
@@ -219,7 +220,8 @@ async function image(
       continue;
     ctx.save();
     ctx.translate(r.x, r.y);
-    if (kind === 'media') {
+    if (r.ink) paintInk(ctx, r);
+    else if (kind === 'media') {
       const [f] = await localMedia(mediaOwner(account), id);
       if (f?.blob && f.type.startsWith('image/')) {
         const bitmap = await createImageBitmap(f.blob);

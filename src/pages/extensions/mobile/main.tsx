@@ -26,7 +26,7 @@ if (/^\/boards\/?$/.test(location.pathname)) {
   history.replaceState(
     history.state,
     '',
-    '/extensions/desk?app=1' + space + '#boards'
+    '/desk/app' + space.replace('&', '?') + '#boards'
   );
 }
 
@@ -116,7 +116,7 @@ function DeskApp() {
                 <Icon name={dark ? 'sun' : 'moon'} />
                 {themeLabel}
               </button>
-              <a href="/extensions/desk" target="_blank" rel="noreferrer">
+              <a href="/desk" target="_blank" rel="noreferrer">
                 <Icon name="external" />
                 Desk on the web
               </a>

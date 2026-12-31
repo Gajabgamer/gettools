@@ -68,7 +68,8 @@ export function routeKind(path: string) {
   if (path === '/') return 'home';
   if (path === '/guides' || path.startsWith('/categories/')) return 'browse';
   if (path === '/extensions') return 'extensions';
-  if (path === '/extensions/desk' || path === '/desk') return 'desk';
+  if (path === '/extensions/desk') return 'desk';
+  if (path === '/desk' || path === '/online-whiteboard') return 'product';
   if (path.startsWith('/extensions/')) return 'product';
   if (path === '/blog') return 'journal';
   if (path === '/tables') return 'tables';

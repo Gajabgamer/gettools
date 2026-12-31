@@ -52,6 +52,55 @@ export const FEATURED_TOOLS: FeaturedToolEntry[] = [
     ]
   },
   {
+    path: 'online-whiteboard',
+    name: 'Board',
+    category: 'workspace',
+    categoryLabel: 'Workspace',
+    badge: 'NEW',
+    icon: 'lucide:panels-top-left',
+    shortDescription:
+      'Sketch ideas, connect sticky notes and map out projects on an infinite canvas.',
+    keywords: [
+      'board',
+      'whiteboard',
+      'canvas',
+      'drawing',
+      'pen',
+      'brainstorm',
+      'mind map',
+      'diagram',
+      'sticky notes',
+      'visual planning',
+      'workspace',
+      'sketch'
+    ]
+  },
+  {
+    path: 'desk',
+    name: 'Desk',
+    category: 'workspace',
+    categoryLabel: 'Workspace',
+    badge: 'NEW',
+    icon: 'lucide:layout-dashboard',
+    shortDescription:
+      'Plan your day with notes, tasks, boards and a focus timer in one place.',
+    keywords: [
+      'desk',
+      'today',
+      'workspace',
+      'organize',
+      'planner',
+      'notes',
+      'timer',
+      'to-do',
+      'todo',
+      'tasks',
+      'focus',
+      'pomodoro',
+      'boards'
+    ]
+  },
+  {
     path: 'extensions',
     name: 'Browser Extensions',
     shortDescription:
