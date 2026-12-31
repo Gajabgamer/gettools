@@ -59,7 +59,10 @@ export function validWorkspace(w) {
   const ids = new Set();
   for (const b of w.boards) {
     if (
-      !allowed(b, ['id', 'name', 'background', 'lanes']) ||
+      !allowed(b, ['id', 'name', 'background', 'lanes', 'pinned', 'trashed']) ||
+      (b.pinned !== undefined && typeof b.pinned !== 'boolean') ||
+      (b.trashed !== undefined &&
+        (typeof b.trashed !== 'boolean' || b.id === 'inbox')) ||
       !(uuid(b.id) || b.id === 'inbox') ||
       ids.has(b.id) ||
       !text(b.name, 48) ||
@@ -221,9 +224,63 @@ export function boards(kv, data, now) {
         ),
         joined: all(kv, 'joined:')
       };
+    case 'boardManage': {
+      if (data.base !== w.rev) return conflict;
+      const b = w.value.boards.find((row) => row.id === data.board);
+      if (!b) return invalid;
+      const { op } = data;
+      const patch = { ...b };
+      if (b.trashed) {
+        if (op === 'restore') delete patch.trashed;
+        else if (op !== 'purge') return invalid;
+      } else if (op === 'trash' && b.id !== 'inbox') {
+        patch.trashed = true;
+      } else if (op === 'rename' && text(data.name, 48)) {
+        patch.name = data.name.trim();
+      } else if (op === 'pin' || op === 'unpin') {
+        patch.pinned = op === 'pin';
+      } else return invalid;
+      const value = {
+        ...w.value,
+        boards: w.value.boards.map((row) => (row.id === b.id ? patch : row))
+      };
+      if (op === 'purge') {
+        // Remove placements only. Standalone notes remain in the private inbox.
+        value.boards = value.boards.filter((row) => row.id !== b.id);
+        value.nodes = Object.fromEntries(
+          Object.entries(w.value.nodes).filter(([, r]) => r.board !== b.id)
+        );
+        value.edges = value.edges.filter(
+          (e) => value.nodes[e.a] && value.nodes[e.b]
+        );
+      }
+      if (!validWorkspace(value)) return invalid;
+      for (const g of all(kv, 'grant:')) {
+        if (g.board !== b.id || g.note) continue;
+        if (op === 'trash' || op === 'purge') kv.delete('grant:' + g.id);
+        if (op === 'rename')
+          kv.put('grant:' + g.id, { ...g, name: patch.name });
+      }
+      kv.put('workspace', { rev: w.rev + 1, value });
+      return { ok: true };
+    }
     case 'boardSave': {
       if (data.base !== w.rev) return conflict;
       if (!validWorkspace(data.value)) return invalid;
+      // Only boardManage may retire or restore a board and revoke its grants.
+      if (
+        w.value.boards.some(
+          (b) =>
+            !data.value.boards.some(
+              (v) => v.id === b.id && !!v.trashed === !!b.trashed
+            )
+        ) ||
+        data.value.boards.some(
+          (v) =>
+            v.trashed && !w.value.boards.some((b) => b.id === v.id && b.trashed)
+        )
+      )
+        return conflict;
       if (
         data.version !== 2 &&
         Object.values(w.value.nodes).some(
@@ -244,6 +301,12 @@ export function boards(kv, data, now) {
       // failure must never leave a partially imported board in the inbox.
       const { board, nodes, edges, notes } = data;
       const placing = data.place === true;
+      if (data.base !== undefined && data.base !== w.rev) return conflict;
+      if (
+        board?.trashed ||
+        w.value.boards.some((b) => b.id === board?.id && b.trashed)
+      )
+        return invalid;
       if (
         placing &&
         (w.rev !== data.base || !w.value.boards.some((b) => b.id === board?.id))
@@ -319,7 +382,7 @@ export function boards(kv, data, now) {
         return invalid;
       const b = w.value.boards.find((b) => b.id === board);
       const n = uuid(note) && kv.get('n:' + note);
-      if (!b || (note && (!n || n.deleted))) return invalid;
+      if (!b || b.trashed || (note && (!n || n.deleted))) return invalid;
       for (const row of all(kv, 'grant:'))
         if (!row.member && !row.publicLink && row.expires < now)
           kv.delete('grant:' + row.id);

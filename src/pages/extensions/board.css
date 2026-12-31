@@ -256,10 +256,10 @@ body:has(.bw-stage) {
   :is(footer > span, footer .nw-resize, .nw-head > span) {
   opacity: 0;
 }
-.bw-stage .nw-Board article:is(:hover, :focus-within) {
+.bw-stage .nw-Board article:where(:not(.ink-shape)):is(:hover, :focus-within) {
   box-shadow: 0 8px 22px #2f355522;
 }
-.bw-stage .nw-Board article:not(.bw-object) {
+.bw-stage .nw-Board article:not(.bw-object, .ink-shape) {
   box-shadow:
     0 1px 2px #22283a0f,
     0 7px 15px #20284c11;

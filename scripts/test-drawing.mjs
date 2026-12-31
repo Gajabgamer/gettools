@@ -62,7 +62,16 @@ try {
   expect(await ink.last().locator('path').count()).toBeGreaterThan(1);
   await button('Close drawing tools').click();
   const b = await ink.last().boundingBox();
+  const stroke = ink.last();
+  await expect(stroke).toHaveCSS('box-shadow', 'none');
+  await expect(stroke).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(stroke).toHaveCSS('outline-style', 'none');
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(p.locator('.ink-shape:hover')).toHaveCSS('box-shadow', 'none');
   await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(stroke).toHaveCSS('outline-style', 'solid');
+  await expect(stroke).toHaveCSS('box-shadow', 'none');
+  console.log('Transparent strokes, hover and selection outline passed');
   await button('Edit drawing').click();
   await p.getByTitle('Rotate', { exact: true }).click();
   await expect

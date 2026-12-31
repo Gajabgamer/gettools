@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Box,
-  Divider,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme
-} from '@mui/material';
-import { Link, Location } from 'react-router-dom';
-import { USE_CASES } from '../../data/useCases';
-import { INFO_PAGES } from '../../data/legalPages';
-import { useJournal } from '../../data/useJournal';
+import { Box, useMediaQuery, useTheme } from '@mui/material';
+import { Location } from 'react-router-dom';
+import SiteFooter from './SiteFooter';
 import { Mode } from '../App';
 import Navbar from '../Navbar';
 import Sidebar from './Sidebar';
@@ -31,7 +22,6 @@ export default function AppShell({
 }: AppShellProps) {
   const theme = useTheme();
 
-  const { posts: BLOG_POSTS } = useJournal();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const isBrowsePage =
@@ -125,143 +115,7 @@ export default function AppShell({
           {children}
         </Box>
 
-        <Box component="footer" sx={{ mt: 6, px: { xs: 2, md: 4 }, pb: 3 }}>
-          <Divider sx={{ mb: 2.5 }} />
-          <Stack
-            direction="row"
-            flexWrap="wrap"
-            gap={2}
-            alignItems="center"
-            mb={2}
-          >
-            <Typography
-              variant="caption"
-              sx={{ fontWeight: 600, color: 'text.primary' }}
-            >
-              Guides
-            </Typography>
-            {USE_CASES.slice(0, 5).map((guide) => (
-              <Link
-                key={guide.slug}
-                to={`/use-cases/${guide.slug}`}
-                style={{
-                  fontSize: '0.75rem',
-                  color: theme.palette.text.secondary,
-                  textDecoration: 'none'
-                }}
-              >
-                {guide.title.replace(/ Online.*$/, '')}
-              </Link>
-            ))}
-            <Link
-              to="/guides"
-              style={{
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                color: theme.palette.primary.main,
-                textDecoration: 'none'
-              }}
-            >
-              All {USE_CASES.length} guides
-            </Link>
-          </Stack>
-          {BLOG_POSTS.length > 0 && (
-            <Stack
-              direction="row"
-              flexWrap="wrap"
-              gap={2}
-              alignItems="center"
-              mb={2}
-            >
-              <Typography
-                variant="caption"
-                sx={{ fontWeight: 600, color: 'text.primary' }}
-              >
-                Blog
-              </Typography>
-              {BLOG_POSTS.slice(0, 4).map((post) => (
-                <Link
-                  key={post.slug}
-                  to={`/blog/${post.slug}`}
-                  style={{
-                    fontSize: '0.75rem',
-                    color: theme.palette.text.secondary,
-                    textDecoration: 'none'
-                  }}
-                >
-                  {post.title}
-                </Link>
-              ))}
-              <Link
-                to="/blog"
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: theme.palette.primary.main,
-                  textDecoration: 'none'
-                }}
-              >
-                All blog posts ({BLOG_POSTS.length})
-              </Link>
-            </Stack>
-          )}
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={1.25}
-          >
-            <Stack direction="row" flexWrap="wrap" gap={2} alignItems="center">
-              <Typography variant="caption" color="text.secondary">
-                © {new Date().getFullYear()} Toolsome · Toolso.me
-              </Typography>
-              <Link
-                to="/online-clipboard"
-                style={{
-                  fontSize: '0.75rem',
-                  color: theme.palette.text.secondary,
-                  textDecoration: 'none'
-                }}
-              >
-                Online Clipboard
-              </Link>
-              <Link
-                to="/extensions"
-                style={{
-                  fontSize: '0.75rem',
-                  color: theme.palette.text.secondary,
-                  textDecoration: 'none'
-                }}
-              >
-                Extensions
-              </Link>
-              {INFO_PAGES.map((item) => (
-                <Link
-                  key={item.slug}
-                  to={item.route}
-                  style={{
-                    fontSize: '0.75rem',
-                    color: theme.palette.text.secondary,
-                    textDecoration: 'none'
-                  }}
-                >
-                  {item.navLabel}
-                </Link>
-              ))}
-            </Stack>
-            <Typography variant="caption" color="text.secondary">
-              MIT License · Powered by{' '}
-              <a
-                href="https://github.com/iib0011/omni-tools"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ textDecoration: 'underline' }}
-              >
-                OmniTools
-              </a>
-            </Typography>
-          </Stack>
-        </Box>
+        <SiteFooter />
       </Box>
 
       <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />

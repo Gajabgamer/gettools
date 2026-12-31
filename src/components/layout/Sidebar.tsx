@@ -577,7 +577,7 @@ export default function Sidebar({
             style={{ color: theme.palette.primary.main }}
           />
           <Typography variant="caption" color="text.secondary">
-            100% browser-side · Private
+            Local tools · Optional sync
           </Typography>
         </Stack>
       </Box>

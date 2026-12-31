@@ -57,7 +57,9 @@ export async function deviceRequest(
   );
   if (
     endpoint === '/api/notes' &&
-    ['save', 'purge', 'boardSave'].includes(command.action)
+    ['save', 'purge', 'boardSave', 'boardManage', 'boardImport'].includes(
+      command.action
+    )
   )
     window.dispatchEvent(new Event('desk-device-edit'));
   return result as { error?: number; reason?: string };
