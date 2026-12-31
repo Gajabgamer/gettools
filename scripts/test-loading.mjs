@@ -96,6 +96,13 @@ async function audit(width, paths) {
       if (path === '/csv/tsv-to-json')
         await expect(page.locator('.monaco-editor').first()).toBeVisible();
       await page.waitForTimeout(600);
+      if (path === '/') {
+        const title = 'Toolsome (Toolso.me) – Free Online Tools for Images, PDF & More';
+        await expect(page).toHaveTitle(title);
+        await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+          'content', title
+        );
+      }
       if (missing) {
         await expect(
           page.getByRole('heading', { name: 'Page not found' })
