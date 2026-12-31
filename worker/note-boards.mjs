@@ -20,6 +20,28 @@ function publicRect(rect) {
   const { day, taskIds, list, ...view } = rect;
   return view;
 }
+function validInk(i) {
+  return (
+    allowed(i, ['points', 'width', 'opacity', 'brush', 'color']) &&
+    ['Pen', 'Pencil', 'Marker', 'Highlighter'].includes(i.brush) &&
+    typeof i.color === 'string' &&
+    /^#[0-9a-f]{6}$/i.test(i.color) &&
+    [1, 2, 4, 8, 16].includes(i.width) &&
+    number(i.opacity, 100, 10) &&
+    Array.isArray(i.points) &&
+    i.points.length > 0 &&
+    i.points.length <= 256 &&
+    i.points.every(
+      (p) =>
+        Array.isArray(p) &&
+        p.length === 3 &&
+        p.every(Number.isInteger) &&
+        number(p[0], 10000) &&
+        number(p[1], 10000) &&
+        number(p[2], 130, 30)
+    )
+  );
+}
 export function validWorkspace(w) {
   if (
     !allowed(w, ['boards', 'nodes', 'edges']) ||
@@ -67,6 +89,7 @@ export function validWorkspace(w) {
         'locked',
         'group',
         'source',
+        'ink',
         'crop',
         'kind',
         'label',
@@ -78,6 +101,7 @@ export function validWorkspace(w) {
         'taskIds',
         'list'
       ]) ||
+      (n.kind === 'ink' ? !validInk(n.ink) : n.ink !== undefined) ||
       (n.source !== undefined &&
         (!uuid(n.source) ||
           n.source === id ||
@@ -109,6 +133,7 @@ export function validWorkspace(w) {
       (n.group !== undefined && !uuid(n.group)) ||
       (n.kind !== undefined
         ? ![
+            'ink',
             'media',
             'text',
             'frame',
@@ -133,8 +158,8 @@ export function validWorkspace(w) {
       !ids.has(n.board) ||
       !number(n.x, 1e10, -1e10) ||
       !number(n.y, 1e10, -1e10) ||
-      !number(n.w, n.kind ? 8000 : 2400, n.kind ? 64 : 180) ||
-      !number(n.h, n.kind ? 8000 : 2400, n.kind ? 36 : 110) ||
+      !number(n.w, n.kind ? 8000 : 2400, n.ink ? 1 : n.kind ? 64 : 180) ||
+      !number(n.h, n.kind ? 8000 : 2400, n.ink ? 1 : n.kind ? 36 : 110) ||
       !number(n.z, 1e9, -1e9) ||
       !number(n.lane, 11) ||
       !Number.isInteger(n.lane) ||
@@ -201,7 +226,9 @@ export function boards(kv, data, now) {
       if (!validWorkspace(data.value)) return invalid;
       if (
         data.version !== 2 &&
-        Object.values(w.value.nodes).some((r) => r.source || r.kind === 'media')
+        Object.values(w.value.nodes).some(
+          (r) => r.source || r.ink || r.kind === 'media'
+        )
       )
         return conflict;
       for (const [id, r] of Object.entries(data.value.nodes)) {

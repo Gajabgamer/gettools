@@ -468,14 +468,14 @@ export default function ExtensionsPage() {
               lineHeight: 1.2
             }}
           >
-            {desk ? 'Desk' : 'Browser Extensions'}
+            {desk ? 'Desk extensions' : 'Browser Extensions'}
           </Typography>
           <Typography
             color="text.secondary"
             sx={{ fontSize: '.875rem', mt: 0.65 }}
           >
             {desk ? (
-              'Manage notes, tasks and focus timers across devices.'
+              'Add Sticky Notes, To-Do and Timer to your browser.'
             ) : (
               <>
                 Free beta · Chrome, Edge, Brave &amp; Arc
@@ -518,7 +518,7 @@ export default function ExtensionsPage() {
           {desk && (
             <>
               <Button
-                href="/extensions/desk?app=1#today"
+                href="/desk/app#today"
                 variant="contained"
                 size="small"
                 startIcon={<DashboardOutlined />}
@@ -543,7 +543,7 @@ export default function ExtensionsPage() {
       {desk && (
         <Box component="section">
           <div data-todo-dark={isDark}>
-            <DeskNotes />
+            {location.hash && <DeskNotes />}
             <Stack direction={{ xs: 'column', md: 'row' }} gap={1.5} mb={3}>
               {(['sticky-notes', 'to-do', 'timer'] as const).map((slug) => {
                 const title =

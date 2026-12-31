@@ -79,7 +79,7 @@ function App() {
         </b>
         <h1>{settings ? 'To-Do settings' : 'To-Do'}</h1>
         <a
-          href={site + '/extensions/desk#tasks'}
+          href={site + '/desk/app#tasks'}
           target="_blank"
           rel="noreferrer"
           title="Open Desk"

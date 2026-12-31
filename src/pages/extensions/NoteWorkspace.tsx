@@ -1,3 +1,12 @@
+import { templates, spots } from './boardTemplates';
+import {
+  applyInk,
+  InkImage,
+  InkEdit,
+  InkLayer,
+  type Ink,
+  type Brush
+} from './BoardInk';
 import { withActivity } from '../../components/experience/activity';
 import { BoardMedia, ImageTools, mediaOwner, mediaSize } from './BoardMedia';
 import { web } from './noteLinks';
@@ -8,7 +17,7 @@ import {
   VisibilityOutlined
 } from '@mui/icons-material';
 import { ExistingNotes } from './ExistingNotes';
-import { parseBackup } from '../desk/model';
+import { parseBackup } from '../desk/pilotBackup';
 import { BoardTiles, Today, DeskStart } from './DeskJourney';
 import { Pending, EmptyState } from '../../components/experience/Feedback';
 import { deskUrl, recentTimes } from './boardLocation';
@@ -139,7 +148,8 @@ export type Rect = {
   locked: boolean;
   source?: string;
   crop?: number[];
-  kind?: Shape | 'media';
+  kind?: Shape | 'media' | 'ink';
+  ink?: Ink;
   label?: string;
   tone?: number;
   group?: string;
@@ -692,6 +702,7 @@ export default function NoteWorkspace({
     [role, permit] = useState('read');
   const [marquee, mark] = useState<React.CSSProperties>();
   const ignoreClick = useRef(false);
+  const [brush, pickBrush] = useState<Brush>('Pen');
   const [tool, setTool] = useState<Tool>('select');
   const [drawing, arm] = useState<Drawing>();
   const [preview, drawPreview] = useState<Rect>();
@@ -867,6 +878,10 @@ export default function NoteWorkspace({
   ) {
     if (
       Object.keys(next.nodes).length > 300 ||
+      Object.values(next.nodes).some(
+        (r) => r.ink && (r.w > 8000 || r.h > 8000)
+      ) ||
+      (!local && new Blob([JSON.stringify(next)]).size > 248000) ||
       next.boards.length > 40 ||
       next.edges.length > 500
     ) {
@@ -1185,12 +1200,12 @@ export default function NoteWorkspace({
                 ...start,
                 w: clamp(
                   start.w + x,
-                  widget(start) ? 295 : start.kind ? 64 : 208,
+                  start.ink ? 5 : widget(start) ? 295 : start.kind ? 64 : 208,
                   start.kind ? 8000 : 1800
                 ),
                 h: clamp(
                   start.h + y,
-                  widget(start) ? 165 : start.kind ? 36 : 142,
+                  start.ink ? 5 : widget(start) ? 165 : start.kind ? 36 : 142,
                   start.kind ? 8000 : 1800
                 )
               }
@@ -1200,6 +1215,21 @@ export default function NoteWorkspace({
                 y: start.y + y,
                 z: limit
               };
+        }
+        if (resize && r.kind === 'media' && r.group) {
+          const sx = nodes[n.id].w / r.w,
+            sy = nodes[n.id].h / r.h;
+          for (const kid of idsOnBoard) {
+            const ink = rect(kid, base);
+            if (ink.ink && !ink.locked && ink.group === r.group)
+              nodes[kid] = {
+                ...ink,
+                x: r.x + (ink.x - r.x) * sx,
+                y: r.y + (ink.y - r.y) * sy,
+                w: Math.max(1, ink.w * sx),
+                h: Math.max(1, ink.h * sy)
+              };
+          }
         }
         next = { ...base, nodes };
         set(next);
@@ -1237,7 +1267,9 @@ export default function NoteWorkspace({
   const actions =
     (kind: Command, note?: Note) => (e: React.MouseEvent<HTMLButtonElement>) =>
       show({ at: e.currentTarget, kind, note });
+  const [preset, setPreset] = useState('');
   function popup(label: Box, value = '') {
+    if (label === 'new') setPreset('');
     if (label === 'copyBoard') copyId.current = uid();
     rename(value);
     display('');
@@ -1946,6 +1978,62 @@ export default function NoteWorkspace({
     const value = name.trim();
     if (box === 'new' && value) {
       const b = makeBoard(uid(), value);
+      const t = templates.find((t) => t[0] === preset);
+      if (t) {
+        const nodes: Record<string, Rect> = {},
+          edges: Edge[] = [];
+        const entries = [];
+        for (let i = 2; i < t.length; i += 2) {
+          const j = i / 2 - 1,
+            [x, y] = spots(t[0], j),
+            id = uid(),
+            { font, size, pinned, design } = fresh();
+          nodes[id] = { ...defaultRect(j), x, y, w: 252, h: 195, board: b.id };
+          entries.push({
+            id,
+            patch: {
+              font,
+              size,
+              pinned,
+              design,
+              title: t[i],
+              text: t[i + 1],
+              tone: [0, 1, 2, 3, 4, 5][j]
+            }
+          });
+          if (j && ['roadmap', 'research', 'ideas'].includes(t[0]))
+            edges.push({
+              id: uid(),
+              a: entries[t[0] === 'research' ? 0 : j - 1].id,
+              b: id,
+              label: '',
+              style: 'curve',
+              color: '#6366dc'
+            });
+        }
+        const frame = uid();
+        nodes[frame] = {
+          ...defaultRect(0),
+          kind: 'frame',
+          tone: 2,
+          hollow: true,
+          board: b.id,
+          label: value,
+          x: -38,
+          y: -44,
+          w: Math.max(...Object.values(nodes).map((r) => r.x + r.w)) + 76,
+          h: Math.max(...Object.values(nodes).map((r) => r.y + r.h)) + 88
+        };
+        await chain.current;
+        await apiCall('boardImport', {
+          board: b,
+          notes: entries,
+          nodes,
+          edges
+        });
+        location.assign(boardUrl(b.id, local));
+        return;
+      }
       change({ ...layout, boards: [...layout.boards, b] });
       if (gallery || home || library) {
         await chain.current;
@@ -2214,6 +2302,14 @@ export default function NoteWorkspace({
     if (!standalone || loading || !active || unavailable) return;
     if (!loadedLocation.current) {
       loadedLocation.current = true;
+      const template = templates.find(
+        (t) =>
+          t[0] === new URLSearchParams(location.hash.slice(1)).get('template')
+      );
+      if (!requestedBoard && local && template) {
+        popup('new', template[1]);
+        setPreset(template[0]);
+      }
       if (invitation) {
         const grantId = invitation.split('.')[1];
         const existing = joined.find((g) => g.id === grantId);
@@ -2618,7 +2714,7 @@ export default function NoteWorkspace({
     );
   }
   function editShape(id: string) {
-    if (rect(id).kind === 'media') return;
+    if (rect(id).kind === 'media' || rect(id).ink) return;
     select([id]);
     editObject(id);
     const { stroke, weight, hollow } = rect(id);
@@ -2627,6 +2723,7 @@ export default function NoteWorkspace({
     popup('object', rect(id).label || '');
   }
   function removeObject(id: string) {
+    if (rect(id).ink && rect(id).locked) return;
     const nodes = { ...layout.nodes };
     delete nodes[id];
     change({
@@ -2641,6 +2738,30 @@ export default function NoteWorkspace({
       box === 'object' && id === object
         ? { ...rect(id), tone, ...pen, label: name }
         : rect(id);
+    if (r.ink)
+      return (
+        <article
+          key={id}
+          className="ink-shape"
+          data-object="ink"
+          data-selected={selection.includes(id)}
+          style={objectStyle(r)}
+          onPointerDown={(e) => drag(e, { id })}
+          onClick={() => {
+            if (wire) edge(wire, id);
+            else if (tool === 'connect') connect(id);
+          }}
+        >
+          <InkImage r={r} />
+          {selection.includes(id) && !r.locked && (
+            <button
+              className="nw-resize"
+              aria-label="Resize drawing"
+              onPointerDown={(e) => drag(e, { id }, true)}
+            />
+          )}
+        </article>
+      );
     if (r.kind === 'media')
       return (
         <article
@@ -2845,12 +2966,37 @@ export default function NoteWorkspace({
       if (e.altKey || e.repeat) return;
       if (k === 'escape' || k === 'v') chooseTool('select');
       if (k === 'h') chooseTool('hand');
+      const brushes: Record<string, Brush> = {
+        p: 'Pen',
+        b: 'Pencil',
+        m: 'Marker',
+        e: 'Eraser'
+      };
+      if (brushes[k] && standalone && !loading) {
+        pickBrush(brushes[k]);
+        chooseTool('ink');
+      }
       if (k === 'c') chooseTool('connect');
       if (k === 'n') add();
       if (k === 't') insert('text');
       if (k === 'f') startDrawing('frame');
       if (k === 'enter' && drawing) insert(drawing);
       if (k === '1') fit(true);
+      if (
+        k === 'delete' &&
+        picked.length > 1 &&
+        picked.every((id) => rect(id).ink && !rect(id).locked)
+      ) {
+        const nodes = { ...layout.nodes };
+        picked.forEach((id) => delete nodes[id]);
+        change({
+          ...layout,
+          nodes,
+          edges: layout.edges.filter((e) => nodes[e.a] && nodes[e.b])
+        });
+        select([]);
+        return;
+      }
       if (k === 'delete' && picked.length === 1 && firstRect?.kind)
         removeObject(first);
       if (
@@ -3584,7 +3730,7 @@ export default function NoteWorkspace({
                   'nw-canvas' +
                   (tool === 'hand' ? ' bw-pan' : '') +
                   (tool === 'connect' ? ' bw-link' : '') +
-                  (drawing
+                  (drawing || tool === 'ink'
                     ? ' bw-draw'
                     : tool === 'select' && standalone
                       ? ' bw-select'
@@ -3676,6 +3822,41 @@ export default function NoteWorkspace({
                 </div>
               </div>
             )}
+            {mode === 'Board' && tool === 'ink' && !loading && (
+              <InkLayer
+                key={brush + board.id}
+                dark={
+                  board.background === 'night' ||
+                  (board.background === 'dots' &&
+                    !!document.querySelector('.desk-app[data-todo-dark=true]'))
+                }
+                brush={brush}
+                pick={pickBrush}
+                host={canvas}
+                view={scroll}
+                close={() => chooseTool('select')}
+                save={(points, settings) => {
+                  const w = latest.current;
+                  const nodes = applyInk(
+                    w.nodes,
+                    board.id,
+                    limit,
+                    points,
+                    settings
+                  );
+                  if (nodes)
+                    change(
+                      {
+                        ...w,
+                        nodes,
+                        edges: w.edges.filter((e) => nodes[e.a] && nodes[e.b])
+                      },
+                      true,
+                      settings.brush === 'Eraser' ? 'erase' : 'drawing'
+                    );
+                }}
+              />
+            )}
             {drawing && (
               <div className="bw-float bw-context bg-controls">
                 <strong>Draw {drawing}</strong>
@@ -3722,7 +3903,21 @@ export default function NoteWorkspace({
                     </Button>
                   ) : (
                     <>
-                      {firstRect.kind === 'media' ? (
+                      {firstRect.ink ? (
+                        <InkEdit
+                          r={firstRect}
+                          top={limit}
+                          bottom={
+                            Math.min(1, ...idsOnBoard.map((id) => rect(id).z)) -
+                            1
+                          }
+                          apply={(r, copy) => {
+                            const id = copy ? uid() : first;
+                            assign({ [id]: r });
+                            select([id]);
+                          }}
+                        />
+                      ) : firstRect.kind === 'media' ? (
                         /\.(?:png|jpeg|jpg|gif|webp|avif|bmp)$/i.test(
                           firstRect.label || ''
                         ) &&
@@ -3795,6 +3990,7 @@ export default function NoteWorkspace({
             {standalone &&
               mode === 'Board' &&
               !drawing &&
+              tool !== 'ink' &&
               !idsOnBoard.length &&
               !loading && <EmptyBoard add={() => add()} />}
             {(!standalone || mode !== 'Board') &&
@@ -4307,6 +4503,23 @@ export default function NoteWorkspace({
                 }}
               />
             )
+          )}
+          {box === 'new' && (
+            <div className="board-presets">
+              {[['', 'Blank board'], ...templates].map(([id, title]) => (
+                <Button
+                  key={id}
+                  variant={preset === id ? 'contained' : 'outlined'}
+                  onClick={() => {
+                    setPreset(id);
+                    if (!name || templates.some((t) => t[1] === name))
+                      rename(title);
+                  }}
+                >
+                  {title}
+                </Button>
+              ))}
+            </div>
           )}
           {box === 'edge' && link && (
             <>
@@ -4988,17 +5201,27 @@ function GuestCanvas({
                       ) : null
                     )}
                   </svg>
-                  {Object.entries(board.objects || {}).map(([id, r]) => (
-                    <article
-                      className="bw-object"
-                      data-object={r.kind}
-                      key={id}
-                      style={objectStyle(r)}
-                    >
-                      <Geometry r={r} />
-                      <span className="bw-label">{r.label}</span>
-                    </article>
-                  ))}
+                  {Object.entries(board.objects || {}).map(([id, r]) =>
+                    r.ink ? (
+                      <article
+                        className="ink-shape"
+                        key={id}
+                        style={objectStyle(r)}
+                      >
+                        <InkImage r={r} />
+                      </article>
+                    ) : (
+                      <article
+                        className="bw-object"
+                        data-object={r.kind}
+                        key={id}
+                        style={objectStyle(r)}
+                      >
+                        <Geometry r={r} />
+                        <span className="bw-label">{r.label}</span>
+                      </article>
+                    )
+                  )}
                   {board.notes.map((item) => {
                     const r = item.rect || {
                       x: -135,

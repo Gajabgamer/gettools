@@ -94,7 +94,8 @@ for (const url of urls) {
     if (routes.has(path)) targets.add(path);
     else
       check(
-        existsSync(join('dist', path)) && /\.\w+$/.test(path),
+        (['/desk/app','/board'].includes(path) && existsSync(join('dist','desk-app.html'))) ||
+        (existsSync(join('dist', path)) && /\.\w+$/.test(path)),
         'broken link ' + path
       );
   }

@@ -37,6 +37,8 @@ const sample = [
   '/online-clipboard',
   '/tables',
   '/desk',
+  '/online-whiteboard',
+  '/desk/app#today',
   '/extensions/desk?app=1&space=device#boards',
   '/board/inbox#device',
   '/unknown-missing-page'

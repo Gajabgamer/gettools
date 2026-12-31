@@ -33,12 +33,6 @@ function Site({
   onChangeMode: () => void;
 }) {
   const view = useRouteView();
-  if (view.pathname === '/desk')
-    return (
-      <RouteView path={view.pathname}>
-        <AppRoutes view={view} />
-      </RouteView>
-    );
   return (
     <AppShell mode={mode} onChangeMode={onChangeMode} location={view}>
       <RouteView path={view.pathname}>

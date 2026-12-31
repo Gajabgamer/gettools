@@ -722,7 +722,7 @@ body:has(.bw-stage) {
 
 @media (max-height: 440px) and (min-width: 600px) {
   .bw-stage .bw-dock .MuiIconButton-root {
-    width: clamp(28px, calc((100vw - 328px) / 9), 36px);
+    width: clamp(25px, calc((100vw - 324px) / 10), 36px);
   }
   .bw-stage .bw-dock {
     left: 96px;

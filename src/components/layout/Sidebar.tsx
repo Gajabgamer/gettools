@@ -24,6 +24,7 @@ import { BrandWordmark } from './BrandMark';
 import { getCategoryAccent } from 'config/uiConfig';
 import { USE_CASES } from '../../data/useCases';
 import { useJournal } from '../../data/useJournal';
+import { ProductIcon } from '../../pages/desk/Showcase';
 import { FEATURED_TOOLS } from 'config/featuredTools';
 import { LIVE_EXTENSIONS } from '../../data/extensions';
 
@@ -223,6 +224,40 @@ export default function Sidebar({
             </Typography>
           </ListItemButton>
 
+          <Typography
+            component="h2"
+            sx={{
+              fontSize: 11,
+              letterSpacing: 1.2,
+              color: 'text.secondary',
+              fontWeight: 700,
+              m: '15px 10px 4px'
+            }}
+          >
+            WORKSPACE
+          </Typography>
+          {FEATURED_TOOLS.filter((t) => t.category === 'workspace').map((t) => (
+            <ListItemButton
+              key={t.path}
+              component={Link}
+              to={'/' + t.path}
+              onClick={onCloseMobile}
+              selected={location.pathname === '/' + t.path}
+              sx={{ borderRadius: 1.5, py: 0.7, px: 1.25, gap: 1.25 }}
+            >
+              <ProductIcon board={t.name === 'Board'} />
+              <ListItemText
+                primary={t.name}
+                primaryTypographyProps={{ fontSize: 14, fontWeight: 550 }}
+              />
+              <Typography
+                sx={{ fontSize: 10, fontWeight: 700, color: 'primary.main' }}
+              >
+                NEW
+              </Typography>
+            </ListItemButton>
+          ))}
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', my: 1 }} />
           <ListItemButton
             component={Link}
             to="/guides"

@@ -5,6 +5,7 @@ import { IconButton, Tooltip, Popover, Button } from '@mui/material';
 import {
   NearMeOutlined,
   PanToolOutlined,
+  DrawOutlined,
   StickyNote2Outlined,
   TitleRounded,
   CategoryOutlined,
@@ -32,7 +33,7 @@ import { deskUrl, overviewUrl } from './boardLocation';
 
 export type Shape = 'text' | Drawing | 'calendar' | 'tasks';
 export type Extra = 'existing' | 'calendar' | 'tasks' | 'timer' | 'audio';
-export type Tool = 'select' | 'hand' | 'connect';
+export type Tool = 'ink' | 'select' | 'hand' | 'connect';
 type Click = (e: React.MouseEvent<HTMLButtonElement>) => void;
 export function ToolButton({
   label,
@@ -233,6 +234,14 @@ export function BoardTools(p: {
             onClick={() => p.setTool('hand')}
           >
             <PanToolOutlined />
+          </ToolButton>
+          <ToolButton
+            label="Draw (P)"
+            disabled={p.disabled}
+            active={p.tool === 'ink'}
+            onClick={() => p.setTool(p.tool === 'ink' ? 'select' : 'ink')}
+          >
+            <DrawOutlined />
           </ToolButton>
           <i />
           <ToolButton

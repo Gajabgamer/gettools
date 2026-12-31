@@ -141,7 +141,7 @@ export default function InstallDesk({
             </Button>
           ) : (
             !compact && (
-              <Button href="/extensions/desk?app=1#tasks" variant="contained">
+              <Button href="/desk/app#today" variant="contained">
                 Open app
               </Button>
             )

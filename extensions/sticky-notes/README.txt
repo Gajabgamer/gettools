@@ -128,7 +128,7 @@ to toolso.me, and sign in or create a Desk with a passkey. Save a passkey
 you can access on other devices. There is no email reset. Approve Connect
 in Desk, return to the sync tab and select the notes you want to upload.
 Automatic sync for new notes is optional. On your phone, open
-https://toolso.me/extensions/desk and sign in with the same passkey.
+https://toolso.me/desk/app#notes and sign in with the same passkey.
 
 Toolso.me can read synced notes. Placement can include a site origin, address
 fingerprint and element selector. Choose text-only sync to keep placement

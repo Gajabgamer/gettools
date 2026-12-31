@@ -59,12 +59,12 @@ test('Desk keeps its heading and actions readable at phone and desktop widths', 
   page
 }) => {
   await page.goto('/extensions/desk');
-  const title = page.getByRole('heading', { name: 'Desk', exact: true });
+  const title = page.getByRole('heading', { name: 'Desk extensions', exact: true });
   const actions = page.getByRole('group', { name: 'Desk actions' });
   const launch = actions.getByRole('link', { name: 'Open Desk' });
   const install = actions.getByRole('button', { name: 'Install Desk' });
   const share = actions.getByRole('button', { name: 'Share Toolso.me Desk' });
-  await expect(launch).toHaveAttribute('href', '/extensions/desk?app=1#today');
+  await expect(launch).toHaveAttribute('href', '/desk/app#today');
   for (const width of [1280, 639, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(actions).toBeInViewport({ ratio: 1 });
@@ -288,7 +288,7 @@ test('To-Do opens from the catalog with an isolated step and timer demo', async 
   ).toHaveAttribute('href', '/downloads/toolsome-to-do-extension.zip');
   await expect(
     page.getByRole('link', { name: /Manage my tasks/ })
-  ).toHaveAttribute('href', '/extensions/desk#tasks');
+  ).toHaveAttribute('href', '/desk/app#tasks');
   const view = page.getByRole('button', { name: 'Task view' });
   await view.press('Enter');
   const menu = page.getByRole('menu', { name: 'Task view' });

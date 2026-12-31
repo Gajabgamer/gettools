@@ -9,7 +9,7 @@ document.addEventListener('click', (event) => {
 
 // Run before the UI loads so Chrome's install prompt is available on a user gesture.
 if (
-  location.pathname === '/extensions/desk' &&
+  ['/extensions/desk', '/desk/app'].includes(location.pathname) &&
   document.documentElement.dataset.privateDesk === 'yes'
 ) {
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -23,9 +23,10 @@ if (
     window.dispatchEvent(new Event('desk-install-state'));
   });
   if ('serviceWorker' in navigator) {
+    const current = location.pathname === '/desk/app';
     navigator.serviceWorker
-      .register('/extensions/desk-sw.js', {
-        scope: '/extensions/desk',
+      .register(current ? '/desk/sw.js' : '/extensions/desk-sw.js', {
+        scope: current ? '/desk/' : '/extensions/desk',
         updateViaCache: 'none'
       })
       .catch(() => window.dispatchEvent(new Event('desk-install-error')));
