@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { IconButton, useTheme } from '@mui/material';
-import { Icon } from '@iconify/react';
+import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 
 export default function ScrollToTopButton() {
   const theme = useTheme();
@@ -22,8 +22,8 @@ export default function ScrollToTopButton() {
       aria-label="Scroll to top"
       sx={{
         position: 'fixed',
-        bottom: 64,
-        right: 20,
+        bottom: 16,
+        right: 14,
         zIndex: 1200,
         width: 40,
         height: 40,
@@ -36,7 +36,7 @@ export default function ScrollToTopButton() {
         }
       }}
     >
-      <Icon icon="mdi:arrow-up" fontSize={20} />
+      <ArrowUpwardRounded fontSize="small" />
     </IconButton>
   );
 }

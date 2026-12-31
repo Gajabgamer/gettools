@@ -226,3 +226,44 @@ assert.deepEqual(single.edges, []);
 console.log(
   'Passed Board route, import, scope, public access, private invitation and revocation checks.'
 );
+
+const manage = (op, fields = {}) =>
+  run('boardManage', {
+    base: run('boardRead').rev,
+    board: board.id,
+    op,
+    ...fields
+  });
+const liveGrant = run('boardInvite', opts).id;
+assert.equal(manage('trash', { board: 'inbox' }).error, 400);
+assert.equal(manage('trash', { base: 0 }).error, 409);
+assert.equal(manage('purge').error, 400);
+assert.equal(manage('pin').ok, true);
+assert.equal(manage('rename', { name: 'Pinned notes' }).ok, true);
+assert.equal(
+  run('boardRead').value.boards.find((b) => b.id === board.id).pinned,
+  true
+);
+assert.equal(access({ grant: liveGrant }).name, 'Pinned notes');
+assert.equal(manage('trash').ok, true);
+assert.equal(access({ grant: liveGrant }).error, 403);
+assert.equal(run('boardInvite', opts).error, 400);
+assert.equal(
+  boardIndex(kv).boards.some((b) => b.id === board.id),
+  false
+);
+assert.equal(manage('restore').ok, true);
+assert.equal(access({ grant: liveGrant }).error, 403);
+assert.equal(boardIndex(kv).membership[note], board.id);
+assert.equal(manage('trash').ok, true);
+assert.equal(manage('purge').ok, true);
+assert.equal(run('boardRead').value.nodes[note], undefined);
+assert.equal(run('boardRead').value.edges.length, 0);
+assert.ok(kv.get('n:' + note));
+assert.equal(
+  access({ action: 'boardVisit', grant: personal }, member).notes.length,
+  1
+);
+console.log(
+  'Passed pin, rename, trash, revoke, restore and permanent layout removal with original notes preserved.'
+);

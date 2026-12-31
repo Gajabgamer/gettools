@@ -5,10 +5,17 @@ export function boardIndex(kv) {
   const { rev, value } = workspace(kv);
   return {
     rev,
-    boards: value.boards.map(({ id, name }) => ({ id, name })),
+    boards: value.boards
+      .filter((b) => !b.trashed)
+      .map(({ id, name }) => ({ id, name })),
     membership: Object.fromEntries(
       Object.entries(value.nodes)
-        .filter(([, n]) => !n.kind && !n.source)
+        .filter(
+          ([, n]) =>
+            !n.kind &&
+            !n.source &&
+            !value.boards.some((b) => b.id === n.board && b.trashed)
+        )
         .map(([id, n]) => [id, n.board])
     )
   };
@@ -25,6 +32,8 @@ export function moveCard(kv, { id, board, name }, now) {
   if (!note || note.deleted) return { error: 409 };
   const { rev, value } = workspace(kv);
   const next = structuredClone(value);
+  if (next.boards.some((b) => b.id === board && b.trashed))
+    return { error: 409 };
   if (!next.boards.some((b) => b.id === board)) {
     if (!name || board === 'inbox') return { error: 409 };
     next.boards.push({

@@ -18,6 +18,7 @@ import {
 } from '@mui/icons-material';
 import { ExistingNotes } from './ExistingNotes';
 import { parseBackup } from '../desk/pilotBackup';
+import { duplicateBoard, type Manage } from './boardLibrary';
 import { BoardTiles, Today, DeskStart } from './DeskJourney';
 import { Pending, EmptyState } from '../../components/experience/Feedback';
 import { deskUrl, recentTimes } from './boardLocation';
@@ -126,6 +127,8 @@ import {
 } from '@mui/icons-material';
 
 export type Area = {
+  pinned?: boolean;
+  trashed?: boolean;
   id: string;
   name: string;
   background: string;
@@ -804,7 +807,11 @@ export default function NoteWorkspace({
       window.removeEventListener('desk-board-refresh', check);
     };
   }, [refresh, error]);
-  const board = layout.boards.find((b) => b.id === area) || layout.boards[0];
+  const availableBoards = layout.boards.filter((b) => !b.trashed);
+  const board =
+    availableBoards.find((b) => b.id === area) ||
+    availableBoards.find((b) => b.id === 'inbox') ||
+    layout.boards[0];
   const linked = Object.entries(layout.nodes).flatMap(([id, r]) => {
     const original =
       r.source && r.board === board.id && notes.find((n) => n.id === r.source);
@@ -1244,7 +1251,7 @@ export default function NoteWorkspace({
             (target as HTMLElement).click();
             set(base);
             assign({ [n.id]: { ...r, day: target.getAttribute('data-day')! } });
-            notify('Note scheduled · Undo layout to revert');
+            notify('Note scheduled Â· Undo layout to revert');
             return;
           }
         }
@@ -1507,7 +1514,7 @@ export default function NoteWorkspace({
     );
     notify(
       valid.length +
-        ' new notes · ' +
+        ' new notes Â· ' +
         (imported.length - valid.length) +
         ' duplicates skipped'
     );
@@ -1593,7 +1600,7 @@ export default function NoteWorkspace({
       switchMode('Board');
       select(ids);
       notify(
-        copies ? 'Independent copies added' : 'Notes linked · Undo to remove'
+        copies ? 'Independent copies added' : 'Notes linked Â· Undo to remove'
       );
     }
   }
@@ -1698,7 +1705,7 @@ export default function NoteWorkspace({
               e.dataTransfer.setData(internalType, n.id);
             }}
             title={
-              r.locked ? 'Position locked' : 'Drag to move · Shift to select'
+              r.locked ? 'Position locked' : 'Drag to move Â· Shift to select'
             }
             onPointerDown={(e) => {
               if (!home && !library) drag(e, n);
@@ -1750,7 +1757,11 @@ export default function NoteWorkspace({
           {(home || library) && (
             <>
               <Action
-                name="Show on board"
+                name={
+                  availableBoards.some((b) => b.id === r.board)
+                    ? 'Show on board'
+                    : 'Board in Trash'
+                }
                 onClick={() =>
                   location.assign(
                     boardUrl(r.board, local) +
@@ -2133,6 +2144,69 @@ export default function NoteWorkspace({
     }
     dialog(null);
   }
+  const manageBoard: Manage = async (id, op, name) => {
+    await chain.current;
+    const current = latest.current;
+    const source = current.boards.find((b) => b.id === id);
+    if (current !== layout) throw Error('The board has changed. Try again.');
+    try {
+      if (op === 'leave') await apiCall('boardLeave', { grant: id });
+      else if (op === 'duplicate' && source && name) {
+        await duplicateBoard(
+          source,
+          name,
+          current,
+          ordered,
+          rect,
+          rev.current,
+          account,
+          apiCall
+        );
+      } else {
+        await apiCall('boardManage', {
+          board: id,
+          op,
+          name,
+          base: rev.current
+        });
+      }
+    } catch (err) {
+      await refresh().catch(() => {});
+      throw err;
+    }
+    if (op === 'purge') {
+      await Promise.allSettled(
+        Object.entries(current.nodes)
+          .filter(([, r]) => r.board === id && r.kind === 'media')
+          .map(([k]) => files.clearNote(mediaOwner(account), k))
+      );
+    }
+    if (['leave', 'trash', 'purge'].includes(op)) {
+      if (area === id) choose('inbox');
+      try {
+        if (localStorage.getItem('notes.area.' + account) === id)
+          localStorage.removeItem('notes.area.' + account);
+        const recent = recentTimes(account);
+        delete recent[id];
+        localStorage.setItem('desk.recent.' + account, JSON.stringify(recent));
+      } catch {}
+    }
+    window.dispatchEvent(new Event('desk-board-managed'));
+    await refresh();
+    if (op === 'duplicate') await pull();
+    notify(
+      {
+        duplicate: 'Board duplicated',
+        pin: 'Board pinned',
+        unpin: 'Board unpinned',
+        rename: 'Board renamed',
+        trash: 'Board moved to Trash',
+        purge: 'Board deleted',
+        restore: 'Board restored',
+        leave: 'Left shared board'
+      }[op]
+    );
+  };
   function perform(fn: () => Promise<unknown>) {
     if (working) return;
     work(true);
@@ -2148,7 +2222,7 @@ export default function NoteWorkspace({
       !unavailable &&
       !gallery &&
       !grant &&
-      layout.boards.some((b) => b.id === area)
+      availableBoards.some((b) => b.id === area)
     ) {
       localStorage.setItem('notes.area.' + account, board.id);
       if (standalone)
@@ -2320,7 +2394,7 @@ export default function NoteWorkspace({
       if (
         requestedBoard &&
         requestedBoard !== 'share' &&
-        !layout.boards.some((b) => b.id === requestedBoard)
+        !availableBoards.some((b) => b.id === requestedBoard)
       ) {
         const g = joined.find((g) => g.id === requestedBoard);
         if (g) {
@@ -2346,7 +2420,7 @@ export default function NoteWorkspace({
       window.history.replaceState(null, '', '/board/' + grant.id);
       return;
     }
-    document.title = board.name + ' · Toolso.me Board';
+    document.title = board.name + ' Â· Toolso.me Board';
     if (invitation && box === 'join') return;
     const path = boardUrl(board.id, local);
     if (lastBoard.current !== path) {
@@ -3096,6 +3170,9 @@ export default function NoteWorkspace({
       live = false;
     };
   }, [box, account, layout, all]);
+  const retired = layout.boards.find(
+    (b) => b.trashed && b.id === requestedBoard
+  );
   const missing =
     standalone &&
     !gallery &&
@@ -3105,16 +3182,36 @@ export default function NoteWorkspace({
     (unavailable ||
       (!!requestedBoard &&
         requestedBoard !== 'share' &&
-        !layout.boards.some((b) => b.id === area) &&
+        !availableBoards.some((b) => b.id === area) &&
         !joined.some((g) => g.id === area)));
   const due = agenda.data.filter((t) => !t.done && t.due === today());
   if (!active) return null;
+  if (missing && retired && !unavailable)
+    return (
+      <div className="dj-missing">
+        <BoardMark />
+        <h2>Board in Trash</h2>
+        <p>Restore {retired.name} to reopen this board.</p>
+        <Button
+          variant="contained"
+          onClick={() => {
+            const key = 'boards.filter.' + account;
+            sessionStorage.setItem(key + '.tab', 'Trash');
+            sessionStorage.removeItem(key);
+            location.assign(overviewUrl(local));
+          }}
+        >
+          Open Boards trash
+        </Button>
+        <Button href={deskUrl(local)}>Desk</Button>
+      </div>
+    );
   if (missing)
     return (
       <div className="dj-missing">
         <BoardMark />
         <h2>
-          {unavailable ? 'Couldn’t load this board' : 'Board unavailable'}
+          {unavailable ? 'Couldnâ€™t load this board' : 'Board unavailable'}
         </h2>
         <p>
           {unavailable
@@ -3230,7 +3327,7 @@ export default function NoteWorkspace({
           busy={working}
           seed={picker}
           notes={pilot.length ? pilot : ordered.slice().reverse()}
-          boards={layout.boards}
+          boards={availableBoards}
           area={board.id}
           nodes={layout.nodes}
           shared={grants.flatMap((g) => (g.board && !g.note ? [g.board] : []))}
@@ -3395,7 +3492,7 @@ export default function NoteWorkspace({
         <div className="dj-board-library">
           <div className="dj-heading">
             <div className="dj-date">
-              <h2>Boards</h2>
+              <h2>My boards</h2>
               <small>{local ? 'On this device' : 'Synced Desk'}</small>
             </div>
             <Button
@@ -3410,6 +3507,8 @@ export default function NoteWorkspace({
           {loading && <Pending kind="cards" label="Loading boards" />}
           {!loading && !unavailable && (
             <BoardTiles
+              manage={manageBoard}
+              notify={notify}
               {...{
                 account,
                 local,
@@ -3814,7 +3913,7 @@ export default function NoteWorkspace({
                       <div className="bg-preview" style={objectStyle(preview)}>
                         <Geometry r={preview} />
                         <small>
-                          {Math.round(preview.w)} × {Math.round(preview.h)}
+                          {Math.round(preview.w)} Ã— {Math.round(preview.h)}
                         </small>
                       </div>
                     )}
@@ -4152,7 +4251,7 @@ export default function NoteWorkspace({
         className="nw-menu"
       >
         {menu?.kind === 'boards' &&
-          layout.boards.map((b) =>
+          availableBoards.map((b) =>
             item(
               b.name,
               <DashboardOutlined />,
@@ -4255,7 +4354,7 @@ export default function NoteWorkspace({
         {menu?.kind === 'actions' && target && commands(target)}
         {(menu?.kind === 'move' || menu?.kind === 'copy') &&
           target &&
-          layout.boards.map((b) =>
+          availableBoards.map((b) =>
             item(
               b.name,
               <DashboardOutlined />,
@@ -4632,13 +4731,13 @@ export default function NoteWorkspace({
                 .map((g) => (
                   <div key={g.id} className="nw-choice">
                     <span>
-                      {g.name} ·{' '}
+                      {g.name} Â·{' '}
                       {g.publicLink
                         ? 'Anyone with link'
                         : g.joined
                           ? 'Member'
                           : 'Invitation'}{' '}
-                      · {g.role}
+                      Â· {g.role}
                     </span>
                     <Button
                       color="error"
@@ -4926,7 +5025,7 @@ function Guest({
       onClose={n ? () => edit(undefined) : close}
     >
       <DialogTitle>
-        {board?.name || grant.name} ·{' '}
+        {board?.name || grant.name} Â·{' '}
         {grant.role === 'edit' ? 'Can edit' : 'View only'}
       </DialogTitle>
       <DialogContent>
@@ -5137,7 +5236,7 @@ function GuestCanvas({
   useEffect(() => {
     if (!board || began.current) return;
     began.current = true;
-    document.title = board.name + ' · Toolso.me Board';
+    document.title = board.name + ' Â· Toolso.me Board';
     const initial = cameraAt(startCamera, v);
     if (initial) go({ ...v, ...initial });
     else fit();

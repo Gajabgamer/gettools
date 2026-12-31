@@ -1,0 +1,124 @@
+.site-end {
+  border-top: 1px solid var(--rule);
+  margin-top: 56px;
+  container-type: inline-size;
+}
+.site-end-inner {
+  max-width: 1340px;
+  margin: auto;
+  padding: 40px clamp(24px, 4cqw, 60px) 22px;
+}
+.site-end-grid {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 24px 32px;
+  padding-bottom: 32px;
+}
+.site-end a {
+  width: fit-content;
+  text-decoration: none;
+  display: inline-flex;
+  color: var(--secondary);
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.45;
+  transition: color 0.16s;
+}
+.site-end a:hover,
+.site-end a:focus-visible {
+  color: var(--highlight);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-end-brand a:hover {
+  text-decoration: none;
+}
+.site-end-brand p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--secondary);
+  max-width: 190px;
+  margin: 10px 0 0;
+}
+.site-end nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.site-end h2 {
+  margin: 3px 0 5px;
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+.site-end-credit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 18px;
+  padding-right: 48px;
+  border-top: 1px solid var(--rule);
+  gap: 6px 18px;
+}
+.site-end-credit,
+.site-end-credit a {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.site-end-credit a {
+  font-weight: 600;
+  gap: 3px;
+}
+.site-end-credit svg {
+  font-size: 13px;
+}
+@container (max-width:780px) {
+  .site-end-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px 14px;
+  }
+  .site-end-brand {
+    grid-column: 1/-1;
+  }
+  .site-end-brand p {
+    max-width: none;
+    margin-top: 5px;
+  }
+  .site-end-inner {
+    padding: 28px 22px 20px;
+  }
+}
+@container (max-width:540px) {
+  .site-end-inner {
+    padding-inline: 18px;
+  }
+  .site-end-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 14px;
+    padding-bottom: 22px;
+  }
+  .site-end nav {
+    gap: 0;
+  }
+  .site-end nav a {
+    padding: 7px 0;
+  }
+  .site-end nav:last-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    padding-top: 15px;
+    border-top: 1px solid var(--rule);
+  }
+  .site-end nav:last-child h2 {
+    display: none;
+  }
+  .site-end-credit {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 42px;
+  }
+}

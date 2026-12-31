@@ -167,6 +167,38 @@ try {
   await button(phone, 'Desk options').click();
   await button(phone, 'Refresh tasks').click();
   await expect(phone.getByText('1/1', { exact: true })).toBeVisible();
+  const gallery = base + '/desk/app?space=sync#boards';
+  async function manage(page, op) {
+    await button(page, 'Manage Project roadmap').click();
+    await page.getByRole('menuitem', { name: op, exact: true }).click();
+  }
+  await link(phone, 'Boards').click();
+  await button(phone, 'New board').click();
+  await button(phone, 'Project roadmap').click();
+  await button(phone, 'Save').click();
+  await expect(phone.locator('.nw-canvas')).toContainText('Define the problem');
+  await phone.goto(gallery);
+  await manage(phone, 'Pin board');
+  await expect(phone.locator('.dj-board-pin')).toBeVisible();
+  await other.goto(gallery);
+  await expect(other.locator('.dj-board-pin')).toBeVisible();
+  await manage(other, 'Duplicate');
+  await button(other.getByRole('dialog'), 'Duplicate').click();
+  await expect(other.locator('.dj-tiles a')).toHaveCount(3);
+  await phone.reload();
+  await expect(phone.locator('.dj-tiles a')).toHaveCount(3);
+  await manage(phone, 'Move to Trash');
+  await button(phone.getByRole('dialog'), 'Move to Trash').click();
+  await expect(phone.locator('.dj-tiles a')).toHaveCount(2);
+  await other.reload();
+  await expect(other.locator('.dj-tiles a')).toHaveCount(2);
+  await button(other.locator('.dj-board-library'), 'Trash').click();
+  await manage(other, 'Restore board');
+  await expect(other.locator('.dj-tiles a')).toHaveCount(3);
+  await phone.reload();
+  await expect(phone.locator('.dj-tiles a')).toHaveCount(3);
+  console.log('Passed two-browser synced board pin, duplicate, trash and restore');
+  await link(phone, 'To-Do').click();
   await button(phone, 'Desk options').click();
   await button(phone, 'Sign out').click();
   await expect(button(phone, 'Sign in')).toBeVisible();

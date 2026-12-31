@@ -68,10 +68,12 @@ export function DeskSidebar({
     refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('desk-board-refresh', refresh);
+    window.addEventListener('desk-board-managed', refresh);
     return () => {
       active = false;
       window.removeEventListener('focus', refresh);
       window.removeEventListener('desk-board-refresh', refresh);
+      window.removeEventListener('desk-board-managed', refresh);
     };
   }, [account, api, tab, open]);
   useEffect(() => {
@@ -117,9 +119,14 @@ export function DeskSidebar({
   }, [api, account, open, attempt]);
   const recent = recentTimes(account || '');
   const boards = [
-    ...(index?.value.boards || []),
+    ...(index?.value.boards || []).filter((b) => !b.trashed),
     ...(index?.joined || [])
-  ].sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0));
+  ].sort(
+    (a, b) =>
+      Number(!!('pinned' in b && b.pinned)) -
+        Number(!!('pinned' in a && a.pinned)) ||
+      (recent[b.id] || 0) - (recent[a.id] || 0)
+  );
   const query = q.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(query);
   const result: {

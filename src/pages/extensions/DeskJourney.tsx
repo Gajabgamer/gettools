@@ -1,5 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Button, InputAdornment, TextField } from '@mui/material';
+import BoardActions, { type SelectedBoard } from './BoardActions';
+import type { Manage } from './boardLibrary';
+import {
+  MoreHorizRounded,
+  PushPinRounded,
+  PushPinOutlined,
+  DeleteOutlineOutlined,
+  HistoryRounded,
+  GridViewRounded,
+  PeopleOutlineRounded
+} from '@mui/icons-material';
+import {
+  Button,
+  IconButton,
+  Tooltip,
+  InputAdornment,
+  TextField
+} from '@mui/material';
 import {
   SearchRounded,
   TodayOutlined,
@@ -59,6 +76,8 @@ export function BoardTiles({
   nodes,
   notes,
   joined = [],
+  manage,
+  notify,
   compact = false
 }: {
   account: string;
@@ -68,21 +87,43 @@ export function BoardTiles({
   notes: Note[];
   joined?: { id: string; name: string; role: string }[];
   compact?: boolean;
+  manage?: Manage;
+  notify?: (s: string) => void;
 }) {
   const key = 'boards.filter.' + account;
   const [q, search] = useState(() =>
     compact ? '' : sessionStorage.getItem(key) || ''
   );
-  const filters = local
-    ? ['All', 'Recent']
-    : ['All', 'Recent', 'Shared with me'];
+  const [selected, menu] = useState<SelectedBoard>();
+  const filters = [
+    'All',
+    'Pinned',
+    'Recent',
+    ...(local ? [] : ['Shared with me']),
+    'Trash'
+  ];
+  const icons: Record<string, React.ReactElement> = {
+    All: <GridViewRounded />,
+    Pinned: <PushPinOutlined />,
+    Recent: <HistoryRounded />,
+    'Shared with me': <PeopleOutlineRounded />,
+    Trash: <DeleteOutlineOutlined />
+  };
   const [filter, choose] = useState(() =>
     compact
       ? 'Recent'
       : filters.find((v) => v === sessionStorage.getItem(key + '.tab')) || 'All'
   );
   const recent = recentTimes(account);
+  const reset = () => {
+    search('');
+    choose('All');
+    sessionStorage.removeItem(key);
+    sessionStorage.removeItem(key + '.tab');
+  };
   const list = [...boards, ...joined]
+    .filter((b) => !!('trashed' in b && b.trashed) === (filter === 'Trash'))
+    .filter((b) => filter !== 'Pinned' || ('pinned' in b && b.pinned))
     .filter(
       (b) =>
         (filter === 'Shared with me'
@@ -91,7 +132,13 @@ export function BoardTiles({
             ? recent[b.id]
             : true) && b.name.toLowerCase().includes(q.toLowerCase().trim())
     )
-    .sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0));
+    .sort(
+      (a, b) =>
+        (filter === 'All'
+          ? Number(!!('pinned' in b && b.pinned)) -
+            Number(!!('pinned' in a && a.pinned))
+          : 0) || (recent[b.id] || 0) - (recent[a.id] || 0)
+    );
   useEffect(() => {
     if (!compact) {
       const prev = Number(sessionStorage.getItem(key + '.scroll'));
@@ -122,13 +169,16 @@ export function BoardTiles({
             {filters.map((x) => (
               <Button
                 key={x}
+                startIcon={icons[x]}
+                title={x}
+                aria-label={x}
                 aria-pressed={x === filter}
                 onClick={() => {
                   choose(x);
                   sessionStorage.setItem(key + '.tab', x);
                 }}
               >
-                {x}
+                <span className="dj-filter-title">{x}</span>
               </Button>
             ))}
           </div>
@@ -185,105 +235,166 @@ export function BoardTiles({
             minY = Math.min(...objects.map(([, r]) => r.y));
           const width = Math.max(...objects.map(([, r]) => r.x + r.w)) - minX,
             height = Math.max(...objects.map(([, r]) => r.y + r.h)) - minY;
+          const trashed = 'trashed' in b && b.trashed,
+            pinned = 'pinned' in b && b.pinned;
+          const Tile = trashed ? 'div' : 'a';
           return (
-            <a key={b.id} href={boardUrl(b.id, local)}>
-              <div>
-                {objects.length ? (
-                  <svg
-                    viewBox={[minX, minY, width, height].join(' ')}
-                    aria-hidden
-                  >
-                    {objects
-                      .sort((a, b) => a[1].z - b[1].z)
-                      .map(([id, r]) => (
-                        <g
-                          key={id}
-                          transform={'translate(' + r.x + ' ' + r.y + ')'}
-                        >
-                          <rect
-                            width={r.w}
-                            height={r.h}
-                            rx={12}
-                            fill={
-                              noteTones[
-                                r.tone ??
-                                  notes.find((n) => n.id === (r.source || id))
-                                    ?.tone ??
-                                  0
-                              ]?.paper
-                            }
-                            opacity={r.kind === 'frame' ? 0.35 : 1}
-                          />
-                          {!r.kind && (
-                            <>
+            <div key={b.id} className="dj-board-card" data-pinned={!!pinned}>
+              <Tile
+                className="dj-tile"
+                {...(trashed ? {} : { href: boardUrl(b.id, local) })}
+              >
+                <div>
+                  {objects.length ? (
+                    <svg
+                      viewBox={[minX, minY, width, height].join(' ')}
+                      aria-hidden
+                    >
+                      {objects
+                        .sort((a, b) => a[1].z - b[1].z)
+                        .map(([id, r]) => (
+                          <g
+                            key={id}
+                            transform={'translate(' + r.x + ' ' + r.y + ')'}
+                          >
+                            {r.ink ? (
+                              <polyline
+                                points={r.ink.points
+                                  .map(
+                                    ([x, y]) =>
+                                      (x * r.w) / 10000 +
+                                      ',' +
+                                      (y * r.h) / 10000
+                                  )
+                                  .join(' ')}
+                                stroke={r.ink.color}
+                                strokeWidth={r.ink.width}
+                                opacity={r.ink.opacity / 100}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                fill="none"
+                              />
+                            ) : (
                               <rect
                                 width={r.w}
-                                height={32}
-                                rx={6}
+                                height={r.h}
+                                rx={12}
                                 fill={
                                   noteTones[
-                                    notes.find((n) => n.id === (r.source || id))
-                                      ?.tone ?? 0
-                                  ].band
+                                    r.tone ??
+                                      notes.find(
+                                        (n) => n.id === (r.source || id)
+                                      )?.tone ??
+                                      0
+                                  ]?.paper
                                 }
+                                opacity={r.kind === 'frame' ? 0.35 : 1}
                               />
-                              {[0.68, 0.84, 0.49].map((p, i) => (
+                            )}
+                            {!r.kind && (
+                              <>
                                 <rect
-                                  key={p}
-                                  x={16}
-                                  y={52 + i * 21}
-                                  width={r.w * p}
-                                  height={7}
-                                  rx={3}
-                                  fill="#4c413435"
+                                  width={r.w}
+                                  height={32}
+                                  rx={6}
+                                  fill={
+                                    noteTones[
+                                      notes.find(
+                                        (n) => n.id === (r.source || id)
+                                      )?.tone ?? 0
+                                    ].band
+                                  }
                                 />
-                              ))}
-                            </>
-                          )}
-                        </g>
-                      ))}
-                  </svg>
-                ) : (
-                  <DashboardOutlined />
-                )}
-              </div>
-              <b>{b.name}</b>
-              <small>
-                {'role' in b
-                  ? 'Shared · ' + (b.role === 'edit' ? 'Can edit' : 'View only')
-                  : local
-                    ? 'On this device'
-                    : 'Synced'}
-                {recent[b.id]
-                  ? ' · ' +
-                    new Date(recent[b.id]).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit'
-                    })
-                  : ''}
-              </small>
-            </a>
+                                {[0.68, 0.84, 0.49].map((p, i) => (
+                                  <rect
+                                    key={p}
+                                    x={16}
+                                    y={52 + i * 21}
+                                    width={r.w * p}
+                                    height={7}
+                                    rx={3}
+                                    fill="#4c413435"
+                                  />
+                                ))}
+                              </>
+                            )}
+                          </g>
+                        ))}
+                    </svg>
+                  ) : (
+                    <DashboardOutlined />
+                  )}
+                </div>
+                <b title={b.name}>{b.name}</b>
+                <small>
+                  {'role' in b
+                    ? 'Shared · ' +
+                      (b.role === 'edit' ? 'Can edit' : 'View only')
+                    : local
+                      ? 'On this device'
+                      : 'Synced'}
+                  {recent[b.id]
+                    ? ' · ' +
+                      new Date(recent[b.id]).toLocaleString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit'
+                      })
+                    : ''}
+                </small>
+              </Tile>
+              {pinned && !trashed && (
+                <span
+                  className="dj-board-pin"
+                  aria-label="Pinned"
+                  title="Pinned"
+                >
+                  <PushPinRounded />
+                </span>
+              )}
+              {manage && (
+                <Tooltip title="Board options">
+                  <IconButton
+                    className="dj-board-more"
+                    aria-label={'Manage ' + b.name}
+                    aria-haspopup="menu"
+                    aria-expanded={selected?.board.id === b.id}
+                    onClick={(e) => menu({ board: b, anchor: e.currentTarget })}
+                  >
+                    <MoreHorizRounded />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </div>
           );
         })}
       </div>
+      {selected && manage && notify && (
+        <BoardActions
+          selected={selected}
+          reset={reset}
+          close={() => menu(undefined)}
+          local={local}
+          manage={manage}
+          notify={notify}
+        />
+      )}
       {!list.length && (
         <EmptyState
           title={
             q
               ? 'No matching boards'
-              : filter === 'Recent'
-                ? 'No recently opened boards'
-                : 'No boards shared with you yet'
+              : filter === 'Trash'
+                ? 'No boards in Trash'
+                : filter === 'Pinned'
+                  ? 'No pinned boards yet'
+                  : filter === 'Recent'
+                    ? 'No recently opened boards'
+                    : 'No boards shared with you yet'
           }
           action="Show all boards"
-          onClick={() => {
-            search('');
-            choose('All');
-            sessionStorage.removeItem(key);
-            sessionStorage.removeItem(key + '.tab');
-          }}
+          onClick={reset}
         />
       )}
     </section>

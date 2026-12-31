@@ -154,7 +154,15 @@ test('reduced motion, category routes and the standalone note demo', async ({
     'none'
   );
   await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
-  await page.getByRole('link', { name: 'Desk', exact: true }).click();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Footer Workspace' })
+      .getByRole('link', { name: 'Desk', exact: true })
+  ).toHaveAttribute('href', '/desk');
+  await page
+    .getByRole('navigation', { name: 'Extension categories' })
+    .getByRole('link', { name: 'Desk', exact: true })
+    .click();
   await expect(page).toHaveURL(/extensions\/desk$/);
   await expect(page.locator('.ext-feature')).toHaveCount(0);
   await page
