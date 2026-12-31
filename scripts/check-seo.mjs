@@ -44,6 +44,11 @@ for (const url of urls) {
     'canonical mismatch'
   );
   check(!/noindex/i.test(head), 'noindex');
+  // Catch UTF-8 punctuation decoded as Windows-1252, including double encoding.
+  check(
+    !/\uFFFD|\u00C2\u00B7|\u00C3[\u00A2\u201A\u2014]|\u00E2\u20AC/u.test(html),
+    'garbled punctuation in page text or metadata'
+  );
   const title = one(/<title>(.*?)<\/title>/gs, 'title');
   const desc = one(
     /<meta name="description"[^>]*content="([^"]*)"/g,

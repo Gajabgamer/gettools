@@ -1251,7 +1251,7 @@ export default function NoteWorkspace({
             (target as HTMLElement).click();
             set(base);
             assign({ [n.id]: { ...r, day: target.getAttribute('data-day')! } });
-            notify('Note scheduled Â· Undo layout to revert');
+            notify('Note scheduled · Undo layout to revert');
             return;
           }
         }
@@ -1514,7 +1514,7 @@ export default function NoteWorkspace({
     );
     notify(
       valid.length +
-        ' new notes Â· ' +
+        ' new notes · ' +
         (imported.length - valid.length) +
         ' duplicates skipped'
     );
@@ -1600,7 +1600,7 @@ export default function NoteWorkspace({
       switchMode('Board');
       select(ids);
       notify(
-        copies ? 'Independent copies added' : 'Notes linked Â· Undo to remove'
+        copies ? 'Independent copies added' : 'Notes linked · Undo to remove'
       );
     }
   }
@@ -1705,7 +1705,7 @@ export default function NoteWorkspace({
               e.dataTransfer.setData(internalType, n.id);
             }}
             title={
-              r.locked ? 'Position locked' : 'Drag to move Â· Shift to select'
+              r.locked ? 'Position locked' : 'Drag to move · Shift to select'
             }
             onPointerDown={(e) => {
               if (!home && !library) drag(e, n);
@@ -2420,7 +2420,7 @@ export default function NoteWorkspace({
       window.history.replaceState(null, '', '/board/' + grant.id);
       return;
     }
-    document.title = board.name + ' Â· Toolso.me Board';
+    document.title = board.name + ' · Toolso.me Board';
     if (invitation && box === 'join') return;
     const path = boardUrl(board.id, local);
     if (lastBoard.current !== path) {
@@ -3211,7 +3211,7 @@ export default function NoteWorkspace({
       <div className="dj-missing">
         <BoardMark />
         <h2>
-          {unavailable ? 'Couldnâ€™t load this board' : 'Board unavailable'}
+          {unavailable ? 'Couldn’t load this board' : 'Board unavailable'}
         </h2>
         <p>
           {unavailable
@@ -3913,7 +3913,7 @@ export default function NoteWorkspace({
                       <div className="bg-preview" style={objectStyle(preview)}>
                         <Geometry r={preview} />
                         <small>
-                          {Math.round(preview.w)} Ã— {Math.round(preview.h)}
+                          {Math.round(preview.w)} × {Math.round(preview.h)}
                         </small>
                       </div>
                     )}
@@ -4731,13 +4731,13 @@ export default function NoteWorkspace({
                 .map((g) => (
                   <div key={g.id} className="nw-choice">
                     <span>
-                      {g.name} Â·{' '}
+                      {g.name} ·{' '}
                       {g.publicLink
                         ? 'Anyone with link'
                         : g.joined
                           ? 'Member'
                           : 'Invitation'}{' '}
-                      Â· {g.role}
+                      · {g.role}
                     </span>
                     <Button
                       color="error"
@@ -5025,7 +5025,7 @@ function Guest({
       onClose={n ? () => edit(undefined) : close}
     >
       <DialogTitle>
-        {board?.name || grant.name} Â·{' '}
+        {board?.name || grant.name} ·{' '}
         {grant.role === 'edit' ? 'Can edit' : 'View only'}
       </DialogTitle>
       <DialogContent>
@@ -5236,7 +5236,7 @@ function GuestCanvas({
   useEffect(() => {
     if (!board || began.current) return;
     began.current = true;
-    document.title = board.name + ' Â· Toolso.me Board';
+    document.title = board.name + ' · Toolso.me Board';
     const initial = cameraAt(startCamera, v);
     if (initial) go({ ...v, ...initial });
     else fit();

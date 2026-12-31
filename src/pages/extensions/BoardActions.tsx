@@ -280,7 +280,7 @@ export default function BoardActions({
               {op === 'leave' && (
                 <>
                   Remove <strong>{b.name}</strong> from your workspace.
-                  Youâ€™ll need an invitation to rejoin.
+                  You’ll need an invitation to rejoin.
                 </>
               )}
               {error && <p role="alert">{error}</p>}
