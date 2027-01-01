@@ -39,7 +39,15 @@ export default function ExtensionProduct({
         <meta property="og:title" content={title} />
         <meta property="og:description" content={page.description} />
         <meta property="og:url" content={canonical} />
-        <meta property="og:image" content={SITE_URL + item.banner} />
+        <meta
+          property="og:image"
+          content={
+            SITE_URL +
+            (clip
+              ? '/images/extensions/share/online-clipboard.png'
+              : item.banner)
+          }
+        />
       </Helmet>
       <ToolBreadcrumb
         items={[
@@ -130,33 +138,20 @@ export default function ExtensionProduct({
             placeItems: 'center',
             borderRadius: '16px',
             overflow: 'hidden',
-            bgcolor: 'action.hover',
-            ...(clip && {
-              background: 'linear-gradient(140deg,#e8eeff,#b8c7ff)',
-              p: 2.5
-            })
+            bgcolor: 'action.hover'
           }}
         >
           <Box
             component="img"
             alt={
               clip
-                ? 'Relay popup with a file ready to send to a paired phone'
+                ? 'Relay transfer PIN and a photo received on a phone'
                 : name + ' preview'
             }
-            src={
-              clip
-                ? '/images/extensions/featured/clipboard-popup.png'
-                : item.banner
-            }
+            src={item.banner}
             sx={{
               width: '100%',
-              display: 'block',
-              ...(clip && {
-                maxWidth: 300,
-                borderRadius: '12px',
-                boxShadow: '0 12px 32px #21347b33'
-              })
+              display: 'block'
             }}
           />
         </Box>

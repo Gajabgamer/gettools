@@ -462,7 +462,7 @@ const extList = [
   ['Toolso.me To-Do',extensions['to-do'].version,extensions['to-do'].downloadUrl,'Organize tasks and subtasks with a timer and optional Desk sync.'],
   ['Toolso.me Timer',extensions.timer.version,extensions.timer.downloadUrl,'Focus sessions, countdowns and stopwatch laps with optional alerts.'],
   ['Toolso.me Sticky Notes',extensions['sticky-notes'].version,extensions['sticky-notes'].downloadUrl,'Pin reminders to web pages with optional cross-device sync in Desk.'],
-  ['Toolso.me Online Clipboard', extensions['online-clipboard'].version, extensions['online-clipboard'].downloadUrl, 'Send text, links, screenshots, and web images with a 6-digit PIN or offline QR code.'],
+  ['Toolso.me Relay · Online Clipboard', extensions['online-clipboard'].version, extensions['online-clipboard'].downloadUrl, 'Pair your phone once to send screenshots, files and links from any tab, or share once with a six-digit PIN.'],
   ['Toolso.me Tables', '1.0.0', '/downloads/toolsome-tables-extension.zip', 'Open rendered HTML tables in the local cleanup and comparison workspace.'],
   ['Toolso.me SmartTab', '1.1.0', '/downloads/toolsome-smarttab-extension.zip', 'Strip URL trackers, generate offline QR codes, share open tabs via TabShelf PIN, and export Markdown/CSV.'],
   ['Toolso.me QuickSnap', '1.0.0', '/downloads/toolsome-quicksnap-extension.zip', 'Capture visible tab with Black Redact, Pixel Blur, Crop, and Send to Phone.'],
@@ -591,13 +591,13 @@ for(const [slug,page] of Object.entries(extensionPages)){
  const route='/extensions/'+slug;
  const {downloadUrl,version}=extensions[slug];
  const name=extList.find(([, , href])=>href===downloadUrl)[0];
- const image=SITE_URL+(slug==='tables'?'/images/journal/tables.jpg':'/images/extensions/'+slug+'.jpg');
+ const image=SITE_URL+(slug==='online-clipboard'?'/images/extensions/share/online-clipboard.png':slug==='tables'?'/images/journal/tables.jpg':'/images/extensions/'+slug+'.jpg');
  const title=page.title+' | Toolso.me';
  const body=`<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/extensions">Extensions</a></nav>
  <h1>${esc(page.heading)}</h1><p>${esc(page.description)}</p>
  <a href="${downloadUrl}">Download ${esc(name)} v${version} ZIP</a>
  <h2>Install on desktop</h2><p>Extract the ZIP. Open Manage extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json.</p>
- ${slug==='online-clipboard'?'<a href="/online-clipboard">Open web clipboard</a>':''}`;
+ ${slug==='online-clipboard'?'<a href="/relay/app">Open Relay</a> · <a href="/online-clipboard">Open web clipboard</a>':''}`;
  const html=injectHeadAndBody(route,title,page.description,{
   '@context':'https://schema.org','@graph':[{'@type':'SoftwareApplication',name,url:SITE_URL+route,
   applicationCategory:'BrowserApplication',operatingSystem:'Windows, macOS, Linux',

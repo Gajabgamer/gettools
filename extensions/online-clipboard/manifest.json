@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolso.me Relay · Online Clipboard",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Capture, edit and send screenshots, text or files to paired devices, or share once by PIN or QR code.",
   "homepage_url": "https://toolso.me/online-clipboard",
   "permissions": [
@@ -43,5 +43,16 @@
       },
       "description": "Capture a visible tab in Relay"
     }
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://toolso.me/relay/app*"
+      ],
+      "js": [
+        "sync-app.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }

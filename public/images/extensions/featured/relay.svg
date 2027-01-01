@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 500" width="800" height="500" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <title>Relay · Your screenshot, from laptop to phone</title>
+  <desc>A masked six-digit transfer PIN sits on a Relay card beside a phone displaying the received mountain photo.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2=".95" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f1f4ff"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".76" y2="1">
+      <stop stop-color="#6878aa"/><stop offset=".35" stop-color="#253254"/><stop offset=".63" stop-color="#7284bd"/><stop offset="1" stop-color="#162044"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#687fff"/><stop offset="1" stop-color="#3545c0"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#84bbff"/><stop offset=".61" stop-color="#ffdfbc"/><stop offset="1" stop-color="#ff996b"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="1" y2=".25">
+      <stop stop-color="#3b9ac9"/><stop offset=".6" stop-color="#a4ecff"/><stop offset="1" stop-color="#6dd7f9"/>
+    </linearGradient>
+    <filter id="shadow" x="-35%" y="-35%" width="170%" height="190%">
+      <feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#202570" flood-opacity=".21"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#121b58" flood-opacity=".09"/>
+    </filter>
+    <clipPath id="corners"><rect width="180" height="150" rx="15"/></clipPath>
+    <g id="pine"><path fill="#173365" d="M0 0l-7 20h3l-7 15h5l-9 15H-2v8H2v-8h13L6 35h5L4 20h3z"/></g>
+    <g id="photo" clip-path="url(#corners)">
+      <path fill="url(#sky)" d="M0 0h180v150H0z"/>
+      <circle cx="126" cy="46" r="22" fill="#fff6cf"/>
+      <path fill="#eef7ff" d="M0 32h73q-2-4-13-4-6-10-16-6-14-15-26 3-17 0-18 7M145 20h35V9q-11 0-17 6-9 0-18 5" opacity=".8"/>
+      <path fill="#8a8fdb" d="M-10 82 26 49 41 57 71 34 108 73 149 48 192 81v28H0"/>
+      <path fill="#4e62b8" d="M-5 68 23 88 75 39 85 47 95 43 142 87 173 63 188 78v33H0"/>
+      <path fill="#fff" d="m49 64 26-25 10 8 10-4 19 18-17-9-4 4-8-3-6 7-6-10-7 11 1-7Z"/>
+      <path fill="#304995" d="M0 60 32 75 69 97 93 86 112 91 152 67 181 66v47H0"/>
+      <path fill="url(#lake)" d="M0 98h180v52H0z"/>
+      <path d="M54 107h61m-35 7h55m-25 8h31m-100-6h20m14 14h52m-56 11h14" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".62"/>
+      <path fill="#20518b" d="M0 76q30 14 84 27l-84 13M180 76l-58 24 58 10"/>
+      <path fill="#173365" d="M0 111q41 4 96 39H0m180-45q-28 30-69 45h69"/>
+      <use xlink:href="#pine" transform="translate(12 55) scale(1.4)"/><use xlink:href="#pine" transform="translate(39 85) scale(.8)"/>
+      <use xlink:href="#pine" transform="translate(168 62) scale(1.3)"/><use xlink:href="#pine" transform="translate(145 101) scale(.65)"/>
+    </g>
+    <g id="digit">
+      <rect width="52" height="62" rx="12" fill="#e9edff" stroke="#c7d1ff" stroke-width="1.6"/>
+      <path d="M26 19v24M15.6 25l20.8 12m-20.8 0 20.8-12" stroke="#354cc5" stroke-width="5.6" stroke-linecap="round"/>
+    </g>
+    <path id="spark" d="M0-15Q2-2 15 0 2 2 0 15-2 2-15 0-2-2 0-15"/>
+  </defs>
+  <g fill="#6874ef"><use xlink:href="#spark" transform="translate(86 70) scale(.98)"/><use xlink:href="#spark" transform="translate(109 53) scale(.48)"/><use xlink:href="#spark" transform="translate(742 341) scale(.82)"/></g>
+  <path d="M93 408C18 472 286 478 309 422S399 448 393 391M291 109C333 44 387 36 452 61" stroke="#6777dc" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-dasharray="5 11"/>
+  <g transform="translate(436 21) rotate(9 40 35)">
+    <path d="M0 33 82 0 57 74 35 49 21 64 20 43Z" fill="#5166ea"/>
+    <path d="M0 33 82 0 20 43Z" fill="#8698ff"/>
+    <path d="M21 64 20 43 82 0 35 49Z" fill="#3142b1"/>
+    <path d="M27 42 82 0 35 49 26 54Z" fill="#dce4ff"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="66" y="107" width="512" height="300" rx="29" fill="url(#paper)" stroke="#fff" stroke-width="3"/>
+    <g transform="translate(101 139)">
+      <rect width="51" height="51" rx="13" fill="url(#brand)"/>
+      <g transform="scale(.4)" fill="none" stroke="#fff" stroke-width="9"><rect x="30" y="30" width="68" height="76" rx="12"/><rect x="48" y="20" width="32" height="18" rx="6" fill="#fff" stroke="none"/><path d="M64 52V86M50 66 64 52 78 66" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </g>
+    <text x="167" y="178" font-size="38" letter-spacing="-1.5" font-weight="700" fill="#172454">Relay</text>
+    <g transform="translate(103 211)"><use xlink:href="#photo" transform="scale(.36)"/></g>
+    <text x="185" y="248" font-size="25" font-weight="600" fill="#314066">Lake view.png</text>
+    <g stroke="#5264cc" stroke-width="3.2" stroke-linecap="round" fill="none" transform="translate(103 285)"><path d="m9 1-4 21M20 1l-4 21M1 8h22M0 16h22"/></g>
+    <text x="136" y="305" font-size="23" font-weight="600" fill="#465885">Transfer PIN</text>
+    <g transform="translate(102 322)"><use xlink:href="#digit"/><use xlink:href="#digit" x="61"/><use xlink:href="#digit" x="122"/><use xlink:href="#digit" x="197"/><use xlink:href="#digit" x="258"/><use xlink:href="#digit" x="319"/></g>
+  </g>
+  <g transform="rotate(6 606 246)" filter="url(#shadow)">
+    <rect x="504" y="48" width="226" height="403" rx="40" fill="#142042" stroke="url(#rim)" stroke-width="5"/>
+    <rect x="514" y="58" width="206" height="383" rx="32" fill="url(#paper)"/>
+    <rect x="585" y="68" width="64" height="13" rx="8" fill="#142042"/>
+    <use xlink:href="#photo" transform="translate(527 111)"/>
+    <circle cx="617" cy="297" r="23" fill="#d5f5e9"/><path d="m607 297 7 7 14-15" fill="none" stroke="#037c65" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="617" y="353" text-anchor="middle" fill="#162347" font-size="27" font-weight="700" letter-spacing="-.6">Received</text>
+    <text x="617" y="383" text-anchor="middle" fill="#506186" font-size="19">Lake view.png</text>
+    <path d="M584 425h65" stroke="#18254a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

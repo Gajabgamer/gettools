@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const test = await mkdtemp(join(process.cwd(), 'build', 'upgrade-'));
 const location = join(test, 'extension');
 const zip = 'toolsome-online-clipboard-extension.zip';
-const old = execFileSync('git', ['show', '31a17a9:public/downloads/' + zip]);
+const old = execFileSync('git', ['show', '31385cc:public/downloads/' + zip]);
 const current = await readFile('public/downloads/' + zip);
 async function install(bytes) {
   const archive = await JSZip.loadAsync(bytes);
@@ -44,7 +44,7 @@ try {
   await page.goto(popup);
   assert.equal(
     await page.evaluate(() => chrome.runtime.getManifest().version),
-    '1.1.1'
+    '1.2.0'
   );
   await page.evaluate(() =>
     chrome.storage.local.set({ reviewMarker: 'upgrade' })
@@ -57,7 +57,7 @@ try {
   await after.goto(popup);
   assert.equal(
     await after.evaluate(() => chrome.runtime.getManifest().version),
-    '1.2.0'
+    '1.2.1'
   );
   assert.equal(
     await after.evaluate(
@@ -66,7 +66,7 @@ try {
     'upgrade'
   );
   console.log(
-    'Existing unpacked folder upgraded from 1.1.1 at the same ID. Local state preserved after browser restart.'
+    'Existing unpacked folder upgraded from 1.2.0 at the same ID. Local state preserved after browser restart.'
   );
 } finally {
   await session.close();

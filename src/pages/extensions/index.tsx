@@ -993,8 +993,8 @@ export default function ExtensionsPage() {
                 {selected.webAppLink && (
                   <Button
                     component={Link}
-                    reloadDocument={selected.webAppLink.path === '/board'}
-                    to={selected.webAppLink.path}
+                    reloadDocument={selected.webAppLink.path === '/board' || selected.slug === 'online-clipboard'}
+                    to={selected.slug === 'online-clipboard' ? '/relay/app' : selected.webAppLink.path}
                     variant="outlined"
                     size="large"
                     sx={{
@@ -1004,7 +1004,7 @@ export default function ExtensionsPage() {
                       flexShrink: 0
                     }}
                   >
-                    {selected.webAppLink.label}
+                    {selected.slug === 'online-clipboard' ? 'Open Relay' : selected.webAppLink.label}
                   </Button>
                 )}
               </Stack>

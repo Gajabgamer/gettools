@@ -1,5 +1,21 @@
 // Shared by the browser action, its service worker, and the phone inbox.
 const extension = location.protocol === 'chrome-extension:';
+const connectedApp =
+  !extension &&
+  typeof renderRelayApp === 'function' &&
+  !!globalThis.chrome?.runtime?.id;
+const shared = extension || connectedApp;
+async function profile(op, value) {
+  const message = { type: 'relay-profile', op, value };
+  if (extension && typeof document === 'undefined')
+    return navigator.locks.request('relay-profile', () =>
+      writeProfile(message)
+    );
+  const response = await chrome.runtime.sendMessage(message);
+  if (!response || response.error)
+    throw Error(response?.error || 'Reload Relay to reconnect the extension.');
+  return response.result;
+}
 const originURL = extension ? 'https://toolso.me' : location.origin;
 const webApp = originURL + '/relay/app';
 const randomID = () =>
@@ -8,7 +24,14 @@ const randomID = () =>
   ).join('');
 const storage = {
   async get(key, session = false) {
-    if (extension)
+    if (connectedApp && key === 'pending') return profile('invitation');
+    if (connectedApp && key === 'recentClips') return profile('history');
+    if (
+      extension ||
+      (connectedApp &&
+        !session &&
+        ['devices', 'destination', 'name'].includes(key))
+    )
       return (await chrome.storage[session ? 'session' : 'local'].get(key))[
         key
       ];
@@ -18,7 +41,11 @@ const storage = {
     );
   },
   async set(key, value, session = false) {
-    if (extension)
+    if (connectedApp && key === 'pending') return profile('invitation', value);
+    if (
+      extension ||
+      (connectedApp && !session && ['destination', 'name'].includes(key))
+    )
       return chrome.storage[session ? 'session' : 'local'].set({
         [key]: value
       });
@@ -192,6 +219,7 @@ async function sendPublic(text, files, ttl, burnAfterRead, encrypted) {
   };
 }
 async function remember(item) {
+  if (shared) return profile('recent', { add: [item] });
   const list = (await storage.get('recentClips', true)) || [];
   await storage.set(
     'recentClips',

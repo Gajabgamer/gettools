@@ -13,7 +13,7 @@ try {
       .file('toolsome-online-clipboard/manifest.json')
       .async('string')
   );
-  assert.equal(manifest.version, '1.2.0');
+  assert.equal(manifest.version, '1.2.1');
   assert.deepEqual(manifest.host_permissions, ['http://localhost/*']);
   for (const width of [320, 390, 1440]) {
     const c = await browser.newContext({

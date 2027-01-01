@@ -1,4 +1,4 @@
-importScripts('crypto.js', 'relay.js', 'snap.js');
+importScripts('crypto.js', 'relay.js', 'snap.js', 'profile.js');
 async function menus() {
   const devices = await pairs();
   await chrome.contextMenus.removeAll();

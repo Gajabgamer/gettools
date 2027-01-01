@@ -169,9 +169,9 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     slug: 'online-clipboard',
     name: 'Toolso.me Relay · Online Clipboard',
     tagline:
-      'Snap a page, crop it and send it to a paired device. Share once with a PIN or QR code.',
+      'Send screenshots, files and links straight to your phone. Pair once or share by PIN.',
     icon: 'lucide:clipboard-paste',
-    banner: '/images/extensions/online-clipboard.jpg',
+    banner: '/images/extensions/relay.png',
     group: 'cross-device',
     accentCategory: 'transfer',
     version: META['online-clipboard'].version,
@@ -209,7 +209,7 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       },
       {
         name: 'https://toolso.me/*',
-        reason: 'Sends and retrieves temporary clips from your Toolso.me API.'
+        reason: 'Connects to the transfer service and shares paired devices and inbox with the Relay app in this browser profile.'
       }
     ],
     webAppLink: { label: 'Open Web App', path: '/online-clipboard' }

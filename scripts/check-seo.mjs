@@ -99,6 +99,7 @@ for (const url of urls) {
     if (routes.has(path)) targets.add(path);
     else
       check(
+        (path === '/relay/app' && existsSync(join('dist','relay','app.html'))) ||
         (['/desk/app','/board'].includes(path) && existsSync(join('dist','desk-app.html'))) ||
         (existsSync(join('dist', path)) && /\.\w+$/.test(path)),
         'broken link ' + path
