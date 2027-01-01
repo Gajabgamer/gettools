@@ -711,6 +711,7 @@ export default function OnlineClipboardPage({
               gap={1}
               flexWrap="wrap"
             >
+              <Button variant="outlined" href="/relay/app">Relay · My devices</Button>
               <ShareButton
                 path="/online-clipboard"
                 title="Online Clipboard"
@@ -1586,6 +1587,7 @@ export default function OnlineClipboardPage({
                   </Stack>
                 )}
 
+                <Button href="/relay/app#setup" sx={{ mt: 1 }}>Pair this device in Relay</Button>
                 {!retrieved.burned && (
                   <Box mt={2} textAlign="right">
                     <Button
@@ -1664,15 +1666,14 @@ export default function OnlineClipboardPage({
                   variant="subtitle2"
                   sx={{ fontWeight: 700, lineHeight: 1.3 }}
                 >
-                  Chrome, Edge &amp; Brave Extension
+                  Relay for Chrome, Edge &amp; Brave
                 </Typography>
                 <Typography
                   variant="caption"
                   color="text.secondary"
                   sx={{ display: 'block', lineHeight: 1.45 }}
                 >
-                  Right-click send (text, links, images), Ctrl+V screenshots,
-                  6-digit PIN &amp; QR popup. Free during beta.{' '}
+                  Crop a screenshot and send it to a paired phone, or share once by PIN.{' '}
                   <Link
                     to="/extensions"
                     style={{

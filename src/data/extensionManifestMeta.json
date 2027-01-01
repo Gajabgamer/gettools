@@ -1,9 +1,9 @@
 {
   "online-clipboard": {
     "slug": "online-clipboard",
-    "version": "1.1.1",
-    "sizeBytes": 42350,
-    "sizeLabel": "41.4 KB",
+    "version": "1.2.0",
+    "sizeBytes": 91523,
+    "sizeLabel": "89.4 KB",
     "zipFile": "toolsome-online-clipboard-extension.zip",
     "downloadUrl": "/downloads/toolsome-online-clipboard-extension.zip",
     "permissions": [
@@ -11,14 +11,15 @@
       "contextMenus",
       "clipboardWrite",
       "storage",
+      "alarms",
       "https://toolso.me/*"
     ]
   },
   "smart-tab": {
     "slug": "smart-tab",
-    "version": "1.1.0",
-    "sizeBytes": 32221,
-    "sizeLabel": "31.5 KB",
+    "version": "1.1.1",
+    "sizeBytes": 35784,
+    "sizeLabel": "34.9 KB",
     "zipFile": "toolsome-smarttab-extension.zip",
     "downloadUrl": "/downloads/toolsome-smarttab-extension.zip",
     "permissions": [
@@ -40,9 +41,9 @@
   },
   "quick-resize": {
     "slug": "quick-resize",
-    "version": "1.0.0",
-    "sizeBytes": 21928,
-    "sizeLabel": "21.4 KB",
+    "version": "1.0.1",
+    "sizeBytes": 23726,
+    "sizeLabel": "23.2 KB",
     "zipFile": "toolsome-quickresize-extension.zip",
     "downloadUrl": "/downloads/toolsome-quickresize-extension.zip",
     "permissions": [
@@ -81,9 +82,9 @@
   },
   "clean-read": {
     "slug": "clean-read",
-    "version": "1.0.0",
-    "sizeBytes": 19353,
-    "sizeLabel": "18.9 KB",
+    "version": "1.0.1",
+    "sizeBytes": 21163,
+    "sizeLabel": "20.7 KB",
     "zipFile": "toolsome-cleanread-extension.zip",
     "downloadUrl": "/downloads/toolsome-cleanread-extension.zip",
     "permissions": [
@@ -96,9 +97,9 @@
   },
   "quick-snap": {
     "slug": "quick-snap",
-    "version": "1.0.0",
-    "sizeBytes": 19156,
-    "sizeLabel": "18.7 KB",
+    "version": "1.0.1",
+    "sizeBytes": 21517,
+    "sizeLabel": "21.0 KB",
     "zipFile": "toolsome-quicksnap-extension.zip",
     "downloadUrl": "/downloads/toolsome-quicksnap-extension.zip",
     "permissions": [

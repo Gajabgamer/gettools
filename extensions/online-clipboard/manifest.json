@@ -1,17 +1,25 @@
 {
   "manifest_version": 3,
-  "name": "Toolso.me Online Clipboard",
-  "version": "1.1.1",
-  "description": "Send text, links, screenshots, and web images to any device with a 6-digit PIN or QR code. Optional AES-GCM encryption.",
+  "name": "Toolso.me Relay · Online Clipboard",
+  "version": "1.2.0",
+  "description": "Capture, edit and send screenshots, text or files to paired devices, or share once by PIN or QR code.",
   "homepage_url": "https://toolso.me/online-clipboard",
-  "permissions": ["activeTab", "contextMenus", "clipboardWrite", "storage"],
-  "host_permissions": ["https://toolso.me/*"],
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "clipboardWrite",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://toolso.me/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Toolso.me Online Clipboard",
+    "default_title": "Toolso.me Relay · Online Clipboard",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -24,5 +32,16 @@
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
+  },
+  "optional_permissions": [
+    "notifications"
+  ],
+  "commands": {
+    "snap": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Capture a visible tab in Relay"
+    }
   }
 }

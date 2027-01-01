@@ -6,7 +6,7 @@ function showErr(msg) {
 }
 
 async function captureVisible() {
-  return chrome.tabs.captureVisibleTab(undefined, { format: 'png' });
+  return Snap.capture();
 }
 
 el('btn-capture-edit').addEventListener('click', async () => {

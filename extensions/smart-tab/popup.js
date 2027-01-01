@@ -366,3 +366,7 @@ el('btn-open-urls').addEventListener('click', async () => {
 });
 
 void loadActiveTab();
+
+connectRelay("btn-send-phone",async()=>cleanActiveUrl);
+
+connectRelay('btn-share-shelf',async()=> openTabs.map(t=>t.title+'\n'+t.url).join('\n\n'));

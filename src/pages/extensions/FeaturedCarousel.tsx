@@ -24,7 +24,7 @@ const lineup = [
   },
   {
     slug: 'online-clipboard',
-    name: 'Online Clipboard',
+    name: 'Relay · Online Clipboard',
     title: 'From laptop to phone in seconds.',
     description: 'Send a file, link or snippet with a six-digit PIN.'
   },
@@ -71,10 +71,10 @@ const hub = lineup
 const homeSlides = [
   {
     slug: 'online-clipboard',
-    name: 'Clipboard extension',
-    title: 'Copy here. Paste anywhere.',
+    name: 'Relay · Online Clipboard',
+    title: 'Snap it here. Pick it up anywhere.',
     description:
-      'Right-click a link or send a screenshot to your phone without leaving the tab.',
+      'Crop a screenshot and send it straight to a paired phone.',
     href: '/extensions/online-clipboard'
   },
   {

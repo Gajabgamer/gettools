@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolsome CleanRead",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Strip ads and clutter into a calm reading view with font/theme controls, Copy/Download Markdown, Print-clean PDF, and Send to Phone.",
   "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],

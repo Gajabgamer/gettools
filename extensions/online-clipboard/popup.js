@@ -1,690 +1,1121 @@
-const API_BASE = 'https://toolso.me';
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_RECENT = 5;
-const el = (id) => document.getElementById(id);
-
-let selectedTtl = '15m';
-let pendingImageFile = null;
-let pendingImageUrl = '';
-let sentState = null;
-let retrievedState = null;
-let timerId = null;
-
-function showError(msg) {
-  const box = el('error-box');
-  if (!msg) {
-    box.textContent = '';
-    box.classList.add('hidden');
-    return;
-  }
-  box.textContent = msg;
-  box.classList.remove('hidden');
+const $ = (id) => document.getElementById(id);
+const icons = {
+  send: 'M21 3 3 10l8 3 3 8 7-18ZM11 13 21 3',
+  inbox: 'M3 13 6 4h12l3 9v7H3zM3 13h5l2 3h4l2-3h5',
+  external: 'M14 4h6v6m0-6-10 10m0-9H5v14h14v-5',
+  settings: 'M4 6h6m4 0h6M10 4v4M4 12h10m4 0h2m-6-2v4M4 18h3m4 0h9M7 16v4',
+  camera: 'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  tab: 'M3 4h18v16H3zM3 9h18M6 6.5h1',
+  attach:
+    'm19 11-8 8a5 5 0 1 1-7-7l9-9a3.5 3.5 0 1 1 5 5l-9 9a2 2 0 0 1-3-3l8-8',
+  paste: 'M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6M9 16h4',
+  plus: 'M5 12h14M12 5v14',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m0 4h-3m-4-3v3',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  phone: 'M7 2h10v20H7zM11 19h2',
+  bell: 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0',
+  link: 'm9 15 6-6m-4-2 2-2a5 5 0 0 1 7 7l-2 2M6 10l-2 2a5 5 0 0 0 7 7l2-2',
+  edit: 'M4 16 17 3l4 4L8 20H4zM14 6l4 4',
+  close: 'M6 6l12 12M18 6 6 18',
+  crop: 'M6 3v15h15M3 6h15v15',
+  square: 'M4 4h16v16H4zM5 12h14',
+  arrow: 'M4 20 20 4M9 4h11v11',
+  undo: 'M9 5 3 11l6 6M3 11h11q7 0 7 8'
+};
+function node(tag, text = '', cls = '') {
+  const n = document.createElement(tag);
+  n.className = cls;
+  n.textContent = text;
+  return n;
 }
-
-function formatCountdown(ms) {
-  if (ms <= 0) return 'Expired';
-  const totalSec = Math.floor(ms / 1000);
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  if (h > 0) return `${h}h ${m}m ${String(s).padStart(2, '0')}s`;
-  return `${m}m ${String(s).padStart(2, '0')}s`;
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML =
+    '<path d="' +
+    icons[name] +
+    '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+  return svg;
 }
-
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+function notice(text = '', error = false) {
+  $('message').hidden = !text;
+  $('message').textContent = text;
+  $('message').className = error ? 'error' : '';
 }
-
-function flashButton(btn, tempText) {
-  const orig = btn.textContent;
-  btn.textContent = tempText;
-  setTimeout(() => {
-    btn.textContent = orig;
-  }, 1500);
+function report(e) {
+  notice(e.message || 'Unable to connect. Try again.', true);
 }
-
-function updateSendButtonLabel() {
-  el('send-label').textContent = pendingImageFile ? 'Send image' : 'Send';
-}
-
-function clearPendingImage() {
-  pendingImageFile = null;
-  if (pendingImageUrl) {
-    URL.revokeObjectURL(pendingImageUrl);
-    pendingImageUrl = '';
-  }
-  el('pasted-image-box').classList.add('hidden');
-  el('pasted-image-preview').removeAttribute('src');
-  el('image-file-input').value = '';
-  updateSendButtonLabel();
-}
-
-function setPendingImage(file) {
-  if (!file.type.startsWith('image/')) {
-    showError('Select or paste an image file (PNG, JPG, WebP, GIF).');
-    return;
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    showError('Image must be 5 MB or smaller.');
-    return;
-  }
-  clearPendingImage();
-  pendingImageFile = file;
-  pendingImageUrl = URL.createObjectURL(file);
-  el('pasted-image-preview').src = pendingImageUrl;
-  el('pasted-image-name').textContent = file.name || 'screenshot.png';
-  el('pasted-image-size').textContent = formatBytes(file.size);
-  el('pasted-image-box').classList.remove('hidden');
-  showError('');
-  updateSendButtonLabel();
-}
-
-function switchTab(mode) {
-  ['send', 'retrieve', 'recent'].forEach((id) => {
-    const active = id === mode;
-    el(`tab-${id}`).classList.toggle('active', active);
-    el(`tab-${id}`).setAttribute('aria-selected', String(active));
-    el(`panel-${id}`).classList.toggle('hidden', !active);
-  });
-  showError('');
-  if (mode === 'retrieve') el('retrieve-input').focus();
-  if (mode === 'recent') void renderRecentList();
-}
-
-function startCountdownLoop() {
-  if (timerId) clearInterval(timerId);
-  const tick = () => {
-    const now = Date.now();
-    if (sentState?.expiresAt) {
-      const burnText = sentState.burnAfterRead
-        ? ' · Deletes after reading'
-        : '';
-      el('sent-countdown').textContent = `Expires in ${formatCountdown(
-        sentState.expiresAt - now
-      )}${burnText}`;
-    }
-    if (retrievedState?.expiresAt && !retrievedState.burned) {
-      el('retrieved-countdown').textContent = `Expires in ${formatCountdown(
-        retrievedState.expiresAt - now
-      )}`;
-    }
-  };
-  tick();
-  timerId = setInterval(tick, 1000);
-}
-
-async function saveRecentClip(state) {
-  if (!chrome.storage?.session) return;
-  const saved = await chrome.storage.session.get(['recentClips']);
-  const list = Array.isArray(saved.recentClips) ? saved.recentClips : [];
-  const next = [
-    state,
-    ...list.filter((c) => c.code !== state.code && c.expiresAt > Date.now())
-  ].slice(0, MAX_RECENT);
-  await chrome.storage.session.set({
-    lastSentClip: state,
-    recentClips: next,
-    lastError: ''
-  });
-}
-
-async function removeRecentClip(code) {
-  if (!chrome.storage?.session) return;
-  const saved = await chrome.storage.session.get([
-    'recentClips',
-    'lastSentClip'
-  ]);
-  const list = Array.isArray(saved.recentClips) ? saved.recentClips : [];
-  const next = list.filter((c) => c.code !== code);
-  const patch = { recentClips: next };
-  if (saved.lastSentClip?.code === code) patch.lastSentClip = null;
-  await chrome.storage.session.set(patch);
-}
-
-async function renderRecentList() {
-  const wrap = el('recent-list');
-  const empty = el('recent-empty');
-  wrap.replaceChildren();
-  if (!chrome.storage?.session) {
-    empty.classList.remove('hidden');
-    return;
-  }
-  const saved = await chrome.storage.session.get(['recentClips']);
-  const now = Date.now();
-  const active = (
-    Array.isArray(saved.recentClips) ? saved.recentClips : []
-  ).filter((c) => c.expiresAt > now);
-  if (active.length === 0) {
-    empty.classList.remove('hidden');
-    return;
-  }
-  empty.classList.add('hidden');
-  for (const item of active) {
-    const row = document.createElement('div');
-    row.className = 'file-row';
-
-    const meta = document.createElement('div');
-    meta.className = 'file-meta';
-    const pin = document.createElement('div');
-    pin.className = 'recent-pin';
-    pin.textContent = `${item.code.slice(0, 3)} ${item.code.slice(3)}`;
-    const desc = document.createElement('div');
-    desc.className = 'muted';
-    desc.textContent = `${
-      item.kind === 'image' ? 'Image' : 'Text'
-    } · ${formatCountdown(item.expiresAt - now)}`;
-    meta.appendChild(pin);
-    meta.appendChild(desc);
-
-    const viewBtn = document.createElement('button');
-    viewBtn.type = 'button';
-    viewBtn.className = 'btn-chip';
-    viewBtn.textContent = 'QR';
-    viewBtn.addEventListener('click', () => {
-      switchTab('send');
-      void renderSentCard(item);
-    });
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'btn-danger-text';
-    delBtn.textContent = 'Delete';
-    delBtn.addEventListener('click', async () => {
-      await deleteClip(item.code);
-      await removeRecentClip(item.code);
-      await renderRecentList();
-    });
-
-    row.appendChild(meta);
-    row.appendChild(viewBtn);
-    row.appendChild(delBtn);
-    wrap.appendChild(row);
-  }
-}
-
-async function renderSentCard(data) {
-  sentState = data;
-  el('send-form').classList.add('hidden');
-  el('send-result').classList.remove('hidden');
-
-  el('sent-badge').textContent = data.encrypted
-    ? 'Ready · End-to-End Encrypted'
-    : data.kind === 'image'
-      ? 'Image Ready to Retrieve'
-      : 'Ready to Retrieve';
-
-  const pinWrap = el('sent-pin');
-  pinWrap.replaceChildren();
-  String(data.code)
-    .split('')
-    .forEach((digit, idx) => {
-      if (idx === 3) {
-        const sep = document.createElement('span');
-        sep.className = 'pin-sep';
-        sep.setAttribute('aria-hidden', 'true');
-        pinWrap.appendChild(sep);
-      }
-      const box = document.createElement('span');
-      box.className = 'pin-digit';
-      box.textContent = digit;
-      pinWrap.appendChild(box);
-    });
-
-  el('sent-encrypt-note').classList.toggle('hidden', !data.encrypted);
-
-  const shareLink =
-    data.shareLink || `${API_BASE}/online-clipboard?code=${data.code}`;
-  sentState.shareLink = shareLink;
-
+async function busy(button, fn) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  notice();
   try {
-    const qrUrl = await globalThis.GTQRCode.toDataURL(shareLink, {
-      width: 288,
-      margin: 1,
-      color: { dark: '#101319', light: '#FFFFFF' }
-    });
-    el('sent-qr').src = qrUrl;
-  } catch {
-    el('sent-qr').removeAttribute('src');
-  }
-
-  startCountdownLoop();
-}
-
-async function resetSendView() {
-  sentState = null;
-  el('send-result').classList.add('hidden');
-  el('send-form').classList.remove('hidden');
-  el('send-text').value = '';
-  clearPendingImage();
-  showError('');
-  if (chrome.storage?.session) {
-    await chrome.storage.session.remove(['lastSentClip', 'lastError']);
-  }
-}
-
-async function handleSend() {
-  const plainText = el('send-text').value;
-  if (!pendingImageFile && !plainText.trim()) {
-    showError('Enter text or paste/attach an image before sending.');
-    return;
-  }
-
-  const encrypt = el('opt-encrypt').checked;
-  const burnAfterRead = el('opt-burn').checked;
-  const btn = el('btn-send');
-
-  showError('');
-  btn.disabled = true;
-  el('send-label').textContent = pendingImageFile
-    ? 'Uploading image...'
-    : 'Sending...';
-
-  try {
-    let cryptoKey = null;
-    let keyString = '';
-    if (encrypt) {
-      const generated = await globalThis.ClipCrypto.generateClipKey();
-      cryptoKey = generated.key;
-      keyString = generated.keyString;
-    }
-
-    let payloadText = plainText;
-    if (encrypt && plainText.trim()) {
-      payloadText = await globalThis.ClipCrypto.encryptText(
-        cryptoKey,
-        plainText
-      );
-    }
-
-    const kind = pendingImageFile ? 'image' : 'text';
-    const res = await fetch(`${API_BASE}/api/clip`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind,
-        text: payloadText,
-        encrypted: encrypt,
-        burnAfterRead,
-        ttl: selectedTtl,
-        expectedFiles: pendingImageFile ? 1 : 0
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.code) {
-      throw new Error(data.error || 'Could not send clipboard item.');
-    }
-
-    if (pendingImageFile) {
-      const rawBytes = new Uint8Array(await pendingImageFile.arrayBuffer());
-      const uploadBytes = encrypt
-        ? await globalThis.ClipCrypto.encryptBytes(cryptoKey, rawBytes)
-        : rawBytes;
-      const upRes = await fetch(`${API_BASE}/api/clip/${data.code}/file`, {
-        method: 'PUT',
-        headers: {
-          'X-Upload-Token': data.uploadToken,
-          'X-File-Name': encodeURIComponent(
-            pendingImageFile.name || 'screenshot.png'
-          ),
-          'X-File-Mime': pendingImageFile.type || 'image/png',
-          ...(encrypt ? { 'X-File-Encrypted': '1' } : {})
-        },
-        body: uploadBytes
-      });
-      if (!upRes.ok) {
-        const errData = await upRes.json().catch(() => ({}));
-        await deleteClip(data.code);
-        throw new Error(errData.error || 'Image upload failed.');
-      }
-    }
-
-    const shareLink = encrypt
-      ? `${API_BASE}/online-clipboard?code=${data.code}#key=${keyString}`
-      : `${API_BASE}/online-clipboard?code=${data.code}`;
-
-    const state = {
-      code: data.code,
-      kind,
-      label: pendingImageFile
-        ? pendingImageFile.name || 'screenshot.png'
-        : plainText.slice(0, 40),
-      expiresAt: Number(data.expiresAt),
-      encrypted: encrypt,
-      burnAfterRead,
-      shareLink
-    };
-
-    clearPendingImage();
-    await saveRecentClip(state);
-    await renderSentCard(state);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : 'Failed to send clip.');
+    await fn();
+  } catch (e) {
+    report(e);
   } finally {
-    btn.disabled = false;
-    updateSendButtonLabel();
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
   }
 }
-
-function parseCodeAndKey(rawInput, rawKey) {
-  const input = String(rawInput || '').trim();
-  let code = '';
-  let keyString = String(rawKey || '').trim();
-  const urlCodeMatch = input.match(/[?&]code=(\d{6})/);
-  const urlKeyMatch = (input + ' ' + keyString).match(
-    /#?key=([A-Za-z0-9\-_]+)/
+function on(id, fn) {
+  $(id).onclick = () => busy($(id), fn);
+}
+function button(label, fn, cls = 'tint', name) {
+  const b = node('button', cls === 'icon' ? '' : label, cls);
+  b.title = label;
+  if (name) b.prepend(icon(name));
+  b.onclick = () => busy(b, fn);
+  return b;
+}
+function row(title, caption, ...controls) {
+  const r = node('div', '', 'row'),
+    desc = node('div', title);
+  desc.append(node('small', caption));
+  r.append(desc, ...controls);
+  return r;
+}
+function empty(parent, title, caption) {
+  const box = node('div', '', 'empty');
+  box.append(
+    icon('inbox'),
+    node('h2', title),
+    node('p', caption),
+    button('Pair a device', startPair)
   );
-  if (urlCodeMatch) {
-    code = urlCodeMatch[1];
-  } else {
-    code = input.replace(/\D/g, '').slice(0, 6);
-  }
-  if (urlKeyMatch) {
-    keyString = urlKeyMatch[1];
-  }
-  return { code, keyString };
+  parent.append(box);
 }
-
-async function downloadFile(fileMeta, code, keyString, btn) {
-  btn.disabled = true;
-  const orig = btn.textContent;
-  btn.textContent = 'Working...';
-  try {
-    const res = await fetch(
-      `${API_BASE}/api/clip/${code}/file/${encodeURIComponent(fileMeta.id)}`
-    );
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || 'File unavailable or expired.');
-    }
-    const buf = new Uint8Array(await res.arrayBuffer());
-    let finalBytes = buf;
-    if (keyString) {
-      const key = await globalThis.ClipCrypto.importClipKey(keyString);
-      finalBytes = await globalThis.ClipCrypto.decryptBytes(key, buf);
-    }
-    const blob = new Blob([finalBytes], {
-      type: fileMeta.mimeType || 'application/octet-stream'
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileMeta.name || 'download';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : 'Download failed.');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = orig;
-  }
+const ago = (ts) => {
+  const n = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  return n < 1
+    ? 'Just now'
+    : n < 60
+      ? n + ' min ago'
+      : new Date(ts).toLocaleString([], {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+};
+const size = (f) =>
+  f.size >= 1048576
+    ? (f.size / 1048576).toFixed(1) + ' MB'
+    : Math.ceil(f.size / 1024) + ' KB';
+const imageFile = (f) => /^image\/(png|jpeg|webp|gif)$/i.test(f.type);
+const preview = (file, cls) => {
+  const img = node('img', '', cls);
+  img.alt = file.name;
+  img.src = URL.createObjectURL(file);
+  img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+  return img;
+};
+function download(f) {
+  const a = node('a');
+  a.href = URL.createObjectURL(f);
+  a.download = f.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-
-async function handleRetrieve() {
-  const { code, keyString } = parseCodeAndKey(
-    el('retrieve-input').value,
-    el('retrieve-key').value
+async function copy(text) {
+  await navigator.clipboard.writeText(text);
+  notice('Copied.');
+}
+function input(value, placeholder) {
+  const n = node('input');
+  n.placeholder = placeholder;
+  n.setAttribute('aria-label', placeholder);
+  n.maxLength = 32;
+  n.value = value;
+  return n;
+}
+const qr = async (link) => {
+  const img = node('img', '', 'qr');
+  img.alt = 'Scan with your camera';
+  img.src = await GTQRCode.toDataURL(link, {
+    width: 480,
+    margin: 3,
+    color: { dark: '#121b34', light: '#fff' }
+  });
+  return img;
+};
+let view = 'compose',
+  devices = [],
+  destination = '',
+  files = [],
+  currentPair = null,
+  receipt = null,
+  deliveryID = randomID(),
+  syncing = false;
+const full =
+  location.search.includes('draft=') || location.search.includes('full');
+document.body.classList.toggle('extension', extension);
+document.body.classList.toggle('popup', extension && !full);
+$('brand').href = originURL + '/online-clipboard';
+$('expand').hidden = full;
+if (full) $('tab').hidden = $('snap').hidden = true;
+document
+  .querySelectorAll('[data-icon]')
+  .forEach((n) => n.prepend(icon(n.dataset.icon)));
+function show(name) {
+  view = name;
+  notice();
+  $('options').hidden = true;
+  $('destination').setAttribute('aria-expanded', 'false');
+  for (const panel of document.querySelectorAll('main>section'))
+    panel.hidden = panel.id !== name;
+  $('sendTab').setAttribute('aria-pressed', String(name === 'compose'));
+  $('inboxTab').setAttribute('aria-pressed', String(name === 'inbox'));
+  if (name !== 'result') {
+    $('result').replaceChildren();
+    receipt = null;
+  }
+  if (name !== 'pairing') $('pairing').replaceChildren();
+  if (name === 'inbox' || name === 'devices') renderLists();
+  $('settings').setAttribute('aria-pressed', String(name === 'devices'));
+  if (name === 'devices' && extension) linked().catch(report);
+}
+const selected = () => devices.find((d) => d.id === destination);
+function updateDestination() {
+  const device = selected();
+  $('destination').replaceChildren(
+    icon(destination ? 'phone' : 'qr'),
+    destination ? device?.name || 'Choose a device' : 'One-time transfer'
   );
-  if (code.length !== 6) {
-    showError('Enter a valid 6-digit PIN or full Toolso.me share link.');
-    return;
-  }
-
-  const btn = el('btn-retrieve');
-  showError('');
-  el('retrieve-result').classList.add('hidden');
-  btn.disabled = true;
-  el('retrieve-label').textContent = 'Loading...';
-
-  try {
-    const res = await fetch(`${API_BASE}/api/clip/${code}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || 'Code not found or expired.');
-    }
-
-    let text = data.text || '';
-    if (data.encrypted && !keyString) {
-      el('retrieve-key-wrap').classList.remove('hidden');
-      throw new Error(
-        'This clip is end-to-end encrypted. Paste the #key=... or full share link below.'
-      );
-    }
-    if (data.encrypted && text) {
-      const cryptoKey = await globalThis.ClipCrypto.importClipKey(keyString);
-      text = await globalThis.ClipCrypto.decryptText(cryptoKey, text);
-    }
-
-    retrievedState = {
-      code: data.code,
-      text,
-      encrypted: Boolean(data.encrypted),
-      burned: Boolean(data.burned),
-      expiresAt: Number(data.expiresAt),
-      files: Array.isArray(data.files) ? data.files : [],
-      keyString
-    };
-
-    el('retrieved-status').textContent = retrievedState.burned
-      ? 'Burned & deleted'
-      : retrievedState.encrypted
-        ? 'Decrypted'
-        : 'Retrieved';
-    el('retrieved-countdown').textContent = retrievedState.burned
-      ? 'Deleted after this read'
-      : '';
-
-    const hasText = Boolean(retrievedState.text);
-    el('retrieved-text').textContent = retrievedState.text;
-    el('retrieved-text').classList.toggle('hidden', !hasText);
-    el('retrieved-text-actions').classList.toggle('hidden', !hasText);
-
-    const filesWrap = el('retrieved-files');
-    filesWrap.replaceChildren();
-    for (const f of retrievedState.files) {
-      const row = document.createElement('div');
-      row.className = 'file-row';
-      const meta = document.createElement('div');
-      meta.className = 'file-meta';
-      const name = document.createElement('div');
-      name.className = 'file-name';
-      name.textContent = f.name || 'file';
-      const size = document.createElement('div');
-      size.className = 'muted';
-      size.textContent = formatBytes(Number(f.sizeBytes) || 0);
-      meta.appendChild(name);
-      meta.appendChild(size);
-
-      const dlBtn = document.createElement('button');
-      dlBtn.type = 'button';
-      dlBtn.className = 'btn-outline';
-      dlBtn.textContent = 'Download';
-      dlBtn.addEventListener(
-        'click',
-        () => void downloadFile(f, retrievedState.code, keyString, dlBtn)
-      );
-      row.appendChild(meta);
-      row.appendChild(dlBtn);
-      filesWrap.appendChild(row);
-    }
-
-    el('btn-delete-retrieved').classList.toggle(
-      'hidden',
-      retrievedState.burned
-    );
-    el('retrieve-result').classList.remove('hidden');
-    startCountdownLoop();
-  } catch (err) {
-    showError(err instanceof Error ? err.message : 'Could not retrieve clip.');
-  } finally {
-    btn.disabled = false;
-    el('retrieve-label').textContent = 'Retrieve';
-  }
+  $('send').replaceChildren(
+    icon('send'),
+    destination
+      ? device
+        ? 'Send to ' + device.name
+        : 'Choose a destination'
+      : 'Send'
+  );
+  $('encryptRow').hidden = !!destination;
+  $('privacyLabel').textContent = [
+    destination
+      ? 'Encrypted'
+      : $('encrypt').checked
+        ? 'QR or link only'
+        : 'Privacy options',
+    $('once').checked ? 'Delete after reading' : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
-
-async function deleteClip(code) {
-  try {
-    await fetch(`${API_BASE}/api/clip/${code}`, { method: 'DELETE' });
-  } catch {
-    // Ignore cleanup errors
-  }
+async function choose(id) {
+  destination = id;
+  deliveryID = randomID();
+  await storage.set('destination', id);
+  $('options').hidden = true;
+  $('destination').setAttribute('aria-expanded', 'false');
+  updateDestination();
 }
-
-// Wire events
-el('tab-send').addEventListener('click', () => switchTab('send'));
-el('tab-retrieve').addEventListener('click', () => switchTab('retrieve'));
-el('tab-recent').addEventListener('click', () => switchTab('recent'));
-
-el('expiry').addEventListener('change', () => {
-  selectedTtl = el('expiry').value;
-});
-el('btn-attach').addEventListener('click', () =>
-  el('image-file-input').click()
-);
-const options = el('options');
+$('destination').onclick = () => {
+  const menu = $('options');
+  menu.hidden = !menu.hidden;
+  $('destination').setAttribute('aria-expanded', String(!menu.hidden));
+  menu.replaceChildren(button('One-time transfer', () => choose(''), '', 'qr'));
+  for (const d of devices)
+    menu.append(button(d.name, () => choose(d.id), '', 'phone'));
+  menu.append(button('Pair a device', startPair, 'link', 'plus'));
+};
+function closeMenu() {
+  $('options').hidden = true;
+  $('destination').setAttribute('aria-expanded', 'false');
+}
 document.addEventListener('click', (e) => {
-  if (!options.contains(e.target) || e.target.closest('a'))
-    options.open = false;
+  if (!e.target.closest('.pick')) closeMenu();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && options.open) {
-    options.open = false;
-    options.querySelector('summary').focus();
-  }
+  if (e.key === 'Escape') closeMenu();
 });
-
-// Ctrl+V screenshot paste anywhere inside Send panel
-document.addEventListener('paste', (e) => {
-  if (el('panel-send').classList.contains('hidden')) return;
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      const file = item.getAsFile();
-      if (file) {
-        e.preventDefault();
-        setPendingImage(file);
-        return;
-      }
+$('encrypt').onchange = $('once').onchange = updateDestination;
+$('sendTab').onclick = () => show('compose');
+$('inboxTab').onclick = () => {
+  show('inbox');
+  refresh();
+};
+$('settings').onclick = () => {
+  show('devices');
+  refresh();
+};
+function renderFiles() {
+  deliveryID = randomID();
+  $('files').replaceChildren();
+  files.forEach((f, i) => {
+    const entry = row(f.name, size(f));
+    if (imageFile(f)) {
+      entry.prepend(preview(f, 'thumb'));
+      entry.append(
+        button(
+          'Edit',
+          () =>
+            extension && !full
+              ? openDraft({ edit: i })
+              : editSnap(f, (updated) => {
+                  files[i] = updated;
+                  renderFiles();
+                }),
+          'icon',
+          'edit'
+        )
+      );
+      if (extension && (!full || sourceTab) && f.name === 'Snap.png')
+        entry.append(button('Retake', () => capture(i), 'icon', 'camera'));
     }
-  }
-});
-
-el('image-file-input').addEventListener('change', (e) => {
-  const file = e.target.files?.[0];
-  if (file) setPendingImage(file);
-});
-
-el('btn-clear-image').addEventListener('click', () => clearPendingImage());
-
-el('btn-current-tab').addEventListener('click', async () => {
-  showError('');
+    entry.append(
+      button(
+        'Remove ' + f.name,
+        () => {
+          files.splice(i, 1);
+          renderFiles();
+        },
+        'icon',
+        'close'
+      )
+    );
+    $('files').append(entry);
+  });
+}
+function addFiles(newFiles) {
   try {
-    const [tab] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true
+    const next = [...files, ...newFiles];
+    validate('', next);
+    files = next;
+    renderFiles();
+    notice();
+  } catch (e) {
+    report(e);
+  }
+}
+
+let sourceTab;
+async function originalTab() {
+  if (full) return sourceTab;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return { id: tab.id, url: tab.url };
+}
+async function openDraft(extra = {}) {
+  return showDraft({
+    sourceTab: await originalTab(),
+    text: $('text').value,
+    files,
+    ttl: $('expiry').value,
+    once: $('once').checked,
+    encrypt: $('encrypt').checked,
+    destination,
+    ...extra
+  });
+}
+async function capture(replace = -1) {
+  if (files.length >= 3 && replace < 0)
+    throw Error('Remove a file before adding a snap.');
+  const source = await originalTab();
+  if (!source?.url || !/^https?:/.test(source.url))
+    throw Error('Use Snap from the toolbar on a web page.');
+  if (!full) {
+    const blob = await (await fetch(await Snap.capture(source))).blob();
+    return openDraft({ sourceTab: source, snap: blob, replace });
+  }
+  const editor = await chrome.tabs.getCurrent();
+  const original = await chrome.tabs.get(source.id);
+  if (original.url !== source.url || original.windowId !== editor.windowId)
+    throw Error('The original tab changed. Start a new capture.');
+  let blob;
+  try {
+    await chrome.tabs.update(source.id, { active: true });
+    await new Promise((resolve) => setTimeout(resolve, 270));
+    blob = await (await fetch(await Snap.capture(source))).blob();
+  } finally {
+    const [active] = await chrome.tabs.query({
+      currentWindow: true,
+      active: true
     });
-    if (tab?.url) {
-      el('send-text').value = tab.url;
-      el('send-text').focus();
-    }
-  } catch {
-    showError('Could not read the active tab URL.');
+    if (active?.id === source.id)
+      await chrome.tabs.update(editor.id, { active: true });
+  }
+  await editSnap(blob, (file) => {
+    if (replace >= 0) files[replace] = file;
+    else files.push(file);
+    renderFiles();
+  });
+}
+on('expand', () => openDraft());
+on('snap', () => capture());
+on('tab', async () => {
+  const tab = await originalTab();
+  if (!/^https?:/.test(tab?.url || ''))
+    throw Error('Use Tab from the toolbar on a web page.');
+  $('text').value = [$('text').value, tab.url].filter(Boolean).join('\n');
+  deliveryID = randomID();
+});
+on('paste', async () => {
+  if (navigator.clipboard.read) {
+    const items = await navigator.clipboard.read();
+    for (const item of items)
+      if (item.types.includes('image/png'))
+        return addFiles([
+          new File([await item.getType('image/png')], 'Paste.png', {
+            type: 'image/png'
+          })
+        ]);
+  }
+  $('text').value = await navigator.clipboard.readText();
+  deliveryID = randomID();
+});
+$('attach').onclick = () => $('fileInput').click();
+$('fileInput').onchange = (e) => {
+  addFiles(e.target.files);
+  e.target.value = '';
+};
+$('drop').ondragover = (e) => {
+  e.preventDefault();
+  $('drop').classList.add('hover');
+};
+$('drop').ondragleave = () => $('drop').classList.remove('hover');
+$('drop').ondrop = (e) => {
+  e.preventDefault();
+  $('drop').classList.remove('hover');
+  if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  else {
+    $('text').value += e.dataTransfer.getData('text/plain');
+    deliveryID = randomID();
+  }
+};
+document.addEventListener('paste', (e) => {
+  if (view === 'compose' && e.clipboardData.files.length) {
+    e.preventDefault();
+    addFiles(e.clipboardData.files);
   }
 });
-
-el('btn-paste-send').addEventListener('click', async () => {
-  showError('');
+$('text').oninput = $('expiry').onchange = () => {
+  deliveryID = randomID();
+};
+function another() {
+  return button('Send another', () => show('compose'), 'primary', 'send');
+}
+on('send', async () => {
+  const text = $('text').value,
+    ttl = $('expiry').value,
+    once = $('once').checked,
+    device = selected();
+  if (destination && !device)
+    throw Error('Select a destination before sending.');
+  $('compose').inert = true;
   try {
-    const txt = await navigator.clipboard.readText();
-    if (!txt) {
-      showError('Your text clipboard is empty. For screenshots, press Ctrl+V.');
+    if (device) {
+      const result = await sendPrivate(
+        device,
+        deliveryID,
+        text,
+        files,
+        ttl,
+        once
+      );
+      show('result');
+      receipt = result.until;
+      $('result').replaceChildren(
+        node('h2', 'Sent to ' + device.name),
+        node(
+          'p',
+          'Encrypted · Available until ' +
+            new Date(result.until).toLocaleTimeString()
+        ),
+        button(
+          'Cancel transfer',
+          async () => {
+            await relay(device, 'cancel', { id: result.id });
+            show('compose');
+            notice('Transfer cancelled.');
+          },
+          'link danger'
+        ),
+        another()
+      );
+      refresh();
+    } else {
+      const item = await sendPublic(
+        text,
+        files,
+        ttl,
+        once,
+        $('encrypt').checked
+      );
+      await remember(item);
+      await sentCard(item);
+    }
+    $('text').value = '';
+    files = [];
+    renderFiles();
+  } finally {
+    $('compose').inert = false;
+  }
+});
+async function removePublic(code) {
+  await request('/api/clip/' + code, { method: 'DELETE' });
+  await storage.set(
+    'recentClips',
+    ((await storage.get('recentClips', true)) || []).filter(
+      (x) => x.code !== code
+    ),
+    true
+  );
+  show('inbox');
+  notice('Transfer deleted.');
+}
+async function sentCard(item) {
+  show('result');
+  receipt = item.expiresAt;
+  const box = node('div', '', 'center');
+  box.append(
+    node(
+      'h2',
+      item.encrypted ? 'Scan or share the secure link' : 'Ready to retrieve'
+    )
+  );
+  if (!item.encrypted)
+    box.append(button(item.code, () => copy(item.code), 'pin'));
+  box.append(
+    await qr(item.shareLink),
+    node('small', 'Expires ' + new Date(item.expiresAt).toLocaleTimeString()),
+    button('Copy link', () => copy(item.shareLink), 'tint', 'link'),
+    button('Delete now', () => removePublic(item.code), 'link danger'),
+    another()
+  );
+  $('result').replaceChildren(box);
+}
+function received(text, items, until, code) {
+  show('result');
+  receipt = until;
+  const box = $('result');
+  box.replaceChildren(node('h2', 'Received'));
+  if (text)
+    box.append(
+      node('pre', text, 'panel'),
+      button('Copy text', () => copy(text)),
+      button(
+        'Save text',
+        () => download(new File([text], 'Relay.txt', { type: 'text/plain' })),
+        'link'
+      )
+    );
+  for (const f of items) {
+    if (imageFile(f)) box.append(preview(f, 'preview'));
+    const r = row(
+      f.name,
+      size(f),
+      button('Save', () => download(f))
+    );
+    if (f.type === 'image/png' && window.ClipboardItem)
+      r.append(
+        button('Copy', async () => {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': f })
+          ]);
+          notice('Image copied.');
+        })
+      );
+    box.append(r);
+  }
+  if (code)
+    box.append(button('Delete now', () => removePublic(code), 'link danger'));
+  if (!devices.length)
+    box.append(button('Pair a device', startPair, 'link', 'plus'));
+  box.append(button('Back to inbox', () => show('inbox'), 'primary'));
+  refresh();
+}
+$('redeem').onsubmit = (e) => {
+  e.preventDefault();
+  busy(e.target.querySelector('button'), async () => {
+    const raw = $('code').value.trim(),
+      code = raw.match(/(?:^|[?&]code=)(\d{6})(?:$|[&#])/i)?.[1];
+    if (!code) throw Error('Enter the six digits or the full link.');
+    const keyString = raw.match(/#key=([\w-]+)/)?.[1];
+    const key = keyString ? await ClipCrypto.importClipKey(keyString) : null;
+    const path = '/api/clip/' + code;
+    const data = await (await request(path)).json();
+    if (data.encrypted && !key)
+      throw Error('Paste the complete encrypted link, including its key.');
+    const text =
+      data.encrypted && data.text
+        ? await ClipCrypto.decryptText(key, data.text)
+        : data.text;
+    const items = [];
+    for (const f of data.files || []) {
+      const bytes = new Uint8Array(
+        await (await request(path + '/file/' + f.id)).arrayBuffer()
+      );
+      items.push(
+        new File(
+          [data.encrypted ? await ClipCrypto.decryptBytes(key, bytes) : bytes],
+          f.name,
+          { type: f.mimeType }
+        )
+      );
+    }
+    $('code').value = '';
+    received(
+      text,
+      items,
+      data.expiresAt,
+      data.burnAfterRead || data.burned ? null : code
+    );
+  });
+};
+// Pairing uses a separate invitation. The symmetric transfer key stays in the fragment.
+const defaultName = () =>
+  matchMedia('(pointer: coarse)').matches
+    ? 'My phone'
+    : extension
+      ? 'My computer'
+      : 'My browser';
+async function startPair(invite) {
+  if (currentPair) return showPair(currentPair);
+  show('pairing');
+  const field = input(
+    (await storage.get('name')) || defaultName(),
+    'Device name'
+  );
+  const box = $('pairing');
+  box.replaceChildren(
+    node('h2', invite ? 'Connect to Relay' : 'Pair a device'),
+    node('p', 'Choose a name for this device.'),
+    field,
+    button(
+      invite ? 'Review connection' : 'Create pairing QR',
+      async () => {
+        const name = field.value.trim();
+        if (!name) throw Error('Name this device first.');
+        const token = randomID();
+        let pending;
+        if (invite) {
+          pending = { id: invite.id, key: invite.key, token, name };
+          await relay(pending, 'claim', { ticket: invite.ticket, name });
+        } else {
+          const { keyString: key } = await ClipCrypto.generateClipKey();
+          const { id, ticket, until } = await relay({ token }, 'create', {
+            name
+          });
+          pending = { id, key, token, name, ticket, until };
+        }
+        await storage.set('name', name);
+        await storage.set('pending', pending, true);
+        currentPair = pending;
+        await showPair(pending);
+      },
+      'primary'
+    ),
+    button('Cancel', () => show('compose'), 'link')
+  );
+}
+async function showPair(pair) {
+  show('pairing');
+  $('pairing').replaceChildren(node('h2', 'Checking invitation…'));
+  pair.screen = '';
+  await checkPair(pair);
+}
+async function checkPair(pair) {
+  if (pair.checking) return;
+  pair.checking = true;
+  try {
+    const status = await relay(pair, 'status');
+    if (currentPair !== pair) return;
+    if (status.active) {
+      const device = {
+        id: pair.id,
+        key: pair.key,
+        token: pair.token,
+        name: status.peer
+      };
+      const list = (await pairs()).filter((p) => p.id !== pair.id);
+      await storage.set('devices', [device, ...list]);
+      await storage.set('pending', null, true);
+      currentPair = null;
+      devices = [device, ...devices.filter((d) => d.id !== device.id)];
+      await choose(device.id);
+      show('compose');
+      notice('Connected to ' + device.name + '.');
+      await refresh();
+      if (!extension && (await storage.get('alerts')))
+        registerAlerts(true).catch(report);
       return;
     }
-    el('send-text').value = txt;
-    el('send-text').focus();
-  } catch {
-    showError('Paste directly inside the box with Ctrl+V.');
+    const screen = JSON.stringify([status.peer, status.approved]);
+    if (view !== 'pairing' || pair.screen === screen) return;
+    const box = $('pairing');
+    const cancel = button(
+      'Cancel pairing',
+      async () => {
+        await relay(pair, 'remove');
+        currentPair = null;
+        await storage.set('pending', null, true);
+        show('compose');
+      },
+      'link danger'
+    );
+    if (!status.peer) {
+      const link =
+        webApp + '#pair=' + [pair.id, pair.ticket, pair.key].join('.');
+      box.replaceChildren(
+        node('h2', 'Scan with your other device'),
+        node('p', 'Private invitation · Valid for 3 minutes'),
+        await qr(link),
+        button('Copy pairing link', () => copy(link), 'tint', 'link'),
+        cancel
+      );
+    } else {
+      const digest = new Uint8Array(
+        await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(pair.id + pair.key)
+        )
+      );
+      const match = Array.from(digest.slice(0, 3), (n) =>
+        n.toString(16).padStart(2, '0')
+      )
+        .join('')
+        .toUpperCase();
+      box.replaceChildren(
+        node('h2', pair.name + ' + ' + status.peer),
+        node('p', 'Confirm only if both screens show the same code.'),
+        node('div', match, 'center pin'),
+        status.approved
+          ? node('p', 'Waiting for confirmation on ' + status.peer + '…')
+          : button(
+              'Confirm pairing',
+              async () => {
+                await relay(pair, 'approve');
+                pair.screen = '';
+                await checkPair(pair);
+              },
+              'primary'
+            ),
+        cancel
+      );
+    }
+    pair.screen = screen;
+  } catch (e) {
+    if (e.status === 410 || e.status === 403) {
+      currentPair = null;
+      await storage.set('pending', null, true);
+      show('devices');
+    } else if (view === 'pairing') {
+      pair.screen = '';
+      $('pairing').replaceChildren(button('Try again', () => showPair(pair)));
+    }
+    report(e);
+  } finally {
+    pair.checking = false;
   }
-});
-
-el('btn-send').addEventListener('click', () => void handleSend());
-
-el('btn-copy-pin').addEventListener('click', async () => {
-  if (!sentState) return;
-  await navigator.clipboard.writeText(sentState.code);
-  flashButton(el('btn-copy-pin'), 'Copied!');
-});
-
-el('btn-copy-link').addEventListener('click', async () => {
-  if (!sentState) return;
-  await navigator.clipboard.writeText(sentState.shareLink);
-  flashButton(el('btn-copy-link'), 'Copied!');
-});
-
-el('btn-delete-sent').addEventListener('click', async () => {
-  if (sentState) {
-    await deleteClip(sentState.code);
-    await removeRecentClip(sentState.code);
-  }
-  await resetSendView();
-});
-
-el('btn-send-another').addEventListener('click', () => void resetSendView());
-
-el('btn-retrieve').addEventListener('click', () => void handleRetrieve());
-el('retrieve-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') void handleRetrieve();
-});
-
-el('btn-copy-retrieved').addEventListener('click', async () => {
-  if (!retrievedState?.text) return;
-  await navigator.clipboard.writeText(retrievedState.text);
-  flashButton(el('btn-copy-retrieved'), 'Copied!');
-});
-
-el('btn-download-txt').addEventListener('click', () => {
-  if (!retrievedState?.text) return;
-  const blob = new Blob([retrievedState.text], {
-    type: 'text/plain;charset=utf-8'
+}
+on('pair', () => startPair());
+on('newPair', () => startPair());
+function deviceDialog(d, edit) {
+  const dialog = node('dialog', '', 'deviceDialog');
+  const form = node('form');
+  form.method = 'dialog';
+  const field = input(d.name, 'Device name');
+  const heading = node(
+    'h2',
+    edit ? 'Rename device' : 'Disconnect ' + d.name + '?'
+  );
+  const action = node(
+    'button',
+    edit ? 'Save' : 'Disconnect',
+    edit ? 'tint' : 'remove'
+  );
+  action.value = 'ok';
+  const cancel = node('button', 'Cancel');
+  cancel.type = 'button';
+  cancel.onclick = () => dialog.close();
+  const actions = node('div', '', 'inline');
+  actions.append(cancel, action);
+  form.append(
+    heading,
+    edit
+      ? field
+      : node(
+          'p',
+          'Pending transfers will be deleted on both devices. Saved copies stay on each device.'
+        ),
+    actions
+  );
+  dialog.append(form);
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      const result =
+        dialog.returnValue === 'ok'
+          ? edit
+            ? field.value.trim()
+            : true
+          : false;
+      dialog.remove();
+      resolve(result);
+    };
+    dialog.showModal();
+    if (edit) field.select();
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `toolsome-clip-${retrievedState.code}.txt`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-el('btn-delete-retrieved').addEventListener('click', async () => {
-  if (!retrievedState) return;
-  await deleteClip(retrievedState.code);
-  await removeRecentClip(retrievedState.code);
-  retrievedState = null;
-  el('retrieve-result').classList.add('hidden');
-  el('retrieve-input').value = '';
-  el('retrieve-key').value = '';
-  showError('');
-});
-
-(async function boot() {
-  if (chrome.action?.setBadgeText) {
-    chrome.action.setBadgeText({ text: '' });
+}
+async function forget(d) {
+  if (!(await deviceDialog(d, false))) return;
+  try {
+    await relay(d, 'remove');
+  } catch (e) {
+    if (e.status !== 410) throw e;
   }
-  if (chrome.storage?.session) {
-    const saved = await chrome.storage.session.get([
+  await storage.set(
+    'devices',
+    (await pairs()).filter((p) => p.id !== d.id)
+  );
+  devices = devices.filter((p) => p.id !== d.id);
+  updateDestination();
+  renderLists();
+}
+async function rename(d) {
+  const value = await deviceDialog(d, true);
+  if (!value) return;
+  d.name = value;
+  await storage.set(
+    'devices',
+    (await pairs()).map((p) => (p.id === d.id ? { ...p, name: value } : p))
+  );
+  updateDestination();
+  renderLists();
+}
+function renderLists() {
+  const target = $('list'),
+    incoming = $('incoming'),
+    history = $('history');
+  target.replaceChildren();
+  incoming.replaceChildren();
+  history.replaceChildren();
+  const all = devices
+    .flatMap((d) => (d.info?.messages || []).map((m) => ({ ...m, d })))
+    .sort((a, b) => b.at - a.at);
+  const unread = all.filter((m) => !m.sent && !m.opened && m.available).length;
+  $('badge').hidden = !unread;
+  $('badge').textContent = unread;
+  if (extension)
+    chrome.action.setBadgeText({ text: unread ? String(unread) : '' });
+  if (!extension)
+    $('alertHelp').textContent = devices.some((d) => d.info?.pushKey)
+      ? 'On iPhone, enable alerts from the Home Screen app.'
+      : devices.length
+        ? 'Phone alerts are unavailable on this server. Open Inbox to check transfers.'
+        : 'Pair a device to enable alerts.';
+  $('alerts').disabled =
+    !extension && !devices.some((d) => d.info?.pushKey) && !$('alerts').checked;
+  if (!devices.length)
+    target.append(
+      node(
+        'p',
+        'Pair your phone or computer to skip codes on future transfers.'
+      )
+    );
+  for (const d of devices) {
+    const entry = row(
+      d.name,
+      d.offline
+        ? 'Unable to check · Retry shortly'
+        : d.info
+          ? 'Last active · ' + ago(d.info.last)
+          : 'Checking…',
+      button('Rename ' + d.name, () => rename(d), 'icon', 'edit'),
+      button('Remove ' + d.name, () => forget(d), 'icon', 'close')
+    );
+    entry.prepend(icon('phone'));
+    target.append(entry);
+  }
+  for (const m of all) {
+    if (m.until <= Date.now()) continue;
+    const r = row(
+      (m.sent ? 'To ' : 'From ') + m.d.name,
+      (m.opened
+        ? 'Opened'
+        : m.sent
+          ? 'Sent'
+          : m.once
+            ? 'View once'
+            : 'Encrypted') +
+        ' · ' +
+        ago(m.at)
+    );
+    if (m.sent) {
+      if (!m.opened)
+        r.append(
+          button(
+            'Cancel',
+            async () => {
+              await relay(m.d, 'cancel', { id: m.id });
+              await refresh();
+            },
+            'link danger'
+          )
+        );
+      history.append(r);
+    } else if (m.available) {
+      r.append(
+        button('Open', async () => {
+          const data = await readPrivate(m.d, m.id);
+          received(data.text, data.files, m.until);
+        })
+      );
+      incoming.append(r);
+    }
+  }
+  if (!incoming.childElementCount) {
+    if (!devices.length)
+      empty(
+        incoming,
+        'Your inbox',
+        'Enter a code or pair a device to receive directly.'
+      );
+    else
+      incoming.append(
+        node(
+          'p',
+          devices.some((d) => d.offline)
+            ? 'Connection interrupted. Retrying…'
+            : 'All caught up. New transfers will appear here.',
+          'panel'
+        )
+      );
+  }
+  const revision = ++historyRevision;
+  storage.get('recentClips', true).then((list) => {
+    if (revision !== historyRevision) return;
+    for (const item of list || [])
+      if (item.expiresAt > Date.now())
+        history.append(
+          row(
+            item.label || 'One-time transfer',
+            item.encrypted ? 'Encrypted' : item.code,
+            button('View', () => sentCard(item)),
+            button('Delete', () => removePublic(item.code), 'icon', 'close')
+          )
+        );
+    if (!history.childElementCount)
+      history.append(node('p', 'No active sends.'));
+  });
+}
+let historyRevision = 0,
+  lastPoll = 0;
+async function refresh() {
+  if (syncing) return;
+  syncing = true;
+  lastPoll = Date.now();
+  try {
+    const saved = await pairs();
+    const fetched = await Promise.all(
+      saved.map(async (p) => {
+        try {
+          return { ...p, info: await relay(p, 'status') };
+        } catch (e) {
+          if (e.status === 410 || e.status === 403) return null;
+          return {
+            ...p,
+            offline: true,
+            info: devices.find((d) => d.id === p.id)?.info
+          };
+        }
+      })
+    );
+    const stale = saved.filter((p, i) => !fetched[i]);
+    if (stale.length) {
+      await storage.set(
+        'devices',
+        (await pairs()).filter((p) => !stale.some((x) => x.id === p.id))
+      );
+      notice(
+        'A paired device was disconnected. Choose a destination before sending.',
+        true
+      );
+    }
+    const next = fetched.filter(Boolean);
+    if (JSON.stringify(next) !== JSON.stringify(devices) || !historyRevision) {
+      devices = next;
+      updateDestination();
+      renderLists();
+    }
+  } finally {
+    syncing = false;
+  }
+}
+async function registerAlerts(enable) {
+  if (extension) {
+    if (
+      enable &&
+      !(await chrome.permissions.request({ permissions: ['notifications'] }))
+    )
+      throw Error('Notification permission was declined.');
+  } else {
+    if (
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      !('Notification' in window)
+    )
+      throw Error(
+        'On iPhone, add Relay to your Home Screen and open it there.'
+      );
+    const key = devices.find((d) => d.info?.pushKey)?.info.pushKey;
+    if (enable && !key)
+      throw Error(
+        'Pair a device first. Phone push also requires a configured push service.'
+      );
+    if (enable && (await Notification.requestPermission()) !== 'granted')
+      throw Error('Allow notifications in your browser settings.');
+    const registration = await navigator.serviceWorker.ready;
+    let sub = await registration.pushManager.getSubscription();
+    if (enable && !sub)
+      sub = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key
+      });
+    if (!enable && sub) await sub.unsubscribe();
+    await Promise.all(
+      devices.map((d) => relay(d, 'push', { sub: enable ? sub : null }))
+    );
+  }
+  await storage.set('alerts', enable);
+}
+$('alerts').onchange = async (e) => {
+  const box = e.target;
+  box.disabled = true;
+  try {
+    await registerAlerts(box.checked);
+    notice(box.checked ? 'Alerts enabled.' : 'Alerts off.');
+  } catch (err) {
+    box.checked = !box.checked;
+    report(err);
+  } finally {
+    box.disabled = false;
+  }
+};
+let installPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+});
+on('home', async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    installPrompt = null;
+  } else
+    notice(
+      'Open your browser menu or Share, then choose Add to Home Screen. Pair from the installed app if it uses separate storage.'
+    );
+});
+on('shortcut', () =>
+  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })
+);
+on('connect', async () => {
+  const secret = randomID();
+  await storage.set('connector', { secret, until: Date.now() + 180000 }, true);
+  await copy(chrome.runtime.id + '.' + secret);
+  notice(
+    'Connection code copied. Paste it only into the intended extension within 3 minutes.'
+  );
+});
+async function linked() {
+  const clients = (await storage.get('clients')) || {};
+  $('linked').replaceChildren();
+  for (const [id, c] of Object.entries(clients))
+    $('linked').append(
+      row(
+        c.name,
+        id,
+        button(
+          'Remove',
+          async () => {
+            delete clients[id];
+            await storage.set('clients', clients);
+            await linked();
+          },
+          'link danger'
+        )
+      )
+    );
+}
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (!extension) {
+    if (fragment.has('pair') || fragment.has('setup'))
+      history.replaceState({}, '', location.pathname);
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+  } else await linked();
+  devices = await pairs();
+  destination = (await storage.get('destination')) || '';
+  $('alerts').checked = !!(await storage.get('alerts'));
+  updateDestination();
+  currentPair = await storage.get('pending', true);
+  if (fragment.has('pair')) {
+    const [id, ticket, key] = fragment.get('pair').split('.');
+    if (
+      ![id, ticket].every((v) => /^[a-f0-9]{64}$/.test(v)) ||
+      !/^[\w-]{43}$/.test(key)
+    )
+      throw Error('Invalid invitation.');
+    if (currentPair && currentPair.id !== id)
+      throw Error('Cancel the current invitation before opening another.');
+    await startPair({ id, ticket, key });
+  } else if (fragment.has('setup')) await startPair();
+  else if (params.has('draft')) {
+    const entry = await draft(params.get('draft'));
+    if (!entry)
+      throw Error('This draft has expired. Capture again from the toolbar.');
+    sourceTab = entry.sourceTab;
+    $('snap').hidden = $('tab').hidden = !sourceTab;
+    $('text').value = entry.text || '';
+    files = entry.files || [];
+    $('expiry').value = entry.ttl || '15m';
+    $('once').checked = !!entry.once;
+    $('encrypt').checked = !!entry.encrypt;
+    destination = entry.destination ?? destination;
+    renderFiles();
+    updateDestination();
+    if (entry.source)
+      notice('Draft from ' + entry.source + '. Review before sending.');
+    if (entry.snap || Number.isInteger(entry.edit)) {
+      await editSnap(entry.snap || files[entry.edit], (file) => {
+        const index = entry.edit ?? entry.replace;
+        if (index >= 0) files[index] = file;
+        else files.push(file);
+        renderFiles();
+      });
+    }
+  } else if (currentPair) await showPair(currentPair);
+  else if (fragment.has('inbox') || params.has('inbox')) show('inbox');
+  else if (extension) {
+    const { lastSentClip, lastError } = await chrome.storage.session.get([
       'lastSentClip',
       'lastError'
     ]);
-    if (saved.lastError) {
-      showError(saved.lastError);
-      await chrome.storage.session.remove('lastError');
-    }
-    if (saved.lastSentClip && saved.lastSentClip.expiresAt > Date.now()) {
-      await renderSentCard(saved.lastSentClip);
-    } else if (saved.lastSentClip) {
-      await chrome.storage.session.remove('lastSentClip');
-    }
+    await chrome.storage.session.remove(['lastSentClip', 'lastError']);
+    if (lastError) notice(lastError, true);
+    else if (lastSentClip?.expiresAt > Date.now()) await sentCard(lastSentClip);
   }
-})();
+  await refresh();
+}
+setInterval(() => {
+  if (receipt && Date.now() >= receipt) {
+    show('inbox');
+    notice('Transfer expired.');
+  }
+  if (document.hidden) return;
+  if (currentPair && view === 'pairing') checkPair(currentPair);
+  else if (
+    devices.length &&
+    (view === 'inbox' || Date.now() - lastPoll > 14000)
+  )
+    refresh().catch(report);
+}, 3000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refresh().catch(report);
+});
+boot().catch(report);

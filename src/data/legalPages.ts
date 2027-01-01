@@ -139,6 +139,8 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '1b. Online Clipboard (Temporary Transfer Storage)',
         paragraphs: [
+          'Relay pairs two browsers after confirmation on both. Each browser stores its own access credential and the shared encryption key. Keep invitation links private. Device names, last activity, optional notification subscriptions and transfer status are stored with your pairing on Cloudflare until you disconnect. Encrypted transfers expire in 15 minutes, one hour or one day. Removing a device clears pending transfers. Copies already saved by the recipient remain available.',
+          'Snaps and companion drafts are prepared locally. Connected extensions can open a draft for review. Sending to a paired device encrypts text, files and filenames before upload. A one-time PIN transfer is accessible to anyone with the PIN. Use a secure link or QR for encrypted transfers.',
           'Our optional Online Clipboard (/online-clipboard) uses temporary cloud storage (Cloudflare SQLite Durable Objects) to move text, images, or small files between your devices using a 6-digit PIN or QR code.',
           'All Online Clipboard items automatically delete themselves when the selected expiry window ends (15 minutes, 1 hour, or 24 hours), immediately after reading when Delete after reading is enabled, or immediately when you click Delete Now. When you enable Encrypt (QR / Link only), your browser encrypts text and files locally with AES-GCM 256-bit before uploading; the decryption key stays only inside your share link #fragment and QR code and is never sent to our server.'
         ]

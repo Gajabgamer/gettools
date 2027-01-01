@@ -90,8 +90,7 @@ canvas.addEventListener('mouseup', (e) => {
   pushUndo();
 
   if (mode === 'redact') {
-    ctx.fillStyle = '#0F1219';
-    ctx.fillRect(x, y, w, h);
+    Snap.redact(ctx,x,y,w,h);
     setStatus('Redacted area.');
   } else if (mode === 'blur') {
     // Clean pixelation blur (works identically across all Chromium versions)
@@ -107,10 +106,7 @@ canvas.addEventListener('mouseup', (e) => {
     ctx.restore();
     setStatus('Blurred area.');
   } else if (mode === 'crop') {
-    const cropped = ctx.getImageData(x, y, w, h);
-    canvas.width = w;
-    canvas.height = h;
-    ctx.putImageData(cropped, 0, 0);
+    Snap.crop(canvas,x,y,w,h);
     setStatus(`Cropped to ${w}×${h}.`);
   }
 });
@@ -200,3 +196,5 @@ el('btn-send').addEventListener('click', async () => {
   };
   img.src = data.quickSnapDataUrl;
 })();
+
+connectRelay("btn-send",async()=>await toBlob());

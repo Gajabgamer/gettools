@@ -1,188 +1,165 @@
-const API_BASE = 'https://toolso.me';
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_RECENT = 5;
-
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
-      id: 'gt-send-selection',
-      title: 'Send selection to Toolso.me Clipboard',
-      contexts: ['selection']
-    });
-    chrome.contextMenus.create({
-      id: 'gt-send-link',
-      title: 'Send link to Toolso.me Clipboard',
-      contexts: ['link']
-    });
-    chrome.contextMenus.create({
-      id: 'gt-send-image',
-      title: 'Send image to Toolso.me Clipboard',
-      contexts: ['image']
-    });
-    chrome.contextMenus.create({
-      id: 'gt-send-page',
-      title: 'Send current page URL to Toolso.me Clipboard',
-      contexts: ['page']
-    });
+importScripts('crypto.js', 'relay.js', 'snap.js');
+async function menus() {
+  const devices = await pairs();
+  await chrome.contextMenus.removeAll();
+  const contexts = ['selection', 'link', 'image', 'page'];
+  chrome.contextMenus.create({
+    id: 'once',
+    title: 'Send once with Relay · PIN',
+    contexts
   });
+  for (const d of devices)
+    chrome.contextMenus.create({
+      id: d.id,
+      title: 'Send to ' + d.name,
+      contexts
+    });
+}
+chrome.runtime.onInstalled.addListener(menus);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.devices) menus();
 });
-
-async function saveRecentClip(sent) {
-  const existing = await chrome.storage.session.get(['recentClips']);
-  const list = Array.isArray(existing.recentClips) ? existing.recentClips : [];
-  const next = [
-    sent,
-    ...list.filter(
-      (item) => item.code !== sent.code && item.expiresAt > Date.now()
-    )
-  ].slice(0, MAX_RECENT);
-  await chrome.storage.session.set({
-    lastSentClip: sent,
-    recentClips: next,
-    lastError: ''
-  });
+async function badge(text) {
+  await chrome.action.setBadgeBackgroundColor({ color: '#495ed5' });
+  await chrome.action.setBadgeText({ text });
 }
-
-async function sendTextClip(text) {
-  const res = await fetch(`${API_BASE}/api/clip`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      kind: 'text',
-      text,
-      encrypted: false,
-      burnAfterRead: false,
-      ttl: '15m',
-      expectedFiles: 0
-    })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.code) {
-    throw new Error(data.error || 'Could not send clip.');
-  }
-  return {
-    code: data.code,
-    kind: 'text',
-    label: text.slice(0, 40),
-    expiresAt: Number(data.expiresAt) || Date.now() + 15 * 60 * 1000,
-    encrypted: false,
-    burnAfterRead: false,
-    shareLink: `${API_BASE}/online-clipboard?code=${data.code}`
-  };
+async function failure(e) {
+  await storage.set('lastError', e.message, true);
+  await badge('!');
+  await chrome.action.openPopup?.().catch(() => {});
 }
-
-async function sendImageFromUrl(srcUrl) {
-  let imgRes;
-  try {
-    imgRes = await fetch(srcUrl);
-  } catch {
-    throw new Error(
-      'This site blocked direct image reading. Copy the image and press Ctrl+V inside the popup.'
-    );
-  }
-  if (!imgRes.ok) {
-    throw new Error(
-      'Could not fetch image (site may block direct access). Copy it and press Ctrl+V inside the popup.'
-    );
-  }
-  const blob = await imgRes.blob();
-  if (!blob.type.startsWith('image/')) {
-    throw new Error('Selected item is not a supported image.');
-  }
-  if (blob.size > MAX_IMAGE_BYTES) {
-    throw new Error('Image exceeds the 5 MB limit.');
-  }
-
-  const ext =
-    blob.type === 'image/jpeg'
-      ? 'jpg'
-      : blob.type === 'image/webp'
-        ? 'webp'
-        : blob.type === 'image/gif'
-          ? 'gif'
-          : 'png';
-  const fileName = `shared-image.${ext}`;
-
-  const createRes = await fetch(`${API_BASE}/api/clip`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      kind: 'image',
-      text: '',
-      encrypted: false,
-      burnAfterRead: false,
-      ttl: '15m',
-      expectedFiles: 1
-    })
-  });
-  const created = await createRes.json().catch(() => ({}));
-  if (!createRes.ok || !created.code || !created.uploadToken) {
-    throw new Error(created.error || 'Could not start image upload.');
-  }
-
-  const upRes = await fetch(`${API_BASE}/api/clip/${created.code}/file`, {
-    method: 'PUT',
-    headers: {
-      'X-Upload-Token': created.uploadToken,
-      'X-File-Name': encodeURIComponent(fileName),
-      'X-File-Mime': blob.type
-    },
-    body: blob
-  });
-  if (!upRes.ok) {
-    const err = await upRes.json().catch(() => ({}));
-    await fetch(`${API_BASE}/api/clip/${created.code}`, {
-      method: 'DELETE'
-    }).catch(() => {});
-    throw new Error(err.error || 'Image upload failed.');
-  }
-
-  return {
-    code: created.code,
-    kind: 'image',
-    label: fileName,
-    expiresAt: Number(created.expiresAt) || Date.now() + 15 * 60 * 1000,
-    encrypted: false,
-    burnAfterRead: false,
-    shareLink: `${API_BASE}/online-clipboard?code=${created.code}`
-  };
-}
-
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
-    let sent;
-    if (info.menuItemId === 'gt-send-image' && info.srcUrl) {
-      sent = await sendImageFromUrl(info.srcUrl);
+    const device = (await pairs()).find((d) => d.id === info.menuItemId);
+    if (!device && info.menuItemId !== 'once')
+      throw Error('Choose a paired device.');
+    let text =
+        info.selectionText || info.linkUrl || info.pageUrl || tab?.url || '',
+      files = [];
+    if (info.srcUrl && info.mediaType === 'image' && !info.selectionText) {
+      if (!/^https?:/.test(info.srcUrl))
+        throw Error('Paste this image into Relay instead.');
+      const response = await fetch(info.srcUrl, {
+        credentials: 'omit',
+        redirect: 'error'
+      });
+      const blob = await response.blob();
+      if (!response.ok || !/^image\/(png|jpeg|gif|webp)$/.test(blob.type))
+        throw Error('Paste this image into Relay instead.');
+      files = [
+        new File([blob], 'Image.' + blob.type.slice(6), { type: blob.type })
+      ];
+      text = '';
+    }
+    if (device) {
+      await sendPrivate(device, randomID(), text, files, '15m', false);
+      await badge('✓');
     } else {
-      let payload = '';
-      if (info.menuItemId === 'gt-send-selection') {
-        payload = info.selectionText || '';
-      } else if (info.menuItemId === 'gt-send-link') {
-        payload = info.linkUrl || '';
-      } else if (info.menuItemId === 'gt-send-page') {
-        payload = info.pageUrl || tab?.url || '';
-      }
-      payload = String(payload).trim();
-      if (!payload) return;
-      sent = await sendTextClip(payload);
+      const item = await sendPublic(text, files, '15m', false, false);
+      await remember(item);
+      await storage.set('lastSentClip', item, true);
+      await badge('PIN');
+      await chrome.action.openPopup?.().catch(() => {});
     }
-
-    await saveRecentClip(sent);
-    await chrome.action.setBadgeBackgroundColor({ color: '#4D61DA' });
-    await chrome.action.setBadgeText({ text: 'PIN' });
-  } catch (err) {
-    await chrome.storage.session.set({
-      lastError: err instanceof Error ? err.message : 'Failed to send clip.'
+  } catch (e) {
+    await failure(e);
+  }
+});
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'snap') return;
+  try {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true
     });
-    await chrome.action.setBadgeBackgroundColor({ color: '#DC2626' });
-    await chrome.action.setBadgeText({ text: '!' });
+    const source = { id: tab.id, url: tab.url };
+    await showDraft({
+      sourceTab: source,
+      snap: await (await fetch(await Snap.capture(source))).blob()
+    });
+  } catch (e) {
+    await failure(e);
   }
-
-  if (typeof chrome.action.openPopup === 'function') {
-    try {
-      await chrome.action.openPopup();
-    } catch {
-      // Badge stays visible so user can click toolbar icon.
-    }
+});
+async function poll() {
+  await draft();
+  const devices = await pairs();
+  if (!devices.length) return;
+  const results = await Promise.all(
+    devices.map((d) => relay(d, 'status').catch(() => null))
+  );
+  const ids = results.flatMap(
+    (r) =>
+      r?.messages
+        .filter((m) => !m.sent && !m.opened && m.available)
+        .map((m) => m.id) || []
+  );
+  await badge(ids.length ? String(ids.length) : '');
+  const known = (await storage.get('known', true)) || [];
+  if (
+    ids.some((id) => !known.includes(id)) &&
+    (await storage.get('alerts')) &&
+    (await chrome.permissions.contains({ permissions: ['notifications'] }))
+  ) {
+    await chrome.notifications.create('inbox', {
+      type: 'basic',
+      iconUrl: 'icons/icon-128.png',
+      title: 'Toolso.me Relay',
+      message: 'A transfer is waiting in your inbox.'
+    });
   }
+  await storage.set('known', ids, true);
+}
+chrome.alarms.create('inbox', { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === 'inbox') poll().catch(() => {});
+});
+chrome.notifications?.onClicked.addListener(() =>
+  chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?full&inbox') })
+);
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  if (
+    !sender.id ||
+    (sender.tab?.url &&
+      !sender.tab.url.startsWith('chrome-extension://' + sender.id + '/'))
+  )
+    return;
+  navigator.locks
+    .request('relay-connect', async () => {
+      const clients = (await storage.get('clients')) || {};
+      if (msg.action === 'link') {
+        const ticket = await storage.get('connector', true);
+        if (
+          !ticket ||
+          ticket.until < Date.now() ||
+          ticket.secret !== msg.secret ||
+          typeof msg.name !== 'string'
+        )
+          return {};
+        await storage.set('connector', null, true);
+        const grant = randomID();
+        clients[sender.id] = { name: msg.name.slice(0, 60), grant };
+        await storage.set('clients', clients);
+        return { grant };
+      }
+      const client = clients[sender.id];
+      if (msg.action !== 'draft' || !client || msg.grant !== client.grant)
+        return {};
+      const files = [];
+      if (msg.data) {
+        if (
+          msg.data.length > 7100000 ||
+          !/^data:image\/(png|jpeg|webp|gif);base64,/.test(msg.data)
+        )
+          return {};
+        const b = await (await fetch(msg.data)).blob();
+        files.push(new File([b], 'Image.' + b.type.slice(6), { type: b.type }));
+      }
+      const text = typeof msg.text === 'string' ? msg.text : '';
+      validate(text, files);
+      await showDraft({ text, files, source: client.name });
+      return { ok: true };
+    })
+    .then(reply, () => reply({}));
+  return true;
 });
