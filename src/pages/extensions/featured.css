@@ -1,4 +1,5 @@
 .ext-feature {
+  --hub-primary: #5261dd;
   container-type: inline-size;
   isolation: isolate;
   position: relative;
@@ -446,4 +447,44 @@
 }
 .ext-feature[data-dark='true'] .ext-timing i {
   background: #fff;
+}
+
+.ext-feature[data-home='true'] {
+  margin: 18px 0 0;
+}
+.ext-slide[data-product='board'] {
+  --accent: #493ed5;
+  --title: #242158;
+  --body: #474079;
+  --glow: #baafff;
+  --tint: #f6f6ff;
+  --base: #e6e4ff;
+}
+.ext-feature[data-home='true'] .ext-scene {
+  object-fit: contain;
+  height: clamp(215px, 24cqw, 292px);
+}
+.ext-feature[data-home='true'] .ext-scene[data-popup='true'] {
+  width: auto;
+  max-width: 100%;
+  justify-self: center;
+  border-radius: 12px;
+  box-shadow: 0 15px 36px #1c27762b;
+}
+.ext-feature[data-home='true'] .ext-slide {
+  padding-block: 26px 36px;
+}
+.ext-feature[data-home='true'] .ext-dock {
+  max-width: 300px;
+}
+@container (max-width:675px) {
+  .ext-feature[data-home='true'] .ext-scene {
+    height: 190px;
+  }
+  .ext-feature[data-home='true'] .ext-dock {
+    max-width: 235px;
+  }
+  .ext-feature[data-home='true'] .ext-slide {
+    padding-block: 20px 32px;
+  }
 }

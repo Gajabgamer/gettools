@@ -2,7 +2,7 @@ import {stickyPlayer} from './sticky-player.js';
 import { tables } from './tables.js';
 import { journal } from './journal.js';
 import { ownerRoute } from './owner.js';
-import { downloadEvent } from './download-event.mjs';
+import { discoveryEvent,downloadEvent } from './download-event.mjs';
 import { servePage } from './domains.js';
 import { boardPath } from './board-route.mjs';
 import { notesRoute, privateDesk } from './notes.js';
@@ -108,6 +108,8 @@ const EXTENSION_ZIP_TO_SLUG = new Map([
   ['/downloads/toolsome-pagelens-extension.zip', 'page-lens'],
   ['/downloads/toolsome-mockgen-extension.zip', 'mock-gen']
 ]);
+
+const extensionSlugs = new Set(EXTENSION_ZIP_TO_SLUG.values());
 
 function getStatsStub(env) {
   const id = env.CLIP_STORE.idFromName('stats:extensions');
@@ -220,6 +222,16 @@ export default {
         console.warn('journal_read_failed');
       }
     }
+    if (pathname === '/api/stats/discovery') {
+      if (!allowRate(request.headers.get('CF-Connecting-IP'), 'discovery', 120, 60000)) return jsonRes(429,{});
+      const event = await discoveryEvent(request,extensionSlugs);
+      if (!event) return jsonRes(400,{});
+      ctx.waitUntil(getStatsStub(env).fetch('https://clip.internal/internal/stats/discovery',{
+        method:'POST',body:JSON.stringify(event)
+      }).catch(()=>console.warn('extension_discovery_failed')));
+      return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
+    }
+
     // Public read-only extension download counts
     if (request.method === 'GET' && pathname === '/api/stats/extensions') {
       const stub = getStatsStub(env);

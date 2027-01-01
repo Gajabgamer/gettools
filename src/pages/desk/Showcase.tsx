@@ -11,6 +11,7 @@ import {
   CalendarTodayOutlined
 } from '@mui/icons-material';
 import './showcase.css';
+import { FeaturedCarousel } from '../extensions/FeaturedCarousel';
 export function ProductIcon({ board }: { board: boolean }) {
   return (
     <svg
@@ -188,7 +189,11 @@ export function DeskPreview() {
                 aria-pressed={done[i]}
                 onClick={() => check(done.map((d, j) => (j === i ? !d : d)))}
               >
-                {done[i] ? <CheckCircleOutlineRounded /> : <RadioButtonUncheckedRounded />}
+                {done[i] ? (
+                  <CheckCircleOutlineRounded />
+                ) : (
+                  <RadioButtonUncheckedRounded />
+                )}
                 {v}
               </button>
             ))}
@@ -209,73 +214,34 @@ export function DeskPreview() {
   );
 }
 export function WorkspaceFeatures() {
-  const [desk, show] = useState(false),
-    dark = useTheme().palette.mode === 'dark';
+  const dark = useTheme().palette.mode === 'dark';
   return (
-    <div className="ws" data-night={dark}>
-      <div className="ws-features">
-        {products.map(([path, title, caption], i) => (
-          <article key={path}>
-            <Link to={'/' + path}>
-              <Mini n={i} />
-              <strong>
-                {title}
-                <ArrowForwardRounded />
-              </strong>
-              <span>{caption}</span>
-            </Link>
-          </article>
-        ))}
-      </div>
-      <section className="ws-strip">
-        <div>
-          <div className="ws-switch">
-            {[false, true].map((v) => (
-              <button
-                key={String(v)}
-                aria-pressed={desk === v}
-                onClick={() => show(v)}
-              >
-                <ProductIcon board={!v} />
-                {v ? 'Desk' : 'Board'}
-              </button>
-            ))}
-          </div>
-          <h2>
-            {desk ? 'A place to start your day' : 'From a rough idea to a plan'}
-          </h2>
-          <p>
-            {desk
-              ? 'Pick your next task, find a note or start a focus session.'
-              : 'Draw a connection, move a sticky note or start with a template.'}
-          </p>
-          <Link to={desk ? '/desk' : '/online-whiteboard'}>
-            Explore {desk ? 'Desk' : 'Board'} <ArrowForwardRounded />
-          </Link>
+    <>
+      {' '}
+      <div className="ws" data-night={dark}>
+        <div className="ws-features">
+          {products.map(([path, title, caption], i) => (
+            <article key={path}>
+              <Link to={'/' + path}>
+                <Mini n={i} />
+                <strong>
+                  {title}
+                  <ArrowForwardRounded />
+                </strong>
+                <span>{caption}</span>
+              </Link>
+            </article>
+          ))}
         </div>
-        {desk ? (
-          <DeskPreview />
-        ) : (
-          <div className="ws-sample">
-            <span>Collect ideas</span>
-            <span>Plan the trip</span>
-            <span>Share route</span>
-            <svg viewBox="0 0 420 180" preserveAspectRatio="none">
-              <path
-                d="M99 46Q195 0 213 108T339 73M321 83L339 73L343 92"
-                fill="none"
-                stroke="#656ade"
-                strokeWidth="3"
-              />
-            </svg>
-          </div>
-        )}
-      </section>
-      <div className="ws-more">
-        <Link to="/extensions">Browser extensions</Link>
-        <Link to="/tables">Tables</Link>
-        <Link to="/blog">Blog</Link>
       </div>
-    </div>
+      <FeaturedCarousel home />
+      <div className="ws" data-night={dark}>
+        <div className="ws-more">
+          <Link to="/extensions">Browser extensions</Link>
+          <Link to="/tables">Tables</Link>
+          <Link to="/blog">Blog</Link>
+        </div>
+      </div>
+    </>
   );
 }

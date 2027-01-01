@@ -221,6 +221,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '4. Hosting, Logs, and External Requests',
         paragraphs: [
+          'We count extension recommendations seen and opened, product views, download clicks and successful ZIP requests. We group these events by date, product, placement, referral category and country. The report contains no clipboard text, files, note content or search terms. A random token in session storage helps avoid counting repeat downloads. These counts do not measure installs.',
           'Like most websites, our hosting and content delivery network (Cloudflare Workers and Static Assets) automatically processes standard technical request information when your browser loads pages or assets. This may include IP address, browser type, operating system, referring URL, requested path, and timestamp for security, reliability, and abuse prevention.',
           'Some tools may fetch open-source fonts, icons, or WebAssembly runtime files from standard public CDNs when a tool is opened. No user file contents are transmitted in those requests.'
         ]

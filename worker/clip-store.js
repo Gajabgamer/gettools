@@ -368,6 +368,18 @@ export class ClipStore extends DurableObject {
       return ownerAction(request, this.ctx.storage, this.env);
     }
 
+    if (request.method==='POST' && url.pathname==='/internal/stats/discovery'){
+      const {slug,stage,via,country,source}=await request.json();
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS ext_discovery (
+        day TEXT,slug TEXT,via TEXT,source TEXT,country TEXT,stage TEXT,events INTEGER,
+        PRIMARY KEY(day,slug,via,source,country,stage)
+      )`);
+      this.sql.exec(`INSERT INTO ext_discovery VALUES(date('now'),?,?,?,?,?,1)
+        ON CONFLICT(day,slug,via,source,country,stage)
+        DO UPDATE SET events=events+1`,slug,via,source,country,stage);
+      return new Response(null,{status:204});
+    }
+
     // 6. Extension download stats (singleton stats:extensions DO; never expires)
     if (request.method === 'POST' && url.pathname === '/internal/stats/inc') {
       const body = await request.json().catch(() => ({}));

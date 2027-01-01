@@ -1,0 +1,62 @@
+{
+  "online-clipboard": {
+    "title": "Online Clipboard extension for Chrome",
+    "heading": "Send a link to your phone without switching tabs.",
+    "description": "Right-click a link, select text or paste a screenshot into the popup. Open Online Clipboard on your other device and enter the six-digit PIN."
+  },
+  "tables": {
+    "title": "Tables extension for web tables",
+    "heading": "Take a table from a webpage to Excel.",
+    "description": "Select a table on the page and open it in Tables. Clean the columns, compare rows and export a spreadsheet."
+  },
+  "smart-tab": {
+    "title": "SmartTab link and tab manager",
+    "heading": "Pick up a set of tabs on another device.",
+    "description": "Collect your research tabs into a TabShelf pack. Use a PIN to open them elsewhere, or export the list as Markdown or CSV."
+  },
+  "quick-snap": {
+    "title": "QuickSnap screenshot extension",
+    "heading": "Share just the part of the screen that matters.",
+    "description": "Capture the visible part of a tab, crop to the section you need and cover private details before copying the screenshot."
+  },
+  "quick-resize": {
+    "title": "QuickResize image compressor for Chrome",
+    "heading": "Make a photo fit the upload limit.",
+    "description": "Choose a photo and set a target size or dimensions for your form. Save a smaller copy or convert WebP to JPG or PNG."
+  },
+  "plain-paste": {
+    "title": "PlainPaste text cleaner for Chrome",
+    "heading": "Make copied text easy to paste.",
+    "description": "Paste a paragraph from a PDF to repair broken lines. Strip formatting, normalize quotes and copy the cleaned text back into your document."
+  },
+  "clean-read": {
+    "title": "CleanRead reader mode for Chrome",
+    "heading": "Get a quieter view of an article.",
+    "description": "Open an article in reader mode and choose a light, sepia or dark page. Keep a Markdown copy or print a clean PDF."
+  },
+  "quick-cite": {
+    "title": "QuickCite citation generator for Chrome",
+    "heading": "Turn an open tab into a citation.",
+    "description": "Check the page title, author and publication date before copying the reference in APA, MLA, Chicago, IEEE or BibTeX format."
+  },
+  "secret-scrub": {
+    "title": "SecretScrub redaction extension",
+    "heading": "Review a log before sharing it.",
+    "description": "Paste a snippet to flag likely secrets and personal details locally. Check the redacted copy carefully before sending it."
+  },
+  "dev-lens": {
+    "title": "DevLens JSON formatter for Chrome",
+    "heading": "Read a JSON response without leaving your tab.",
+    "description": "Paste JSON into the toolbar popup to format, validate or minify it. Convert a Unix timestamp or pick a color from the page."
+  },
+  "page-lens": {
+    "title": "PageLens SEO inspector for Chrome",
+    "heading": "Check a page before you publish it.",
+    "description": "Review the title, description, canonical URL, headings and image alt text. Copy the findings as a Markdown report."
+  },
+  "mock-gen": {
+    "title": "MockGen sample data generator",
+    "heading": "Fill a prototype with sample data.",
+    "description": "Generate fictional users for a table, copy a batch of UUIDs or add placeholder text. Export records as JSON or CSV."
+  }
+}

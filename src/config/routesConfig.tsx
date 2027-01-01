@@ -1,4 +1,5 @@
 import { RouteObject } from 'react-router-dom';
+import extensionPages from '../data/extensionPages.json';
 import { lazy } from 'react';
 import { USE_CASES } from '../data/useCases';
 import { INFO_PAGES } from '../data/legalPages';
@@ -26,6 +27,9 @@ const BlogIndexPage = lazy(() => import('../pages/blog'));
 const BlogPostPage = lazy(() => import('../pages/blog/post'));
 const OnlineClipboardPage = lazy(() => import('../pages/online-clipboard'));
 const TablesPage = lazy(() => import('../pages/tables'));
+const ExtensionProduct = lazy(
+  () => import('../pages/extensions/ExtensionProduct')
+);
 const ExtensionsPage = lazy(() => import('../pages/extensions'));
 
 const StickyNotesPreview = lazy(
@@ -57,6 +61,12 @@ const routes: RouteObject[] = [
     path: '/extensions/desk',
     element: <ExtensionsPage />
   },
+  ...Object.keys(extensionPages).map((slug) => ({
+    path: '/extensions/' + slug,
+    element: (
+      <ExtensionProduct key={slug} slug={slug as keyof typeof extensionPages} />
+    )
+  })),
   {
     path: '/extensions/timer',
     element: <TimerPage />
