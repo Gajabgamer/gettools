@@ -25,7 +25,8 @@ import {
   toggleBookmarked
 } from '@utils/bookmark';
 import { getCategoryAccent } from 'config/uiConfig';
-import { FEATURED_TOOLS } from 'config/featuredTools';
+import { discover } from 'lib/extensionDiscovery';
+import { FEATURED_TOOLS, EXTENSION_RESULTS } from 'config/featuredTools';
 
 import { EmptyState } from '../experience/Feedback';
 interface SearchResultItem {
@@ -70,14 +71,19 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
     }
   }, [open]);
 
-  const totalToolCount = tools.length + FEATURED_TOOLS.length;
+  const totalToolCount =
+    tools.length + FEATURED_TOOLS.length + EXTENSION_RESULTS.length;
 
   const results = useMemo<SearchResultItem[]>(() => {
     const trimmed = query.trim().toLowerCase();
     const tokens = trimmed.split(/\s+/).filter(Boolean);
 
-    const featuredMatches: SearchResultItem[] = FEATURED_TOOLS.filter(
-      (item) => {
+    const featuredMatches: SearchResultItem[] = [
+      ...FEATURED_TOOLS.filter((item) => item.path !== 'extensions'),
+      ...(trimmed ? EXTENSION_RESULTS : []),
+      ...FEATURED_TOOLS.filter((item) => item.path === 'extensions')
+    ]
+      .filter((item) => {
         if (tokens.length === 0) return true;
         const haystack = [
           item.name,
@@ -88,16 +94,16 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
           .join(' ')
           .toLowerCase();
         return tokens.every((tok) => haystack.includes(tok));
-      }
-    ).map((item) => ({
-      path: item.path,
-      title: item.name,
-      description: item.shortDescription,
-      icon: item.icon,
-      category: item.category,
-      categoryLabel: item.categoryLabel,
-      badge: item.badge
-    }));
+      })
+      .map((item) => ({
+        path: item.path,
+        title: item.name,
+        description: item.shortDescription,
+        icon: item.icon,
+        category: item.category,
+        categoryLabel: item.categoryLabel,
+        badge: item.badge
+      }));
 
     const matched: SearchResultItem[] = filterTools(tools, query, [], t).map(
       (tool) => ({
@@ -120,7 +126,13 @@ export default function CommandSearch({ open, onClose }: CommandSearchProps) {
   const selectTool = (path: string) => {
     if (path === 'tables' || path === '/tables')
       return window.location.assign('/tables');
-    navigate(path.startsWith('/') ? path : `/${path}`);
+    if (path.startsWith('extensions/'))
+      discover('open', path.slice('extensions/'.length), 'search');
+    navigate(path.startsWith('/') ? path : `/${path}`, {
+      state: path.startsWith('extensions/')
+        ? { placement: 'search' }
+        : undefined
+    });
     onClose();
   };
 

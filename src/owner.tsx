@@ -49,6 +49,10 @@ type Row = {
 };
 type Report = {
   rows: Row[];
+  discovery?: (Omit<Row, 'downloads'> & {
+    stage: 'view' | 'open' | 'detail' | 'intent';
+    events: number;
+  })[];
   totals: Pick<Row, 'slug' | 'downloads'>[];
   asOf: string;
   expires: number;
@@ -64,6 +68,13 @@ const label = (key: Field, value: string) => {
     return /^[A-Z]{2}$/.test(value) ? countries.of(value) || value : 'Unknown';
   const labels: Record<string, string> = {
     hub: 'Extension hub',
+    home: 'Homepage',
+    developer: 'Developer tools',
+    screenshot: 'Screenshot tools',
+    text: 'Text tools',
+    image: 'Image tools',
+    product: 'Product page',
+    search: 'Site search',
     clipboard: 'Online Clipboard',
     'direct-or-unknown': 'Direct or unknown',
     'other-referral': 'Other referrals',
@@ -130,7 +141,7 @@ const titles = {
   slug: 'Extensions',
   country: 'Countries',
   source: 'Traffic sources',
-  via: 'Download pages'
+  via: 'Download placements'
 };
 function Dashboard({ report }: { report: Report }) {
   const [period, change] = useState('Daily');
@@ -149,6 +160,24 @@ function Dashboard({ report }: { report: Report }) {
       fields.every((k) => !filter[k] || filter[k] === r[k])
   );
   const current = within.filter((r) => r.day >= start);
+  const journey = new Map<string, number[]>();
+  function add(via: string, col: number, n: number) {
+    const line = journey.get(via) ?? [0, 0, 0, 0, 0];
+    line[col] += n;
+    journey.set(via, line);
+  }
+  for (const row of report.discovery ?? []) {
+    if (
+      row.day >= start &&
+      fields.every((k) => !filter[k] || filter[k] === row[k])
+    )
+      add(
+        row.via,
+        { view: 0, open: 1, detail: 2, intent: 3 }[row.stage],
+        row.events
+      );
+  }
+  for (const row of current) add(row.via, 4, row.downloads);
   const count = total(current);
   const previous = total(within) - count;
   const previousLabel =
@@ -395,6 +424,76 @@ function Dashboard({ report }: { report: Report }) {
           <Typography mt={1} sx={muted}>
             The current month is still in progress.
           </Typography>
+        )}
+      </Card>
+      <Card sx={panel}>
+        <Typography variant="h6" component="h2" fontSize={18}>
+          Extension discovery
+        </Typography>
+        <Typography sx={muted}>
+          Events by placement. Direct visits can skip steps. ZIPs served include
+          earlier downloads and exclude repeat requests.
+        </Typography>
+        {journey.size ? (
+          <Box
+            sx={{
+              overflowX: 'auto',
+              mt: 1,
+              '& table': {
+                width: '100%',
+                borderCollapse: 'collapse',
+                textAlign: 'right',
+                fontVariantNumeric: 'tabular-nums'
+              },
+              '& td,& th': {
+                p: 1,
+                fontSize: 14,
+                whiteSpace: 'nowrap',
+                borderBottom: '1px solid',
+                borderColor: 'divider'
+              },
+              '& th:first-of-type': { textAlign: 'left' }
+            }}
+          >
+            <table aria-label="Extension discovery by placement">
+              <thead>
+                <tr>
+                  {[
+                    'Placement',
+                    'Seen',
+                    'Clicked',
+                    'Details opened',
+                    'Download clicks',
+                    'ZIPs served'
+                  ].map((title) => (
+                    <th scope="col" key={title}>
+                      {title}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...journey].map(([via, line]) => (
+                  <tr key={via}>
+                    <th scope="row">
+                      <Button
+                        size="small"
+                        sx={{ textTransform: 'none' }}
+                        onClick={() => update('via', via)}
+                      >
+                        {label('via', via)}
+                      </Button>
+                    </th>
+                    {line.map((n, i) => (
+                      <td key={i}>{fmt(n)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Box>
+        ) : (
+          <Typography sx={muted}>No activity in this period.</Typography>
         )}
       </Card>
       <Box

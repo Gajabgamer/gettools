@@ -7,6 +7,7 @@ import {
   Typography,
   useTheme
 } from '@mui/material';
+import ExtensionOffer, { toolOffer } from './ExtensionOffer';
 import ToolBreadcrumb from './ToolBreadcrumb';
 import { Icon, IconifyIcon } from '@iconify/react';
 import { getToolsByCategory } from '@tools/index';
@@ -36,6 +37,7 @@ export default function ToolHeader({
   path
 }: ToolHeaderProps) {
   const theme = useTheme();
+  const offer = toolOffer(path);
   const accent = getCategoryAccent(type, theme.palette.mode === 'dark');
   const { t } = useTranslation();
   const [examplesVisible, setExamplesVisible] = useState(false);
@@ -155,6 +157,7 @@ export default function ToolHeader({
             title={title}
             message={buildToolShareMessage(title, description)}
           />
+          {offer && <ExtensionOffer slug={offer} />}
           {examplesVisible && (
             <Button
               size="small"

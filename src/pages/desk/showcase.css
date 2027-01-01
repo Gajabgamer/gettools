@@ -109,7 +109,6 @@
 .ws-features a:hover .ws-mini > g {
   transform: translateY(-2px) scale(1.03);
 }
-.ws-strip,
 .ws-hero {
   display: grid;
   grid-template-columns: 40fr 60fr;
@@ -128,9 +127,7 @@
   margin: 38px 0 18px;
   line-height: 1.2;
 }
-.ws-strip h2 {
-  margin: 18px 0 10px;
-}
+
 .ws p {
   color: var(--sub);
   font-size: 15px;
@@ -187,7 +184,6 @@
 .ws button:hover:not(.MuiButtonBase-root) {
   color: var(--accent);
 }
-.ws-sample,
 .ws-presets svg:not(.MuiSvgIcon-root),
 .ws-canvas {
   position: relative;
@@ -196,43 +192,6 @@
   background-size: 16px 16px;
   overflow: hidden;
   border-radius: 12px;
-}
-.ws-sample {
-  height: 232px;
-}
-.ws-sample > svg {
-  width: 100%;
-  height: 100%;
-}
-.ws-sample > span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 30%;
-  height: 40%;
-  padding: 6px;
-  text-align: center;
-  top: 13%;
-  left: 6%;
-  transform: rotate(-5deg);
-  font-size: clamp(12px, 1.1vw, 17px);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: #343041;
-  border-radius: 8px;
-  background: #ffe497;
-  box-shadow: 0 7px 10px #29335311;
-}
-.ws-sample > span:nth-child(2) {
-  background: #a9eacd;
-  top: 51%;
-  left: 35%;
-  transform: rotate(3deg);
-}
-.ws-sample > span:nth-child(3) {
-  background: #ffc6da;
-  left: 65%;
-  transform: rotate(5deg);
 }
 .ws-page {
   margin: 12px auto 60px;
@@ -262,8 +221,7 @@
   min-height: 42px;
   text-transform: none;
 }
-.ws-hero > *,
-.ws-strip > * {
+.ws-hero > * {
   min-width: 0;
 }
 .ws-stage {
@@ -392,8 +350,7 @@
   max-width: 70ch;
 }
 @media (max-width: 1130px) {
-  .ws-hero,
-  .ws-strip {
+  .ws-hero {
     grid-template-columns: 1fr;
   }
   .ws-stage {
@@ -420,7 +377,6 @@
     flex: 0 0 min(79%, 272px);
     scroll-snap-align: start;
   }
-  .ws-strip,
   .ws-hero {
     padding: 16px;
     gap: 20px;
@@ -479,4 +435,15 @@
   .ws-mini > g {
     transition: none;
   }
+}
+
+.workspace-addons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ws .workspace-addons a:not(.MuiButtonBase-root) {
+  font-size: 13px;
+  color: inherit;
 }

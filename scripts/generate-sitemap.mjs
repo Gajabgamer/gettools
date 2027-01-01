@@ -32,6 +32,7 @@ const routes = new Set([
   '/extensions/sticky-notes',
   '/extensions/to-do',
   '/extensions/timer',
+  ...Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT,'src/data/extensionPages.json'),'utf8'))).map(slug=>'/extensions/'+slug),
   '/guides',
   '/blog',
   '/about',

@@ -1,3 +1,4 @@
+import { usePromotion, useProductView } from 'lib/extensionDiscovery';
 import { markDownload } from 'lib/extensionDownload';
 import React, { useEffect, useState } from 'react';
 import {
@@ -104,12 +105,18 @@ function ExtensionStoreCard({
 }) {
   const theme = useTheme();
   const accent = getCategoryAccent(ext.accentCategory, isDark);
+  const ref = React.useRef<HTMLButtonElement>(null);
+  const promo = usePromotion(ext.slug, 'hub', ref);
 
   return (
     <Box
       component="button"
       type="button"
-      onClick={() => onSelect(ext)}
+      ref={ref}
+      onClick={(e) => {
+        promo(e);
+        onSelect(ext);
+      }}
       sx={{
         all: 'unset',
         boxSizing: 'border-box',
@@ -284,6 +291,7 @@ export default function ExtensionsPage() {
   const isDark = theme.palette.mode === 'dark';
   const location = useLocation();
   const navigate = useNavigate();
+  const deskPlacement = location.state?.placement === 'home' ? 'home' : 'desk';
   const desk = location.pathname.replace(/\/$/, '') === '/extensions/desk';
   const canonicalUrl = buildCanonicalUrl(
     desk ? '/extensions/desk' : '/extensions'
@@ -307,9 +315,10 @@ export default function ExtensionsPage() {
   const selected = product
     ? undefined
     : LIVE_EXTENSIONS.find((item) => item.slug === searchParams.get('ext'));
+  const selectedVia = useProductView(selected?.slug, 'hub');
   const openDetails = (item: ExtensionItem) => {
     if (item.group === 'desk') {
-      navigate('/extensions/' + item.slug);
+      navigate('/extensions/' + item.slug, { state: { placement: 'hub' } });
       return;
     }
     const next = new URLSearchParams(searchParams);
@@ -577,6 +586,7 @@ export default function ExtensionsPage() {
                     <Button
                       component={Link}
                       to={'/extensions/' + slug}
+                      state={{ placement: deskPlacement }}
                       aria-label={'Explore ' + title + ' and try the demo'}
                       sx={{
                         mr: 'auto',
@@ -596,7 +606,7 @@ export default function ExtensionsPage() {
                       download={ext.zipFile}
                       title={'Download ' + title + ' ZIP'}
                       aria-label={'Download ' + title + ' ZIP'}
-                      onClick={(ev) => markDownload(ev, 'desk')}
+                      onClick={(ev) => markDownload(ev, deskPlacement)}
                     >
                       <DownloadRounded />
                     </IconButton>
@@ -871,12 +881,28 @@ export default function ExtensionsPage() {
                         variant="h2"
                         sx={{ fontSize: '1.25rem', fontWeight: 700, mb: 0.4 }}
                       >
-                        {productName(selected.name)}
+                        <Box
+                          component={Link}
+                          to={'/extensions/' + selected.slug}
+                          state={{ placement: 'hub' }}
+                          title="View product page"
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 0.6,
+                            textDecoration: 'none',
+                            color: 'inherit',
+                            '&:hover': { color: 'primary.main' }
+                          }}
+                        >
+                          {productName(selected.name)}
+                          <ArrowForwardRounded fontSize="small" />
+                        </Box>
                       </Typography>
                       <Publisher />
                     </Box>
                     <ShareButton
-                      path={`/extensions?ext=${selected.slug}`}
+                      path={`/extensions/${selected.slug}`}
                       title={selected.name}
                       variant="icon"
                       message={buildExtensionShareMessage(
@@ -951,7 +977,7 @@ export default function ExtensionsPage() {
                   fullWidth
                   size="large"
                   onClick={(event) => {
-                    markDownload(event, 'hub');
+                    markDownload(event, selectedVia);
                     setTimeout(() => refreshStats((n) => n + 1), 1800);
                   }}
                   startIcon={<DownloadRounded fontSize="small" />}

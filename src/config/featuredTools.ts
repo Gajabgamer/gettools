@@ -11,6 +11,24 @@ export interface FeaturedToolEntry {
   keywords: string[];
 }
 
+export const EXTENSION_RESULTS: FeaturedToolEntry[] = LIVE_EXTENSIONS.map(
+  (item) => ({
+    path: 'extensions/' + item.slug,
+    name: item.name.replace('Toolso.me ', '') + ' extension',
+    shortDescription: item.tagline,
+    icon: item.icon,
+    category: 'extensions',
+    categoryLabel: 'Extension',
+    keywords: [
+      item.slug.replaceAll('-', ' '),
+      'chrome',
+      'edge',
+      'brave',
+      'browser',
+      ...item.features
+    ]
+  })
+);
 export const FEATURED_TOOLS: FeaturedToolEntry[] = [
   {
     path: 'online-clipboard',

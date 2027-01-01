@@ -115,9 +115,13 @@ export async function ownerAction(request, store, env) {
           )
           .toArray()
       : [];
+    const discovery=sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ext_discovery'").toArray().length
+      ? sql.exec("SELECT day,slug,via,source,country,stage,events FROM ext_discovery WHERE day>=date('now','start of month','-23 months') ORDER BY day").toArray()
+      : [];
     const totals = sql.exec('SELECT slug,downloads FROM ext_stats').toArray();
     return reply({
       rows,
+      discovery,
       totals,
       asOf: new Date().toISOString(),
       expires

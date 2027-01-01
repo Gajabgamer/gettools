@@ -9,18 +9,10 @@ import {
 import { useMediaQuery, useTheme } from '@mui/material';
 import { LIVE_EXTENSIONS } from '../../data/extensions';
 import './featured.css';
+import { usePromotion } from 'lib/extensionDiscovery';
 
-export function toolbarIcon(slug: string) {
-  const format =
-    slug === 'timer' ||
-    slug === 'to-do' ||
-    slug === 'tables' ||
-    slug === 'sticky-notes'
-      ? 'svg'
-      : 'png';
-  return `/images/extensions/icons/${slug}.${format}`;
-}
-
+import { toolbarIcon } from 'lib/toolbarIcon';
+export { toolbarIcon };
 // Keep editorial order independent of release order.
 const lineup = [
   {
@@ -61,7 +53,7 @@ const lineup = [
 ];
 
 const dock = LIVE_EXTENSIONS.filter((item) => item.group !== 'desk');
-const featured = lineup
+const hub = lineup
   .filter((item) => LIVE_EXTENSIONS.some((ext) => ext.slug === item.slug))
   .map((item) => ({
     ...item,
@@ -76,7 +68,57 @@ const featured = lineup
     href: '#extension-catalog'
   });
 
-export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
+const homeSlides = [
+  {
+    slug: 'online-clipboard',
+    name: 'Clipboard extension',
+    title: 'Copy here. Paste anywhere.',
+    description:
+      'Right-click a link or send a screenshot to your phone without leaving the tab.',
+    href: '/extensions/online-clipboard'
+  },
+  {
+    slug: 'sticky-notes',
+    name: 'Sticky Notes',
+    title: 'Leave a thought on any webpage.',
+    description: 'Pin a reminder to a page and find it there when you return.',
+    href: '/extensions/sticky-notes'
+  },
+  {
+    slug: 'board',
+    name: 'Board',
+    title: 'Give your ideas room.',
+    description:
+      'Sketch a route, group sticky notes and connect the pieces on one canvas.',
+    href: '/online-whiteboard'
+  },
+  {
+    slug: 'to-do',
+    name: 'To-Do & Timer',
+    title: 'Plan your day. Find your focus.',
+    description:
+      'Break a task into steps and start a focus session from your toolbar.',
+    href: '/extensions/desk'
+  },
+  {
+    slug: 'catalog',
+    name: 'Browser extensions',
+    title: LIVE_EXTENSIONS.length + ' upgrades for your browser.',
+    description:
+      'Capture a page, resize a photo or tidy up copied text in a few clicks.',
+    href: '/extensions'
+  }
+];
+export function FeaturedCarousel({
+  dialogOpen = false,
+  home = false
+}: {
+  dialogOpen?: boolean;
+  home?: boolean;
+}) {
+  const featured = home ? homeSlides : hub;
+  const placement = home ? 'home' : 'hub';
+
   const dark = useTheme().palette.mode === 'dark';
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const root = useRef<HTMLElement>(null);
@@ -97,6 +139,8 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
   });
   const [announcement, announce] = useState('');
   const count = featured.length;
+  const current = featured[index].slug;
+  const promo = usePromotion(current, placement, root, !dialogOpen);
   const stopped =
     reduced ||
     dialogOpen ||
@@ -168,12 +212,15 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
   return (
     <section
       className="ext-feature"
+      data-home={home}
       ref={root}
       data-dark={dark}
       data-paused={stopped}
       data-direction={direction}
       aria-roledescription="carousel"
-      aria-label="Featured extensions"
+      aria-label={
+        home ? 'Featured tools and extensions' : 'Featured extensions'
+      }
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') update({ hover: true });
       }}
@@ -219,6 +266,7 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
         onTouchEnd={endTouch}
         onClickCapture={(e) => {
           if (swiped.current && e.detail > 0) e.preventDefault();
+          else if ((e.target as Element).closest('a')) promo(e);
         }}
       >
         {featured.map((item, i) => (
@@ -265,7 +313,12 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
                   {dock.map((ext) => (
                     <Link
                       key={ext.slug}
-                      to={'/extensions?ext=' + ext.slug}
+                      to={
+                        home
+                          ? '/extensions/' + ext.slug
+                          : '/extensions?ext=' + ext.slug
+                      }
+                      state={{ placement }}
                       tabIndex={i === index ? 0 : -1}
                       draggable={false}
                       title={ext.name}
@@ -287,6 +340,7 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
                 <Link
                   className="ext-story"
                   to={item.href}
+                  state={{ placement }}
                   ref={(el) => {
                     links.current[i] = el;
                   }}
@@ -301,23 +355,37 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
                       width="32"
                       height="32"
                       alt=""
-                      src={toolbarIcon(item.slug)}
+                      src={
+                        item.slug === 'board'
+                          ? '/images/desk/app.svg'
+                          : toolbarIcon(item.slug)
+                      }
                     />
                     {item.name}
                   </span>
                   <h2>{item.title}</h2>
                   <p>{item.description}</p>
                   <strong>
-                    Explore {item.name} <ArrowForwardRounded />
+                    {home && item.slug === 'online-clipboard'
+                      ? 'Get the extension'
+                      : 'Explore ' + item.name}{' '}
+                    <ArrowForwardRounded />
                   </strong>
                 </Link>
                 <img
                   className="ext-scene"
+                  data-popup={home && item.slug === 'online-clipboard'}
                   width="470"
                   height="300"
                   draggable={false}
                   alt=""
-                  src={'/images/extensions/featured/' + item.slug + '.svg'}
+                  src={
+                    item.slug === 'board'
+                      ? '/images/desk/online-whiteboard.png'
+                      : home && item.slug === 'online-clipboard'
+                        ? '/images/extensions/featured/clipboard-popup.png'
+                        : '/images/extensions/featured/' + item.slug + '.svg'
+                  }
                 />
               </>
             )}
@@ -329,7 +397,7 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
           <button
             className="ext-prev"
             type="button"
-            aria-label="Previous extension"
+            aria-label={home ? 'Previous slide' : 'Previous extension'}
             onClick={() => advance(-1)}
           >
             <ArrowBackIosNewRounded />
@@ -337,7 +405,7 @@ export function FeaturedCarousel({ dialogOpen }: { dialogOpen: boolean }) {
           <button
             className="ext-next"
             type="button"
-            aria-label="Next extension"
+            aria-label={home ? 'Next slide' : 'Next extension'}
             onClick={() => advance(1)}
           >
             <ArrowForwardIosRounded />

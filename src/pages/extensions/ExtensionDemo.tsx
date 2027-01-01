@@ -1,4 +1,5 @@
 import React from 'react';
+import { useProductView } from 'lib/extensionDiscovery';
 import { Box, Button, useTheme } from '@mui/material';
 import {
   CloudSyncOutlined,
@@ -34,6 +35,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
   const product = card.name;
   const section = timer ? 'timer' : todo ? 'tasks' : 'notes';
   const zip = meta[slug];
+  const placement = useProductView(slug);
   const description = timer
     ? 'Start a focus session, count down or time a lap from your toolbar.'
     : todo
@@ -126,9 +128,9 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
             </p>
           )}
           <p>
-            On your phone, sign in to{' '}
-            <a href={'/desk/app#' + section}>Desk</a> with the same
-            passkey and open {timer ? 'Timer' : todo ? 'To-Do' : 'Notes'}.
+            On your phone, sign in to <a href={'/desk/app#' + section}>Desk</a>{' '}
+            with the same passkey and open{' '}
+            {timer ? 'Timer' : todo ? 'To-Do' : 'Notes'}.
           </p>
         </>
       )
@@ -247,7 +249,7 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
             size="small"
             href={zip.downloadUrl}
             download={zip.zipFile}
-            onClick={(event) => markDownload(event, 'product')}
+            onClick={(event) => markDownload(event, placement)}
             startIcon={<DownloadRounded />}
           >
             Download ZIP
@@ -256,7 +258,9 @@ export default function ExtensionDemo({ slug, onReset, children }: Props) {
             variant="outlined"
             size="small"
             href={board ? '/board' : '/desk/app#' + section}
-            aria-label={board ? 'Open Board' : 'Open Desk · Manage my ' + section}
+            aria-label={
+              board ? 'Open Board' : 'Open Desk · Manage my ' + section
+            }
             startIcon={<DashboardOutlined />}
           >
             {board ? 'Open Board' : 'Open Desk'}

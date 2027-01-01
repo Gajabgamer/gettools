@@ -25,7 +25,7 @@ import { getCategoryAccent } from 'config/uiConfig';
 import { USE_CASES } from '../../data/useCases';
 import { useJournal } from '../../data/useJournal';
 import { ProductIcon } from '../../pages/desk/Showcase';
-import { FEATURED_TOOLS } from 'config/featuredTools';
+import { FEATURED_TOOLS, EXTENSION_RESULTS } from 'config/featuredTools';
 import { LIVE_EXTENSIONS } from '../../data/extensions';
 
 export const SIDEBAR_WIDTH = 252;
@@ -87,7 +87,7 @@ export default function Sidebar({
 
   const favoriteTools = useMemo(() => {
     const byPath = new Map<string, { path: string; name: string }>();
-    for (const item of FEATURED_TOOLS) {
+    for (const item of [...FEATURED_TOOLS, ...EXTENSION_RESULTS]) {
       byPath.set(item.path, { path: item.path, name: item.name });
     }
     for (const item of tools) {

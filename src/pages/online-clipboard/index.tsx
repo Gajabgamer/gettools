@@ -1,4 +1,6 @@
 import { withActivity } from '../../components/experience/activity';
+import ExtensionOffer from '@components/ExtensionOffer';
+import { LIVE_EXTENSIONS } from '../../data/extensions';
 import { markDownload } from 'lib/extensionDownload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -702,12 +704,21 @@ export default function OnlineClipboardPage({
               and remote desktops with a 6-digit PIN or QR code. No sign-up
               required.
             </Typography>
-            <ShareButton
-              path="/online-clipboard"
-              title="Online Clipboard"
-              message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on Toolso.me"
-              label="Share tool"
-            />
+            <Stack
+              direction="row"
+              justifyContent="center"
+              alignItems="center"
+              gap={1}
+              flexWrap="wrap"
+            >
+              <ShareButton
+                path="/online-clipboard"
+                title="Online Clipboard"
+                message="Send text, screenshots & small files phone to PC with a 6-digit PIN or QR code (no login). Also available as a Chrome extension + 130+ free tools on Toolso.me"
+                label="Share tool"
+              />
+              <ExtensionOffer slug="online-clipboard" />
+            </Stack>
           </Box>
         </>
       )}
@@ -1641,7 +1652,12 @@ export default function OnlineClipboardPage({
                   color: 'primary.main'
                 }}
               >
-                <Icon icon="lucide:puzzle" fontSize={20} />
+                <img
+                  alt=""
+                  src="/images/extensions/icons/online-clipboard.png"
+                  width="24"
+                  height="24"
+                />
               </Box>
               <Box>
                 <Typography
@@ -1665,7 +1681,7 @@ export default function OnlineClipboardPage({
                       textDecoration: 'none'
                     }}
                   >
-                    All 11 extensions →
+                    All {LIVE_EXTENSIONS.length} extensions
                   </Link>
                 </Typography>
               </Box>

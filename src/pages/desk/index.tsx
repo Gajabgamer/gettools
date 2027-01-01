@@ -13,6 +13,7 @@ import {
 import { Link } from 'react-router-dom';
 import { DeskPreview, ProductIcon } from './Showcase';
 import InstallDesk from '../extensions/mobile/InstallDesk';
+import ExtensionOffer from '@components/ExtensionOffer';
 import ShareButton from '@components/ShareButton';
 import { spots, templates } from '../extensions/boardTemplates';
 import products from './products.json';
@@ -284,6 +285,16 @@ export default function Workspace({ board = false }: { board?: boolean }) {
               path={path}
               message={p.description}
             />
+          </div>
+          <div className="workspace-addons">
+            {board ? (
+              <ExtensionOffer slug="sticky-notes" />
+            ) : (
+              <>
+                <ExtensionOffer slug="to-do" />
+                <ExtensionOffer slug="timer" />
+              </>
+            )}
           </div>
           {!board && <Backup />}
         </div>

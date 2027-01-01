@@ -454,6 +454,7 @@ writeRouteFile('/tables', tablesPage.replace(/<script[^>]*src="https:\/\/pagead2
 count += 1;
 
 // 2a. /extensions hub page
+const extensionPages = JSON.parse(fs.readFileSync(path.join(ROOT,'src/data/extensionPages.json'),'utf8'));
 const extUrl = `${SITE_URL}/extensions`;
 const extDesc =
   'Download '+Object.keys(extensions).length+' browser extensions for Chrome, Edge, Brave and Arc, including Sticky Notes, Online Clipboard and Tables.';
@@ -528,10 +529,13 @@ const extJsonLd = {
 const extBody = [
   `<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / Extensions</nav>`,
   `<h1>Browser Extensions (Free During Beta)</h1>`,
-  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions/to-do">To-Do</a> · <a href="/extensions?ext=online-clipboard">Online Clipboard</a> · <a href="/extensions?ext=tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
+  '<nav aria-label="Featured extensions"><a href="/extensions/sticky-notes">Explore Sticky Notes</a> · <a href="/extensions/to-do">To-Do</a> · <a href="/extensions/online-clipboard">Online Clipboard</a> · <a href="/extensions/tables">Tables</a> · <a href="/extensions/desk">Desk</a></nav>',
   `<p>Explore browser extensions by Toolsome. ${esc(extDesc)}</p>`,
   `<section><h2>Available Extensions (${extList.length})</h2><ul>`,
-  ...extList.map(([name, ver, href, desc]) => `<li><a href="${href}">${esc(name)} v${ver}</a>: ${esc(desc)}</li>`),
+  ...Object.values(extensions).map(({slug,version}) => {
+    const info = extList.find(([, , href])=>href===extensions[slug].downloadUrl);
+    return `<li><a href="/extensions/${slug}">${esc(info[0])} v${version}</a> · ${esc(info[3])}</li>`;
+  }),
   `</ul></section>`,
   `<section><h2>Manual Install (1 Minute, Free)</h2><ol><li>Extract the downloaded ZIP file.</li><li>Open chrome://extensions, edge://extensions, or brave://extensions.</li><li>Enable Developer mode.</li><li>Click Load unpacked and select the extracted folder.</li></ol></section>`,
   `<section><h2>Frequently Asked Questions</h2>${extFaqs.map(([q, a]) => `<article><h3>${esc(q)}</h3><p>${esc(a)}</p></article>`).join('')}</section>`
@@ -581,6 +585,27 @@ for (const [route, title, description, body] of [
   }
   writeRouteFile(route,page);
   count += 1;
+}
+
+for(const [slug,page] of Object.entries(extensionPages)){
+ const route='/extensions/'+slug;
+ const {downloadUrl,version}=extensions[slug];
+ const name=extList.find(([, , href])=>href===downloadUrl)[0];
+ const image=SITE_URL+(slug==='tables'?'/images/journal/tables.jpg':'/images/extensions/'+slug+'.jpg');
+ const title=page.title+' | Toolso.me';
+ const body=`<nav aria-label="Breadcrumb"><a href="/">All Tools</a> / <a href="/extensions">Extensions</a></nav>
+ <h1>${esc(page.heading)}</h1><p>${esc(page.description)}</p>
+ <a href="${downloadUrl}">Download ${esc(name)} v${version} ZIP</a>
+ <h2>Install on desktop</h2><p>Extract the ZIP. Open Manage extensions, enable Developer mode and choose Load unpacked. Select the folder containing manifest.json.</p>
+ ${slug==='online-clipboard'?'<a href="/online-clipboard">Open web clipboard</a>':''}`;
+ const html=injectHeadAndBody(route,title,page.description,{
+  '@context':'https://schema.org','@graph':[{'@type':'SoftwareApplication',name,url:SITE_URL+route,
+  applicationCategory:'BrowserApplication',operatingSystem:'Windows, macOS, Linux',
+  description:page.description,softwareVersion:version,downloadUrl:SITE_URL+downloadUrl,
+  image,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}},{'@type':'BreadcrumbList',itemListElement:[['All Tools','/'],['Browser extensions','/extensions'],[name,route]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:SITE_URL+path}))}]
+ },body);
+ writeRouteFile(route,html.replace('</head>',`<meta property="og:url" content="${SITE_URL+route}" /><meta property="og:image" content="${image}" /><meta name="twitter:card" content="summary_large_image" /></head>`));
+ count++;
 }
 
 // 2b. /guides hub page
