@@ -1,9 +1,9 @@
 {
   "online-clipboard": {
     "slug": "online-clipboard",
-    "version": "1.2.0",
-    "sizeBytes": 91523,
-    "sizeLabel": "89.4 KB",
+    "version": "1.2.1",
+    "sizeBytes": 123108,
+    "sizeLabel": "120.2 KB",
     "zipFile": "toolsome-online-clipboard-extension.zip",
     "downloadUrl": "/downloads/toolsome-online-clipboard-extension.zip",
     "permissions": [

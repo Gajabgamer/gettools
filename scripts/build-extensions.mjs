@@ -238,6 +238,12 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
   if (['online-clipboard','quick-snap'].includes(ext.slug))zip.file(ext.zipFolder+'/snap.js',fs.readFileSync(path.join(SHARED_DIR,'snap.js')));
   if (['quick-snap','quick-resize','smart-tab','clean-read'].includes(ext.slug))zip.file(ext.zipFolder+'/relay-connect.js',fs.readFileSync(path.join(SHARED_DIR,'relay-connect.js')));
   if(ext.slug==='online-clipboard'){
+    // Run the same app in Chrome's isolated world. No external messaging API for sites.
+    const source=(name)=>fs.readFileSync(path.join(extDir,name+'.js'),'utf8');
+    const modules=['crypto','qrcode-lib','snap'].map(name=>fs.readFileSync(path.join(SHARED_DIR,name+'.js'),'utf8'));
+    const renderer=[...modules,source('relay'),source('editor'),source('popup')].join('\n;\n');
+    zip.file(ext.zipFolder+'/sync-app.js',source('mount')+'\nfunction renderRelayApp(){\n'+renderer+'\n}');
+    zip.remove(ext.zipFolder+'/mount.js');
     zip.file(ext.zipFolder+'/dm-sans.woff2',fs.readFileSync('src/pages/extensions/todo/dm-sans.woff2'));
     zip.file(ext.zipFolder+'/dm-sans-LICENSE.txt',fs.readFileSync('public/extensions/dm-sans-LICENSE.txt'));
   }
@@ -253,6 +259,7 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
     m.name+=' (Local preview)';
     m.homepage_url=url+'/online-clipboard';
     m.host_permissions=['http://localhost/*'];
+    if(ext.slug==='online-clipboard') m.content_scripts[0].matches=['http://localhost/relay/app*'];
     zip.file(ext.zipFolder+'/manifest.json',JSON.stringify(m,null,2));
     if(fs.existsSync(path.join(extDir,'README.txt')))zip.file(ext.zipFolder+'/README.txt','LOCAL REVIEW ONLY. Requires '+url+' on this computer.\n\n'+fs.readFileSync(path.join(extDir,'README.txt'),'utf8'));
   }

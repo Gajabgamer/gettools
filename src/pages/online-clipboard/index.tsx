@@ -1,6 +1,5 @@
 import { withActivity } from '../../components/experience/activity';
 import ExtensionOffer from '@components/ExtensionOffer';
-import { LIVE_EXTENSIONS } from '../../data/extensions';
 import { markDownload } from 'lib/extensionDownload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -1639,28 +1638,7 @@ export default function OnlineClipboardPage({
             justifyContent="space-between"
           >
             <Stack direction="row" spacing={1.5} alignItems="center">
-              <Box
-                sx={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  bgcolor: isDark
-                    ? 'rgba(133, 150, 245, 0.16)'
-                    : 'rgba(77, 97, 218, 0.1)',
-                  color: 'primary.main'
-                }}
-              >
-                <img
-                  alt=""
-                  src="/images/extensions/icons/online-clipboard.png"
-                  width="24"
-                  height="24"
-                />
-              </Box>
+              <Box component="img" alt="" src="/images/extensions/relay.png" sx={{width: {xs:96,sm:120,lg:152},borderRadius:'12px', flexShrink:0}}/>
               <Box>
                 <Typography
                   variant="subtitle2"
@@ -1673,16 +1651,16 @@ export default function OnlineClipboardPage({
                   color="text.secondary"
                   sx={{ display: 'block', lineHeight: 1.45 }}
                 >
-                  Crop a screenshot and send it to a paired phone, or share once by PIN.{' '}
+                  Pair your phone once. Send screenshots and files from any tab.{' '}
                   <Link
-                    to="/extensions"
+                    to="/extensions/online-clipboard"
                     style={{
                       color: theme.palette.primary.main,
                       fontWeight: 600,
                       textDecoration: 'none'
                     }}
                   >
-                    All {LIVE_EXTENSIONS.length} extensions
+                    Explore Relay
                   </Link>
                 </Typography>
               </Box>

@@ -25,8 +25,8 @@ const lineup = [
   {
     slug: 'online-clipboard',
     name: 'Relay · Online Clipboard',
-    title: 'From laptop to phone in seconds.',
-    description: 'Send a file, link or snippet with a six-digit PIN.'
+    title: 'Stop texting yourself.',
+    description: 'Pair your phone once. Send screenshots, files and links from any tab.'
   },
   {
     slug: 'tables',
@@ -72,9 +72,9 @@ const homeSlides = [
   {
     slug: 'online-clipboard',
     name: 'Relay · Online Clipboard',
-    title: 'Snap it here. Pick it up anywhere.',
+    title: 'Stop texting yourself.',
     description:
-      'Crop a screenshot and send it straight to a paired phone.',
+      'Send screenshots, links and files straight to your phone. Pair once or use a six-digit PIN.',
     href: '/extensions/online-clipboard'
   },
   {
@@ -374,7 +374,6 @@ export function FeaturedCarousel({
                 </Link>
                 <img
                   className="ext-scene"
-                  data-popup={home && item.slug === 'online-clipboard'}
                   width="470"
                   height="300"
                   draggable={false}
@@ -382,8 +381,8 @@ export function FeaturedCarousel({
                   src={
                     item.slug === 'board'
                       ? '/images/desk/online-whiteboard.png'
-                      : home && item.slug === 'online-clipboard'
-                        ? '/images/extensions/featured/clipboard-popup.png'
+                      : item.slug === 'online-clipboard'
+                        ? '/images/extensions/featured/relay.svg'
                         : '/images/extensions/featured/' + item.slug + '.svg'
                   }
                 />

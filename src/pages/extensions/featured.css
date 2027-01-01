@@ -464,13 +464,7 @@
   object-fit: contain;
   height: clamp(215px, 24cqw, 292px);
 }
-.ext-feature[data-home='true'] .ext-scene[data-popup='true'] {
-  width: auto;
-  max-width: 100%;
-  justify-self: center;
-  border-radius: 12px;
-  box-shadow: 0 15px 36px #1c27762b;
-}
+.ext-slide[data-product='online-clipboard'] .ext-scene { object-fit: contain; }
 .ext-feature[data-home='true'] .ext-slide {
   padding-block: 26px 36px;
 }

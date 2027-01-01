@@ -428,6 +428,7 @@ on('send', async () => {
           'Cancel transfer',
           async () => {
             await relay(device, 'cancel', { id: result.id });
+            if (shared) profile('notify').catch(report);
             show('compose');
             notice('Transfer cancelled.');
           },
@@ -435,6 +436,7 @@ on('send', async () => {
         ),
         another()
       );
+      if (shared) profile('notify').catch(report);
       refresh();
     } else {
       const item = await sendPublic(
@@ -456,13 +458,15 @@ on('send', async () => {
 });
 async function removePublic(code) {
   await request('/api/clip/' + code, { method: 'DELETE' });
-  await storage.set(
-    'recentClips',
-    ((await storage.get('recentClips', true)) || []).filter(
-      (x) => x.code !== code
-    ),
-    true
-  );
+  if (shared) await profile('recent', { remove: code });
+  else
+    await storage.set(
+      'recentClips',
+      ((await storage.get('recentClips', true)) || []).filter(
+        (x) => x.code !== code
+      ),
+      true
+    );
   show('inbox');
   notice('Transfer deleted.');
 }
@@ -630,8 +634,11 @@ async function checkPair(pair) {
         token: pair.token,
         name: status.peer
       };
-      const list = (await pairs()).filter((p) => p.id !== pair.id);
-      await storage.set('devices', [device, ...list]);
+      if (shared) await profile('add', device);
+      else {
+        const list = (await pairs()).filter((p) => p.id !== pair.id);
+        await storage.set('devices', [device, ...list]);
+      }
       await storage.set('pending', null, true);
       currentPair = null;
       devices = [device, ...devices.filter((d) => d.id !== device.id)];
@@ -767,10 +774,12 @@ async function forget(d) {
   } catch (e) {
     if (e.status !== 410) throw e;
   }
-  await storage.set(
-    'devices',
-    (await pairs()).filter((p) => p.id !== d.id)
-  );
+  if (shared) await profile('forget', [d.id]);
+  else
+    await storage.set(
+      'devices',
+      (await pairs()).filter((p) => p.id !== d.id)
+    );
   devices = devices.filter((p) => p.id !== d.id);
   updateDestination();
   renderLists();
@@ -779,10 +788,12 @@ async function rename(d) {
   const value = await deviceDialog(d, true);
   if (!value) return;
   d.name = value;
-  await storage.set(
-    'devices',
-    (await pairs()).map((p) => (p.id === d.id ? { ...p, name: value } : p))
-  );
+  if (shared) await profile('rename', { id: d.id, name: value });
+  else
+    await storage.set(
+      'devices',
+      (await pairs()).map((p) => (p.id === d.id ? { ...p, name: value } : p))
+    );
   updateDestination();
   renderLists();
 }
@@ -851,6 +862,7 @@ function renderLists() {
             'Cancel',
             async () => {
               await relay(m.d, 'cancel', { id: m.id });
+              if (shared) profile('notify').catch(report);
               await refresh();
             },
             'link danger'
@@ -861,6 +873,7 @@ function renderLists() {
       r.append(
         button('Open', async () => {
           const data = await readPrivate(m.d, m.id);
+          if (shared) profile('notify').catch(report);
           received(data.text, data.files, m.until);
         })
       );
@@ -903,9 +916,13 @@ function renderLists() {
   });
 }
 let historyRevision = 0,
-  lastPoll = 0;
+  lastPoll = 0,
+  refreshQueued = false;
 async function refresh() {
-  if (syncing) return;
+  if (syncing) {
+    refreshQueued = true;
+    return;
+  }
   syncing = true;
   lastPoll = Date.now();
   try {
@@ -926,10 +943,16 @@ async function refresh() {
     );
     const stale = saved.filter((p, i) => !fetched[i]);
     if (stale.length) {
-      await storage.set(
-        'devices',
-        (await pairs()).filter((p) => !stale.some((x) => x.id === p.id))
-      );
+      if (shared)
+        await profile(
+          'forget',
+          stale.map((p) => p.id)
+        );
+      else
+        await storage.set(
+          'devices',
+          (await pairs()).filter((p) => !stale.some((x) => x.id === p.id))
+        );
       notice(
         'A paired device was disconnected. Choose a destination before sending.',
         true
@@ -943,6 +966,10 @@ async function refresh() {
     }
   } finally {
     syncing = false;
+    if (refreshQueued) {
+      refreshQueued = false;
+      queueMicrotask(() => refresh().catch(report));
+    }
   }
 }
 async function registerAlerts(enable) {
@@ -1040,6 +1067,70 @@ async function linked() {
       )
     );
 }
+// Pair credentials live only in the extension for new pairs in a connected app.
+// Import previous web pairs by ID without writing extension secrets to the origin.
+async function connectProfile() {
+  if (!shared) return;
+  $('profileStatus').hidden = false;
+  $('openRelay').href = webApp;
+  $('profileText').append(
+    connectedApp ? 'Synced with the Relay extension' : 'Same browser profile'
+  );
+  if (connectedApp) {
+    const read = (key, session = false) => {
+      try {
+        return JSON.parse(
+          (session ? sessionStorage : localStorage).getItem('relay:' + key) ||
+            'null'
+        );
+      } catch {
+        return null;
+      }
+    };
+    const old = read('devices');
+    if (Array.isArray(old) && old.length) {
+      const result = await profile('import', {
+        devices: old,
+        destination: read('destination'),
+        name: read('name')
+      });
+      if (result.conflicts)
+        notice(
+          'Some saved devices could not be merged. Pair them again.',
+          true
+        );
+      else {
+        // The extension owns these entries from now on. Do not resurrect removed devices.
+        localStorage.removeItem('relay:devices');
+        localStorage.removeItem('relay:destination');
+      }
+    }
+    const recent = read('recentClips', true);
+    if (Array.isArray(recent) && recent.length) {
+      await profile('recent', { add: recent });
+      sessionStorage.removeItem('relay:recentClips');
+    }
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (
+      area === 'local' &&
+      (changes.devices || changes.destination || changes.refreshInbox)
+    ) {
+      if (
+        changes.destination &&
+        !files.length &&
+        !$('text').value &&
+        !$('compose').inert
+      ) {
+        destination = changes.destination.newValue ?? '';
+        updateDestination();
+      }
+      if (changes.devices) closeMenu();
+      refresh().catch(report);
+    }
+    if (area === 'local' && changes.historyChanged) renderLists();
+  });
+}
 async function boot() {
   const params = new URLSearchParams(location.search);
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -1049,6 +1140,7 @@ async function boot() {
     if ('serviceWorker' in navigator)
       navigator.serviceWorker.register('./sw.js').catch(() => {});
   } else await linked();
+  await connectProfile();
   devices = await pairs();
   destination = (await storage.get('destination')) || '';
   $('alerts').checked = !!(await storage.get('alerts'));
@@ -1061,6 +1153,8 @@ async function boot() {
       !/^[\w-]{43}$/.test(key)
     )
       throw Error('Invalid invitation.');
+    if (devices.some((d) => d.id === id) || currentPair?.id === id)
+      throw Error('Open this invitation on a different device.');
     if (currentPair && currentPair.id !== id)
       throw Error('Cancel the current invitation before opening another.');
     await startPair({ id, ticket, key });

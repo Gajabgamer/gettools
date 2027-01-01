@@ -1,8 +1,8 @@
 {
   "online-clipboard": {
     "title": "Relay · Online Clipboard extension for Chrome",
-    "heading": "Snap it here. Pick it up on your phone.",
-    "description": "Capture a diagram or attach a file. Pair your phone once to send both ways, or share with a six-digit PIN."
+    "heading": "From this tab to your phone.",
+    "description": "Pair once to send screenshots, links and files both ways. Relay and the extension share one inbox in this browser profile. For a one-time transfer, use a six-digit PIN."
   },
   "tables": {
     "title": "Tables extension for web tables",

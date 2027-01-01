@@ -139,6 +139,7 @@ export const INFO_PAGES: InfoPageData[] = [
       {
         heading: '1b. Online Clipboard (Temporary Transfer Storage)',
         paragraphs: [
+          'In a regular Chrome profile with Relay installed, opening the Relay web app moves existing web pairings into the extension. The app and popup then share the device list, inbox and recent sends. Removing the extension clears its local pairings. Disconnect devices before removal to clear their pending transfers.',
           'Relay pairs two browsers after confirmation on both. Each browser stores its own access credential and the shared encryption key. Keep invitation links private. Device names, last activity, optional notification subscriptions and transfer status are stored with your pairing on Cloudflare until you disconnect. Encrypted transfers expire in 15 minutes, one hour or one day. Removing a device clears pending transfers. Copies already saved by the recipient remain available.',
           'Snaps and companion drafts are prepared locally. Connected extensions can open a draft for review. Sending to a paired device encrypts text, files and filenames before upload. A one-time PIN transfer is accessible to anyone with the PIN. Use a secure link or QR for encrypted transfers.',
           'Our optional Online Clipboard (/online-clipboard) uses temporary cloud storage (Cloudflare SQLite Durable Objects) to move text, images, or small files between your devices using a 6-digit PIN or QR code.',

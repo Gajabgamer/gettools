@@ -216,7 +216,7 @@ try {
   await client.locator('button[title="Remove Spare phone"]').click();
   await click(client, 'Disconnect');
   await shown(client, 'Pair your phone');
-  await mobile.evaluate(() => refresh());
+  await mobile.reload();
   await mobile.click('#sendTab');
   await shown(mobile, 'Choose a device');
   console.log('PIN and revocation passed');
