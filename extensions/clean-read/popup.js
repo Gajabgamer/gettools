@@ -179,3 +179,5 @@ el('btn-send-phone').addEventListener('click', async () => {
 });
 
 void scanTab();
+
+connectRelay("btn-send-phone",async()=>extracted?.url);

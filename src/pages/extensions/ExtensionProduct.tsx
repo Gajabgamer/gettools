@@ -109,6 +109,7 @@ export default function ExtensionProduct({
             >
               Download ZIP
             </Button>
+            {clip && <Button href="/relay/app">Open Relay</Button>}
             {item.webAppLink && (
               <Button
                 component={Link}
@@ -140,7 +141,7 @@ export default function ExtensionProduct({
             component="img"
             alt={
               clip
-                ? 'Clipboard popup with a reading list ready to send'
+                ? 'Relay popup with a file ready to send to a paired phone'
                 : name + ' preview'
             }
             src={

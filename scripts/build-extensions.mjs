@@ -234,6 +234,28 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
     zip.file(ext.zipFolder + '/kalam-LICENSE.txt', fs.readFileSync('public/extensions/kalam-LICENSE.txt'));
   }
 
+
+  if (['online-clipboard','quick-snap'].includes(ext.slug))zip.file(ext.zipFolder+'/snap.js',fs.readFileSync(path.join(SHARED_DIR,'snap.js')));
+  if (['quick-snap','quick-resize','smart-tab','clean-read'].includes(ext.slug))zip.file(ext.zipFolder+'/relay-connect.js',fs.readFileSync(path.join(SHARED_DIR,'relay-connect.js')));
+  if(ext.slug==='online-clipboard'){
+    zip.file(ext.zipFolder+'/dm-sans.woff2',fs.readFileSync('src/pages/extensions/todo/dm-sans.woff2'));
+    zip.file(ext.zipFolder+'/dm-sans-LICENSE.txt',fs.readFileSync('public/extensions/dm-sans-LICENSE.txt'));
+  }
+  if(process.argv.includes('--local-relay')){
+    const url='http://localhost:8806';
+    for(const name of Object.keys(zip.files)){
+      if(/\.(js|html|json)$/.test(name)){
+        const source=await zip.file(name).async('string');
+        zip.file(name,source.replaceAll('https://toolso.me',url));
+      }
+    }
+    const m=JSON.parse(await zip.file(ext.zipFolder+'/manifest.json').async('string'));
+    m.name+=' (Local preview)';
+    m.homepage_url=url+'/online-clipboard';
+    m.host_permissions=['http://localhost/*'];
+    zip.file(ext.zipFolder+'/manifest.json',JSON.stringify(m,null,2));
+    if(fs.existsSync(path.join(extDir,'README.txt')))zip.file(ext.zipFolder+'/README.txt','LOCAL REVIEW ONLY. Requires '+url+' on this computer.\n\n'+fs.readFileSync(path.join(extDir,'README.txt'),'utf8'));
+  }
   // Shared theme
   zip.file(
     `${ext.zipFolder}/theme.css`,
@@ -286,6 +308,22 @@ async function buildOne(ext, outDir = OUT_DIR, localTimer = false) {
 }
 
 async function main() {
+  if(process.argv.includes('--local-relay')){
+    const out=path.join(ROOT,'build','relay');
+    fs.mkdirSync(out,{recursive:true});
+    for(const item of EXTENSIONS.filter(x=>['online-clipboard','quick-snap','quick-resize','smart-tab','clean-read'].includes(x.slug))){
+      await buildOne(item,out);
+      if(process.argv.includes('--serve-local-zips') && fs.existsSync('dist/downloads'))fs.copyFileSync(path.join(out,item.zipFile),path.join('dist/downloads',item.zipFile));
+      const built=await JSZip.loadAsync(fs.readFileSync(path.join(out,item.zipFile)));
+      for(const file of Object.values(built.files)){
+        if(file.dir)continue;
+        const dest=path.join(out,file.name);
+        fs.mkdirSync(path.dirname(dest),{recursive:true});
+        fs.writeFileSync(dest,await file.async('nodebuffer'));
+      }
+    }
+    return;
+  }
   if (process.argv.includes('--local-sticky-notes')) {
     const dir = path.join(ROOT, 'build');
     fs.mkdirSync(dir, { recursive: true });
@@ -298,6 +336,12 @@ async function main() {
     fs.mkdirSync(out,{recursive:true});
     const timer=EXTENSIONS.find(ext=>ext.slug==='timer');
     await buildOne({...timer,zipFile:'toolsome-timer-local.zip'},out,true);
+    return;
+  }
+  if(process.argv.includes('--relay-packages')){
+    const meta=JSON.parse(fs.readFileSync(META_OUT,'utf8'));
+    for(const item of EXTENSIONS.filter(x=>['online-clipboard','quick-snap','quick-resize','smart-tab','clean-read'].includes(x.slug)))meta[item.slug]=await buildOne(item);
+    fs.writeFileSync(META_OUT,JSON.stringify(meta,null,2)+'\n');
     return;
   }
   const release=['sticky-notes','to-do','online-clipboard','timer'].find(slug=>process.argv.includes('--release-'+slug));

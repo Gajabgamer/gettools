@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolsome QuickSnap",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "One-click clean screenshot capture with blur/redact rectangles for sensitive info, copy PNG, download, and Send to Phone.",
   "homepage_url": "https://toolso.me/extensions",
   "permissions": ["activeTab", "clipboardWrite", "downloads", "storage"],

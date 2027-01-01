@@ -12,7 +12,7 @@ const providers = new Set([
   'updates.push.services.mozilla.com',
   'web.push.apple.com'
 ]);
-function validSubscription(sub) {
+export function validSubscription(sub) {
   try {
     const u = new URL(sub.endpoint);
     return (

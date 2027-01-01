@@ -167,9 +167,9 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
   },
   {
     slug: 'online-clipboard',
-    name: 'Toolso.me Online Clipboard',
+    name: 'Toolso.me Relay · Online Clipboard',
     tagline:
-      'Send text, links, screenshots, and web images between devices with a 6-digit PIN or offline QR code.',
+      'Snap a page, crop it and send it to a paired device. Share once with a PIN or QR code.',
     icon: 'lucide:clipboard-paste',
     banner: '/images/extensions/online-clipboard.jpg',
     group: 'cross-device',
@@ -178,22 +178,22 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
     sizeLabel: META['online-clipboard'].sizeLabel,
     zipFile: META['online-clipboard'].zipFile,
     downloadUrl: META['online-clipboard'].downloadUrl,
-    badge: 'UPDATED v1.1',
+    badge: 'UPDATED v1.2',
     offline: false,
     networkLabel: 'Toolso.me API only',
     features: [
-      'Right-click text, links, webpages, or images to send instantly',
-      'Ctrl+V screenshot paste + Recent tab (last 5 active session PINs)',
-      'Optional AES-GCM 256-bit encryption + Delete after reading'
+      'Capture, crop and redact a screenshot before sending',
+      'Pair a phone or computer for an encrypted two-way inbox',
+      'Send up to three files or share once by PIN or secure link'
     ],
     permissionNotes: [
       {
         name: 'activeTab',
-        reason: 'Reads current tab URL when you click "Use tab URL".'
+        reason: 'Reads the current URL or captures the visible tab when requested.'
       },
       {
         name: 'contextMenus',
-        reason: 'Adds right-click "Send to Toolsome Clipboard" shortcuts.'
+        reason: 'Adds right-click shortcuts for one-time transfers and paired devices.'
       },
       {
         name: 'clipboardWrite',
@@ -201,7 +201,11 @@ export const LIVE_EXTENSIONS: ExtensionItem[] = [
       },
       {
         name: 'storage',
-        reason: 'Stores your last 5 active PINs locally in your session.'
+        reason: 'Keeps paired device credentials locally and up to five recent PINs in the session.'
+      },
+      {
+        name: 'alarms',
+        reason: 'Checks for new transfers. Notifications require separate permission.'
       },
       {
         name: 'https://toolso.me/*',

@@ -284,3 +284,5 @@ el('btn-send-phone').addEventListener('click', async () => {
     }
   }
 })();
+
+connectRelay("btn-send-phone",async()=>resultBlob);

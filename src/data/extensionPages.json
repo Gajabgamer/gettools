@@ -1,8 +1,8 @@
 {
   "online-clipboard": {
-    "title": "Online Clipboard extension for Chrome",
-    "heading": "Send a link to your phone without switching tabs.",
-    "description": "Right-click a link, select text or paste a screenshot into the popup. Open Online Clipboard on your other device and enter the six-digit PIN."
+    "title": "Relay · Online Clipboard extension for Chrome",
+    "heading": "Snap it here. Pick it up on your phone.",
+    "description": "Capture a diagram or attach a file. Pair your phone once to send both ways, or share with a six-digit PIN."
   },
   "tables": {
     "title": "Tables extension for web tables",

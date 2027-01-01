@@ -7,6 +7,8 @@ import { servePage } from './domains.js';
 import { boardPath } from './board-route.mjs';
 import { notesRoute, privateDesk } from './notes.js';
 export { NoteBook } from './notes.js';
+import { relayRoute } from './relay.js';
+export { RelayPair } from './relay.js';
 export { ClipStore } from './clip-store.js';
 
 const MAX_TEXT_BYTES = 100 * 1024; // 100 KB (ciphertext overhead allowed below)
@@ -147,6 +149,17 @@ export default {
       request = new Request(url, request);
     }
     const pathname = url.pathname;
+    if (pathname === '/api/relay') return relayRoute(request, env, allowRate);
+    if (pathname === '/relay' || pathname.startsWith('/relay/')) {
+      if (pathname === '/relay') return Response.redirect(url.origin + '/relay/app' + url.search,302);
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set('X-Robots-Tag','noindex');
+      headers.set('Referrer-Policy','no-referrer');
+      headers.set('Cache-Control','no-cache');
+      headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'");
+      return new Response(asset.body,{status:asset.status,headers});
+    }
     if(pathname==='/extensions/sticky-player') return stickyPlayer();
 
     if (['/api/notes', '/api/notes/files', '/api/tasks', '/api/timer'].includes(pathname)) {

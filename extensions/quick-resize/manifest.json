@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolsome QuickResize",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Compress images under 50 KB / 100 KB, resize passport/signature dimensions, and convert WebP to JPG/PNG right in your browser.",
   "homepage_url": "https://toolso.me/extensions",
   "permissions": ["contextMenus", "downloads", "storage"],

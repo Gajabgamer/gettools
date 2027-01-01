@@ -1,418 +1,169 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Toolso.me Online Clipboard</title>
-    <link rel="stylesheet" href="theme.css" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Relay · Toolso.me</title>
     <link rel="stylesheet" href="popup.css" />
+    <link rel="icon" href="icons/icon-32.png" />
   </head>
   <body>
-    <header class="header">
-      <img src="icons/icon.svg" width="26" height="26" alt="" /><b
-        >Tool<span>so.me</span></b
-      >
-      <h1>Clipboard</h1>
-      <a
-        class="icon"
-        href="https://toolso.me/online-clipboard"
-        aria-label="Open Online Clipboard"
-        title="Open Online Clipboard"
-        target="_blank"
-        rel="noopener noreferrer"
-        ><svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+    <main>
+      <header>
+        <a id="brand" target="_blank" rel="noopener"
+          ><img src="icons/icon-32.png" width="26" height="26" alt="" /><b
+            >Tool<span>so.me</span></b
+          ></a
         >
-          <path
-            d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"
-          /></svg
-      ></a>
-      <details id="options">
-        <summary
+        <h1>Relay</h1>
+        <button
+          id="expand"
+          aria-label="Open full view"
+          data-icon="external"
+          title="Open full view"
+          class="icon ext"
+        ></button>
+        <button
+          id="settings"
+          aria-label="Device settings"
+          data-icon="settings"
+          title="Device settings"
           class="icon"
-          title="Clipboard options"
-          aria-label="Clipboard options"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M5 12h.01M12 12h.01M19 12h.01" />
-          </svg>
-        </summary>
-        <nav>
-          <a
-            href="https://toolso.me/online-clipboard"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Web app (multi-file)</a
-          ><a
-            href="https://toolso.me/extensions"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Extensions</a
-          ><a
-            href="https://toolso.me/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Privacy</a
-          >
-        </nav>
-      </details>
-    </header>
-    <div class="tabs" role="tablist">
-      <button
-        type="button"
-        id="tab-send"
-        class="tab active"
-        role="tab"
-        aria-selected="true"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21 3 3 10l8 3 3 8 7-18Zm0 0L11 13" /></svg
-        >Send
-      </button>
-      <button
-        type="button"
-        id="tab-retrieve"
-        class="tab"
-        role="tab"
-        aria-selected="false"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-        >Retrieve
-      </button>
-      <button
-        type="button"
-        id="tab-recent"
-        class="tab"
-        role="tab"
-        aria-selected="false"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2" /></svg
-        >Recent
-      </button>
-    </div>
-    <div id="error-box" class="alert error hidden" role="alert"></div>
-
-    <!-- SEND VIEW -->
-    <main id="panel-send" class="panel">
-      <div id="send-form">
-        <div class="paste">
+        ></button>
+      </header>
+      <nav>
+        <button id="sendTab" data-icon="send" aria-pressed="true">Send</button
+        ><button id="inboxTab" data-icon="inbox">
+          Inbox <span id="badge" hidden></span>
+        </button>
+      </nav>
+      <div id="message" role="status" hidden></div>
+      <section id="compose">
+        <div id="drop">
           <textarea
-            id="send-text"
-            rows="3"
+            id="text"
             aria-label="Clip"
-            placeholder="Paste text, link or image"
-            spellcheck="false"
+            rows="3"
+            placeholder="Paste text or drop files here…"
           ></textarea>
+          <div id="files"></div>
           <div class="actions">
+            <button id="snap" class="ext" data-icon="camera">Snap</button>
+            <button id="tab" class="ext" data-icon="tab">Tab</button>
+            <button id="attach" data-icon="attach">Attach</button>
             <button
-              type="button"
-              id="btn-paste-send"
+              id="paste"
+              aria-label="Paste from clipboard"
               class="icon"
               title="Paste from clipboard"
-              aria-label="Paste from clipboard"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="btn-current-tab"
-              class="icon"
-              title="Use current tab URL"
-              aria-label="Use current tab URL"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M3 5h18v14H3zM3 9h18M6 7h.1" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="btn-attach"
-              class="icon"
-              title="Attach image"
-              aria-label="Attach image"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M3 4h18v16H3zM3 17l5-5 3 3 5-6 5 6M10 8.5a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z"
-                />
-              </svg>
-            </button>
-            <input type="file" id="image-file-input" accept="image/*" hidden />
+              data-icon="paste"
+            ></button>
           </div>
+          <input hidden type="file" multiple id="fileInput" />
         </div>
-
-        <div id="pasted-image-box" class="pasted-img hidden">
-          <img id="pasted-image-preview" alt="Pasted screenshot preview" />
-          <div class="pasted-img-meta">
-            <div id="pasted-image-name" class="file-name">screenshot.png</div>
-            <div id="pasted-image-size" class="muted"></div>
-          </div>
-          <button type="button" id="btn-clear-image" class="btn-danger-text">
-            Remove
+        <div class="between">
+          <label for="destination">Send to</label
+          ><button class="link" data-icon="plus" id="pair">Pair device</button>
+        </div>
+        <div class="pick">
+          <button id="destination" data-icon="qr" aria-expanded="false">
+            One-time transfer
           </button>
+          <div id="options" hidden></div>
         </div>
-
-        <div class="options">
-          <label
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2" /></svg
-            >Expires in<select id="expiry">
-              <option value="15m">15 minutes</option>
-              <option value="1h">1 hour</option>
-              <option value="24h">24 hours</option>
-            </select></label
-          >
-          <label
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3" /></svg
-            >Encrypt<input
-              type="checkbox"
-              role="switch"
-              id="opt-encrypt"
-              aria-describedby="encrypt-note"
+        <div class="between">
+          <label for="expiry" data-icon="clock">Expires in</label
+          ><select id="expiry">
+            <option value="15m">15 minutes</option>
+            <option value="1h">1 hour</option>
+            <option value="24h">24 hours</option>
+          </select>
+        </div>
+        <details id="privacy">
+          <summary data-icon="lock">
+            <span id="privacyLabel">Privacy options</span>
+          </summary>
+          <label class="between" id="encryptRow"
+            >Encrypt · QR or link only <input type="checkbox" id="encrypt"
           /></label>
-          <div class="alert info" id="encrypt-note">
-            Share the full link or QR code. A PIN alone cannot unlock this clip.
-          </div>
-          <label
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 6h18M6 6l1 15h10l1-15M10 3h4M10 10v7m4-7v7" /></svg
-            >Delete after reading<input
-              type="checkbox"
-              role="switch"
-              id="opt-burn"
+          <label class="between"
+            >Delete after reading <input type="checkbox" id="once"
           /></label>
-        </div>
-        <button id="btn-send" type="button" class="btn-primary full">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 3 3 10l8 3 3 8 7-18Zm0 0L11 13" /></svg
-          ><span id="send-label">Send</span>
+        </details>
+        <button class="primary" id="send" data-icon="send">Send</button>
+      </section>
+      <section id="inbox" hidden>
+        <form id="redeem">
+          <input
+            id="code"
+            aria-label="PIN or link"
+            placeholder="6-digit PIN or share link"
+            required
+            autocomplete="off"
+          /><button class="tint">Retrieve</button>
+        </form>
+        <div id="incoming"></div>
+        <details id="recent">
+          <summary data-icon="clock">Recent sends</summary>
+          <div id="history"></div>
+        </details>
+      </section>
+      <section id="devices" hidden>
+        <h2>My devices</h2>
+        <div id="list"></div>
+        <button class="primary" id="newPair" data-icon="plus">
+          Pair a device
         </button>
-      </div>
-      <div id="send-result" class="sent-card hidden">
-        <div id="sent-badge" class="pill-ok">Ready to Retrieve</div>
-        <div id="sent-pin" class="pin-boxes" aria-label="Retrieval PIN"></div>
-        <div id="sent-countdown" class="muted"></div>
-
-        <div class="qr-frame">
-          <img id="sent-qr" alt="QR code" width="144" height="144" />
+        <div class="between">
+          <label for="alerts" data-icon="bell">Notifications</label
+          ><input id="alerts" type="checkbox" />
         </div>
-
-        <div id="sent-encrypt-note" class="alert info hidden">
-          Share the <strong>QR code or full link</strong> so the other device
-          gets the decryption key.
+        <p id="alertHelp"></p>
+        <div class="ext" id="integration">
+          <button id="shortcut" class="link" data-icon="settings">
+            Keyboard shortcuts
+          </button>
+          <details>
+            <summary data-icon="link">Connect other extensions</summary>
+            <p>
+              Copy a one-use connection code into QuickSnap, QuickResize,
+              SmartTab or CleanRead. Each tool can prepare a draft. Only you can
+              send it.
+            </p>
+            <button id="connect" class="tint">Copy connection code</button>
+            <div id="linked"></div>
+          </details>
         </div>
-
-        <div class="action-row">
-          <button type="button" id="btn-copy-pin" class="btn-primary">
-            Copy PIN
-          </button>
-          <button type="button" id="btn-copy-link" class="btn-outline">
-            Copy Link
-          </button>
-          <button type="button" id="btn-delete-sent" class="btn-danger-outline">
-            Delete
-          </button>
-        </div>
-        <button type="button" id="btn-send-another" class="btn-text">
-          Send Another
+        <button class="link web" id="home" data-icon="phone">
+          Add Relay to home screen
         </button>
-      </div>
+      </section>
+      <section id="pairing" hidden></section>
+      <section id="result" hidden></section>
     </main>
-
-    <!-- RETRIEVE VIEW -->
-    <main id="panel-retrieve" class="panel hidden">
-      <label class="field-label" for="retrieve-input"
-        >6-digit PIN or share link</label
-      >
-      <div class="retrieve-row">
-        <input
-          type="text"
-          id="retrieve-input"
-          class="text-input"
-          placeholder="e.g. 543210"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="button" id="btn-retrieve" class="btn-primary">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-          ><span id="retrieve-label">Retrieve</span>
-        </button>
+    <dialog id="editor">
+      <div id="tools">
+        <button id="crop" data-icon="crop">Crop</button
+        ><button id="redact" data-icon="square">Redact</button
+        ><button id="arrow" data-icon="arrow">Arrow</button
+        ><button id="smaller">Resize 75%</button
+        ><button id="undo" data-icon="undo">Undo</button
+        ><button id="cancelEdit">Cancel</button
+        ><button id="use" class="tint">Use image</button>
       </div>
-
-      <div id="retrieve-key-wrap" class="hidden">
-        <label class="field-label" for="retrieve-key"
-          >Encryption key (#key=...)</label
-        >
-        <input
-          type="text"
-          id="retrieve-key"
-          class="text-input"
-          placeholder="Paste key or full share URL"
-          autocomplete="off"
-          spellcheck="false"
-        />
-      </div>
-
-      <div id="retrieve-result" class="retrieved-card hidden">
-        <div class="retrieved-meta">
-          <span id="retrieved-status" class="pill-ok">Retrieved</span>
-          <span id="retrieved-countdown" class="muted"></span>
-        </div>
-
-        <pre id="retrieved-text" class="code-box hidden"></pre>
-
-        <div
-          id="retrieved-text-actions"
-          class="action-row hidden"
-          style="margin-top: 8px"
-        >
-          <button type="button" id="btn-copy-retrieved" class="btn-primary">
-            Copy Text
-          </button>
-          <button type="button" id="btn-download-txt" class="btn-outline">
-            Download .txt
-          </button>
-        </div>
-
-        <div id="retrieved-files" class="files-list"></div>
-
-        <div class="retrieved-foot">
-          <button
-            type="button"
-            id="btn-delete-retrieved"
-            class="btn-danger-text hidden"
-          >
-            Delete from server now
-          </button>
-        </div>
-      </div>
-    </main>
-
-    <!-- RECENT ACTIVE CLIPS -->
-    <main id="panel-recent" class="panel hidden">
-      <div class="muted" style="margin-bottom: 8px">
-        Last 5 clips sent this session.
-      </div>
-      <div id="recent-list" class="files-list"></div>
-      <div
-        id="recent-empty"
-        class="muted"
-        style="text-align: center; padding: 18px 0"
-      >
-        No active clips sent yet.
-      </div>
-    </main>
-
+      <div class="stage"><canvas></canvas></div>
+      <div id="hint" role="status"></div>
+    </dialog>
     <script src="crypto.js"></script>
     <script src="qrcode-lib.js"></script>
+    <script src="snap.js"></script>
+    <script src="relay.js"></script>
+    <script src="editor.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

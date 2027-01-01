@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && tsc && node --max-old-space-size=4096 ./node_modules/vite/bin/vite.js build && node scripts/prerender-meta.mjs && node scripts/build-desk-app.mjs && node scripts/check-seo.mjs",
+    "build": "node scripts/generate-sitemap.mjs && tsc && node --max-old-space-size=4096 ./node_modules/vite/bin/vite.js build && node scripts/prerender-meta.mjs && node scripts/build-desk-app.mjs && node scripts/build-relay.mjs && node scripts/check-seo.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "build:extension": "node scripts/build-extensions.mjs",

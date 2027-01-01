@@ -1,31 +1,13 @@
-Toolso.me Online Clipboard - Browser Extension (v1.1.1)
-======================================================
-Works on Chrome, Edge, Brave, Opera, Vivaldi, and Arc (Manifest V3).
+Toolso.me Relay · Online Clipboard 1.2.0
 
-HOW TO INSTALL (1 MINUTE, FREE):
-1. Extract this ZIP so you have the "toolsome-online-clipboard" folder.
-2. Open your browser's extensions page:
-   - Chrome: chrome://extensions
-   - Edge:   edge://extensions
-   - Brave:  brave://extensions
-3. Turn ON "Developer mode" (top-right toggle).
-4. Click "Load unpacked" and select the extracted "toolsome-online-clipboard" folder.
-5. Pin the Toolso.me icon to your toolbar!
+Extract the ZIP, visit chrome://extensions, enable Developer mode and load the extracted toolsome-online-clipboard folder. To update an existing unpacked copy, use the same folder and reload it.
 
-WHAT'S NEW IN v1.1.1
-- Paste, use the current tab URL or attach an image from the icons below the text box.
-- Choose an expiry and set encryption or deletion after reading before sending.
+Open Relay on a webpage. Snap captures the visible tab. Drag to crop, redact or add an arrow, then choose Use image. You can also paste a screenshot, use the tab URL or attach up to three files (5 MB each, 10 MB total). Alt+Shift+S starts capture if available. Configure it in chrome://extensions/shortcuts.
 
-ALSO INCLUDED
-- Right-click any image to send it directly with a 6-digit PIN & QR
-- Press Ctrl+V inside the popup to paste and send screenshots
-- Recent tab keeps your last 5 active PINs locally during your session
+For a one-time transfer choose the expiry, review Privacy options and send. Anyone with the PIN can retrieve an ordinary transfer. Encryption requires the complete link or QR. Recent sends keeps up to five active PINs in the session.
 
-FEATURES:
-- Click icon to send text, tab URL, pasted text/screenshots, or attached images
-- Right-click selected text, links, images, or webpages to send instantly
-- 6-digit PIN + offline QR code + optional AES-GCM 256-bit encryption
-- Delete after reading. Encrypted clips require the full link or QR code.
+Pair a device creates a private invitation for three minutes. Scan on the receiving phone or open its link in another browser. Verify both device names and the matching code before confirming on both. Never share the pairing link publicly. Choose a paired device to deliver an encrypted item. Check Inbox on either side to retrieve it. Delete after reading is consumed on opening.
 
-Privacy Policy: https://toolso.me/privacy
-All Extensions: https://toolso.me/extensions
+Settings lets you label and disconnect devices, opt into alerts or connect companion tools. Connections belong to this browser profile. Clearing storage or removing the extension may require pairing again. Disconnect first to clear pending items on the server.
+
+Privacy https://toolso.me/privacy

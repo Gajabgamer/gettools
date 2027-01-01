@@ -206,10 +206,12 @@ export class ClipStore extends DurableObject {
       if (bytes.byteLength === 0) {
         return jsonRes(400, { error: 'File is empty.' });
       }
-      if (bytes.byteLength > MAX_FILE_BYTES) {
+      // Encrypted files include a 12-byte IV and a 16-byte authentication tag.
+      const overhead = current.encrypted ? 28 : 0;
+      if (bytes.byteLength > MAX_FILE_BYTES + overhead) {
         return jsonRes(413, { error: 'Each file must be 5 MB or smaller.' });
       }
-      if (Number(existingFiles.bytes) + bytes.byteLength > MAX_CLIP_BYTES) {
+      if (Number(existingFiles.bytes) + bytes.byteLength > MAX_CLIP_BYTES + overhead * (Number(existingFiles.cnt) + 1)) {
         return jsonRes(413, { error: 'Total clip size exceeds 10 MB limit.' });
       }
 
