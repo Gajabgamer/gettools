@@ -366,6 +366,41 @@ on('paste', async () => {
   $('text').value = await navigator.clipboard.readText();
   deliveryID = randomID();
 });
+// The web app and the full editor receive drafts only. Never send on dictation.
+function voiceDraft(file) {
+  if (extension) {
+    chrome.tabs.create({url: webApp+'#dictate'});
+    return;
+  }
+  const dialog=document.createElement('dialog');
+  dialog.className='relay-voice';
+  const frame=document.createElement('iframe');
+  frame.src='/voice/studio.html?mode='+(file?'audio-to-text':'speech-to-text');
+  frame.allow="microphone 'self'; clipboard-write 'self'";
+  frame.title='Voice draft';
+  const close=button('Close',()=>dialog.close(),'link');
+  const receive=e=>{
+    if(e.origin!==location.origin||e.source!==frame.contentWindow||!e.data)return;
+    if(e.data.voice==='ready'){
+      if(file)e.source.postMessage({voice:'load',file},location.origin);
+      else e.source.postMessage({voice:'insert',label:'Use text',audio:true},location.origin);
+    }
+    if(e.data.voice==='height'&&Number.isFinite(e.data.height))frame.style.height=Math.min(3200,e.data.height)+'px';
+    if(e.data.voice==='audio'&&e.data.blob instanceof Blob&&!file){
+      addFiles([new File([e.data.blob],'Voice message.wav',{type:'audio/wav'})]);dialog.close();
+    }
+    if(e.data.voice==='text'&&typeof e.data.text==='string'&&!file){
+      $('text').value=[$('text').value,e.data.text].filter(Boolean).join('\n');
+      deliveryID=randomID();dialog.close();
+    }
+  };
+  dialog.onclose=()=>{window.removeEventListener('message',receive);dialog.remove()};
+  window.addEventListener('message',receive);
+  dialog.append(close,frame);document.body.append(dialog);dialog.showModal();
+}
+const dictateButton=button('Voice',()=>voiceDraft(),'link');
+dictateButton.title=extension?'Dictate in the Relay app':'Dictate a message';
+$('paste').before(dictateButton);
 $('attach').onclick = () => $('fileInput').click();
 $('fileInput').onchange = (e) => {
   addFiles(e.target.files);
@@ -513,6 +548,7 @@ function received(text, items, until, code) {
       size(f),
       button('Save', () => download(f))
     );
+    if(!extension && f.type.startsWith('audio/'))r.append(button('Transcribe',()=>voiceDraft(f)));
     if (f.type === 'image/png' && window.ClipboardItem)
       r.append(
         button('Copy', async () => {
@@ -1141,6 +1177,7 @@ async function boot() {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
   } else await linked();
   await connectProfile();
+  if(!extension&&fragment.has('dictate')){history.replaceState({},'',location.pathname);voiceDraft()}
   devices = await pairs();
   destination = (await storage.get('destination')) || '';
   $('alerts').checked = !!(await storage.get('alerts'));

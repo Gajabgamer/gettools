@@ -63,7 +63,7 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
           }
         }
       } else {
-        routes.add(`/${category}/${slug}`);
+        routes.add(pathMatch[1].startsWith('/') ? '/' + slug : `/${category}/${slug}`);
       }
     }
   }

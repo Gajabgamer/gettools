@@ -62,10 +62,12 @@ export const defineTool = (
   const { icon, path, keywords, component, i18n, alternativeCategories } =
     options;
   const Component = component;
+  // A leading slash preserves a tool's existing top-level canonical URL.
+  const fullPath = path.startsWith('/') ? path.slice(1) : basePath + '/' + path;
   return {
     type: basePath,
     alternativeCategories,
-    path: `${basePath}/${path}`,
+    path: fullPath,
     name: i18n.name,
     icon,
     description: i18n.description,
@@ -75,12 +77,7 @@ export const defineTool = (
     component: function ToolComponent() {
       const { t } = useTranslation(validNamespaces);
       return (
-        <ToolLayout
-          icon={icon}
-          type={basePath}
-          i18n={i18n}
-          fullPath={`${basePath}/${path}`}
-        >
+        <ToolLayout icon={icon} type={basePath} i18n={i18n} fullPath={fullPath}>
           <Component
             title={t(i18n.name)}
             longDescription={

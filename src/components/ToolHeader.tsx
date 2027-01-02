@@ -22,6 +22,7 @@ import { getCategoryAccent } from 'config/uiConfig';
 import ShareButton, { buildToolShareMessage } from './ShareButton';
 
 interface ToolHeaderProps {
+  compact?: boolean;
   title: string;
   description: string;
   icon?: IconifyIcon | string;
@@ -30,6 +31,7 @@ interface ToolHeaderProps {
 }
 
 export default function ToolHeader({
+  compact = false,
   icon,
   title,
   description,
@@ -58,19 +60,92 @@ export default function ToolHeader({
 
   const category = getToolsByCategory([], t).find((c) => c.type === type);
 
+  const actions = (
+    <Stack
+      direction="row"
+      alignItems="center"
+      justifyContent="center"
+      useFlexGap
+      flexWrap="wrap"
+      gap={1}
+    >
+      <Tooltip
+        title={bookmarked ? 'Remove from favorites' : 'Add to favorites'}
+      >
+        <IconButton
+          size="small"
+          aria-label={bookmarked ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={() => toggleBookmarked(path)}
+          sx={{
+            width: 30,
+            height: 30,
+            color: bookmarked ? 'primary.main' : 'text.secondary',
+            '&:hover': {
+              bgcolor: 'primary.light',
+              color: 'primary.main'
+            }
+          }}
+        >
+          <Icon
+            fontSize={20}
+            icon={bookmarked ? 'mdi:star' : 'mdi:star-outline'}
+          />
+        </IconButton>
+      </Tooltip>
+      <ShareButton
+        label="Share tool"
+        variant={compact ? 'icon' : 'outlined'}
+        path={`/${path.replace(/^\/+/, '')}`}
+        title={title}
+        message={
+          compact ? description : buildToolShareMessage(title, description)
+        }
+      />
+      {offer && <ExtensionOffer slug={offer} />}
+      {examplesVisible && (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() =>
+            document
+              .getElementById('examples')
+              ?.scrollIntoView({ behavior: 'smooth' })
+          }
+          sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 600 }}
+        >
+          Examples
+        </Button>
+      )}
+    </Stack>
+  );
+  const breadcrumbs = (
+    <ToolBreadcrumb
+      items={[
+        { title: 'All Tools', link: '/' },
+        {
+          title: category?.rawTitle ?? type,
+          link: '/categories/' + type
+        },
+        { title }
+      ]}
+    />
+  );
+  if (compact)
+    return (
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        spacing={1}
+        mt={1.5}
+      >
+        {breadcrumbs}
+        {actions}
+      </Stack>
+    );
   return (
     <Box mb={3}>
-      <ToolBreadcrumb
-        items={[
-          { title: 'All Tools', link: '/' },
-          {
-            title: category?.rawTitle ?? type,
-            link: '/categories/' + type
-          },
-          { title }
-        ]}
-      />
-
+      {breadcrumbs}
       <Box textAlign="center" mt={2} sx={{ overflowWrap: 'anywhere' }}>
         {icon && (
           <Box
@@ -118,61 +193,7 @@ export default function ToolHeader({
         >
           {description}
         </Typography>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="center"
-          useFlexGap
-          flexWrap="wrap"
-          gap={1}
-        >
-          <Tooltip
-            title={bookmarked ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <IconButton
-              size="small"
-              aria-label={
-                bookmarked ? 'Remove from favorites' : 'Add to favorites'
-              }
-              onClick={() => toggleBookmarked(path)}
-              sx={{
-                width: 30,
-                height: 30,
-                color: bookmarked ? 'primary.main' : 'text.secondary',
-                '&:hover': {
-                  bgcolor: 'primary.light',
-                  color: 'primary.main'
-                }
-              }}
-            >
-              <Icon
-                fontSize={20}
-                icon={bookmarked ? 'mdi:star' : 'mdi:star-outline'}
-              />
-            </IconButton>
-          </Tooltip>
-          <ShareButton
-            label="Share tool"
-            path={`/${path.replace(/^\/+/, '')}`}
-            title={title}
-            message={buildToolShareMessage(title, description)}
-          />
-          {offer && <ExtensionOffer slug={offer} />}
-          {examplesVisible && (
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() =>
-                document
-                  .getElementById('examples')
-                  ?.scrollIntoView({ behavior: 'smooth' })
-              }
-              sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 600 }}
-            >
-              Examples
-            </Button>
-          )}
-        </Stack>
+        {actions}
       </Box>
     </Box>
   );

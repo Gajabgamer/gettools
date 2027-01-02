@@ -1,4 +1,5 @@
 {
+  "indianTransliterator": {"title":"Indian Transliterator","shortDescription":"Convert Hindi, Marathi, Bengali, Gujarati and Punjabi to Roman letters or type using ITRANS.","description":"Convert Hindi, Marathi, Bengali, Gujarati and Punjabi to Roman letters or type using ITRANS. Preview and adjust the spelling locally."},
   "base64": {
     "decode": "Base64 Decode",
     "description": "Encode or decode text using Base64 encoding.",

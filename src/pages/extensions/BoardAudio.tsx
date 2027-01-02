@@ -1,3 +1,4 @@
+import {Studio} from '../../voice/Studio';
 import { withActivity } from '../../components/experience/activity';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -16,12 +17,15 @@ import {
 } from '@mui/icons-material';
 
 export function BoardAudio({
+  onTranscript,
   close,
   add
 }: {
+  onTranscript:(text:string)=>void;
   close: () => void;
   add: (file: File) => Promise<void>;
 }) {
+  const [writing,showVoice]=useState(false);
   const [file, set] = useState<Blob>(),
     [url, src] = useState(''),
     [name, rename] = useState('Voice note'),
@@ -140,12 +144,12 @@ export function BoardAudio({
       onClose={() => {
         if (!saving) close();
       }}
-      maxWidth="xs"
+      maxWidth={writing?"sm":"xs"}
       fullWidth
     >
       <DialogTitle>Audio note</DialogTitle>
       <DialogContent>
-        <div className="bp-audio">
+        {writing ? <Studio file={file} insert="Use transcript" onText={text=>{onTranscript(text);close()}}/> : <div className="bp-audio">
           {file ? (
             <>
               <TextField
@@ -213,13 +217,14 @@ export function BoardAudio({
             </>
           )}
           {issue && <small role="alert">{issue}</small>}
-        </div>
+        </div>}
       </DialogContent>
       <DialogActions>
+        {file&&<Button disabled={saving} onClick={()=>showVoice(!writing)}>{writing?"Back":"Transcribe"}</Button>}
         <Button disabled={saving} onClick={close}>
           {file ? 'Discard' : 'Cancel'}
         </Button>
-        {file && (
+        {file && !writing && (
           <Button
             variant="contained"
             disabled={saving || !name.trim()}

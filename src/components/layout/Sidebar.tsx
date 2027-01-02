@@ -257,6 +257,29 @@ export default function Sidebar({
               </Typography>
             </ListItemButton>
           ))}
+          <ListItemButton
+            component="a"
+            href="/voice"
+            onClick={onCloseMobile}
+            selected={currentPath === 'voice'}
+            sx={{ borderRadius: 1.5, py: 0.7, px: 1.25, gap: 1.25 }}
+          >
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4" />
+            </svg>
+            <ListItemText
+              primary="Voice"
+              primaryTypographyProps={{ fontSize: 14, fontWeight: 550 }}
+            />
+          </ListItemButton>
           <Box sx={{ borderBottom: 1, borderColor: 'divider', my: 1 }} />
           <ListItemButton
             component={Link}

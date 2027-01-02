@@ -1,0 +1,7 @@
+Toolso.me Voice
+TinyASR WebAssembly and integration adapted from https://github.com/dkaraush/tinyasr
+Revision 82df8aaa266baacd80f54f80459028dd24e55b31, Apache License 2.0 (LICENSE)
+Original library and demo by the TinyASR contributors. Toolso.me supplies the worker, controls, model manager and editor.
+Models downloaded on demand from https://huggingface.co/TelegramMessenger/TinyASR/tree/688bb321efd4609a4ff1378647faba0a6ce4e48e
+The model manifest uses the published compressed file sizes and SHA-256 digests.
+Indian script conversion uses @indic-transliteration/sanscript 2.0.1 (MIT, Sanscript-LICENSE.txt).

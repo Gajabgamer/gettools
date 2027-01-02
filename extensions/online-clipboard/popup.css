@@ -578,3 +578,7 @@ body.extension .web {
 .profileStatus a:hover {
   text-decoration: underline;
 }
+.relay-voice{width:min(94vw,650px);max-height:94dvh;padding:8px;border:0;border-radius:16px;background:var(--bg)}
+.relay-voice iframe{width:100%;border:0;display:block;min-height:360px}
+.relay-voice::backdrop{background:#10183566}
+.actions{flex-wrap:wrap}

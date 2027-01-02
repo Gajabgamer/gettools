@@ -9,25 +9,40 @@ import useFileDrop from '../../hooks/useFileDrop';
 // The file never enters URL parameters, browser history or persistent storage.
 let pending: { key: string; file: File; path: string } | undefined;
 
+export function takeVoiceFile(path: string, key?: string) {
+  if (!pending || !key || pending.path !== path || pending.key !== key) return;
+  const { file } = pending;
+  pending = undefined;
+  return file;
+}
 export function ContinueWith({ file }: { file: File }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const targets =
-    file.type === 'application/pdf'
+  const targets = file.type.startsWith('audio/')
+    ? [
+        ['/audio/audio-to-text', 'Transcribe audio'],
+        ['/video/subtitle-generator', 'Create subtitles']
+      ]
+    : file.type.startsWith('video/')
       ? [
-          ['/pdf/compress-pdf', 'Compress PDF'],
-          ['/pdf/editor', 'Edit PDF'],
-          ['/pdf/split-pdf', 'Split PDF'],
-          ['/pdf/merge-pdf', 'Merge PDF']
+          ['/video/video-to-text', 'Transcribe video'],
+          ['/video/subtitle-generator', 'Create subtitles']
         ]
-      : /^image\/(png|jpeg|webp)$/.test(file.type)
+      : file.type === 'application/pdf'
         ? [
-            ['/image-generic/resize', 'Resize'],
-            ['/image-generic/compress', 'Compress'],
-            ['/image-generic/editor', 'Edit image'],
-            ['/converters/convert-to-webp', 'Convert to WebP']
+            ['/pdf/compress-pdf', 'Compress PDF'],
+            ['/pdf/editor', 'Edit PDF'],
+            ['/pdf/split-pdf', 'Split PDF'],
+            ['/pdf/merge-pdf', 'Merge PDF']
           ]
-        : [];
+        : /^image\/(png|jpeg|webp)$/.test(file.type)
+          ? [
+              ['/image-generic/resize', 'Resize'],
+              ['/image-generic/compress', 'Compress'],
+              ['/image-generic/editor', 'Edit image'],
+              ['/converters/convert-to-webp', 'Convert to WebP']
+            ]
+          : [];
   if (!targets.length || pathname === '/pdf/protect-pdf') return null;
   return (
     <Stack spacing={1} alignItems="center" mt={3}>

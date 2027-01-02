@@ -240,7 +240,8 @@ const toolsByCat = new Map();
 for (const file of walkMetaFiles(TOOLS_DIR)) {
   const src = fs.readFileSync(file, 'utf8');
   const cat = src.match(/defineTool\(\s*['"]([^'"]+)['"]/)?.[1]?.trim();
-  const slug = src.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim()?.replace(/^\/+|\/+$/g, '');
+  const rawPath = src.match(/\bpath\s*:\s*['"]([^'"]+)['"]/)?.[1]?.trim();
+  const slug = rawPath?.replace(/^\/+|\/+$/g, '');
   if (!cat || !slug) continue;
 
   if (slug === 'generic-calc') {
@@ -288,7 +289,7 @@ for (const file of walkMetaFiles(TOOLS_DIR)) {
     toolShort ||
     `Free browser utility for ${toolName} on Toolso.me. Files stay on your device.`;
 
-  const item = { cat, slug, route: `/${cat}/${slug}`, name: toolName, desc: toolDesc, short: toolShort };
+  const item = { cat, slug, route: rawPath.startsWith('/') ? `/${slug}` : `/${cat}/${slug}`, name: toolName, desc: toolDesc, short: toolShort };
   toolsList.push(item);
   if (!toolsByCat.has(cat)) toolsByCat.set(cat, []);
   toolsByCat.get(cat).push(item);
@@ -339,7 +340,7 @@ const homeJsonLd = {
 
 const homeBody = [
   `<header><h1>All Tools</h1><p>Toolsome offers ${toolsList.length} free browser utilities, Online Clipboard and ${Object.keys(extensions).length} lightweight browser extensions.</p></header>
-  <nav aria-label="More utilities"><a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/online-whiteboard">Board</a> · <a href="/desk">Desk</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
+  <nav aria-label="More utilities"><a href="/voice">Voice</a> · <a href="/tables">Tables</a> · <a href="/online-clipboard">Online Clipboard</a> · <a href="/online-whiteboard">Board</a> · <a href="/desk">Desk</a> · <a href="/extensions">Browser extensions</a> · <a href="/blog">Blog</a></nav>`,
   `<section><h2>Guides &amp; Use Cases</h2><ul>${useCases
     .map((g) => `<li><a href="/use-cases/${esc(g.slug)}">${esc(g.title)}</a></li>`)
     .join('')}</ul><p><a href="/guides">View all ${useCases.length} guides</a></p></section>`,
@@ -375,6 +376,7 @@ writeRouteFile(
 );
 count += 1;
 
+count++;
 // 2. /online-clipboard page
 const clipUrl = `${SITE_URL}/online-clipboard`;
 const clipDesc =

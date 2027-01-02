@@ -1,3 +1,4 @@
+import { tool as voiceindianTransliterator } from './indian-transliterator/meta';
 import { tool as stringSlugGenerator } from './slug-generator/meta';
 import { tool as stringHiddenCharacterDetector } from './hidden-character-detector/meta';
 import { tool as stringRemoveDuplicateLines } from './remove-duplicate-lines/meta';
@@ -59,5 +60,6 @@ export const stringTools = [
   stringCompare,
   stringSlugGenerator,
   stringBcrypt,
-  stringTableTextConverter
+  stringTableTextConverter,
+  voiceindianTransliterator
 ];
