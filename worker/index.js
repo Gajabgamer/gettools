@@ -149,12 +149,22 @@ export default {
       request = new Request(url, request);
     }
     const pathname = url.pathname;
+    if (/^\/(voice(?:\/.*)?|audio\/(?:speech-to-text|audio-to-text|voice-recorder|language-detector)|video\/(?:video-to-text|subtitle-generator|subtitle-editor))$/.test(pathname)) {
+      const asset=await env.ASSETS.fetch(request);
+      const headers=new Headers(asset.headers);
+      headers.set('Permissions-Policy','camera=(), microphone=(self), geolocation=()');
+      if(pathname.startsWith('/voice/studio')){
+        headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'");
+      }
+      return new Response(asset.body,{status:asset.status,headers});
+    }
     if (pathname === '/api/relay') return relayRoute(request, env, allowRate);
     if (pathname === '/relay' || pathname.startsWith('/relay/')) {
       if (pathname === '/relay') return Response.redirect(url.origin + '/relay/app' + url.search,302);
       const asset = await env.ASSETS.fetch(request);
       const headers = new Headers(asset.headers);
       headers.set('X-Robots-Tag','noindex');
+      headers.set('Permissions-Policy','camera=(), microphone=(self), geolocation=()');
       headers.set('Referrer-Policy','no-referrer');
       headers.set('Cache-Control','no-cache');
       headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'");

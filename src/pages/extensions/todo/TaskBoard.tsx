@@ -1,3 +1,4 @@
+import VoiceInput from '../../../voice/VoiceInput';
 import { withActivity } from '../../../components/experience/activity';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -774,6 +775,7 @@ export default function TaskBoard({
             saveDraft?.(e.target.value);
           }}
         />
+        <VoiceInput value={entry} limit={350} change={value=>{setEntry(value);saveDraft?.(value)}}/>
         <button
           className="td-primary"
           aria-label="Add"
@@ -1639,6 +1641,7 @@ function Details({
             maxLength={200}
             onChange={(e) => setStep(e.target.value)}
           />
+          <VoiceInput value={step} limit={200} change={setStep}/>
           {step.trim() && (
             <button aria-label="Add step" title="Add step">
               <Icon name="check" />

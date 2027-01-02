@@ -1570,6 +1570,167 @@ function cleanSentence(text: string): string {
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
+const speechSteps: Record<string, string[]> = {
+  'audio/voice': [
+    'Choose an audio or video file, or select Record to use your microphone.',
+    'Select the spoken language. The first time you use a language, your browser downloads its speech model.',
+    'Transcribe the file or stop recording. Click a timestamp to check a passage and edit the words.',
+    'Copy the transcript or download text, subtitles or timed JSON.'
+  ],
+  'audio/speech-to-text': [
+    'Choose the language you will speak.',
+    'Select Start recording and allow microphone access.',
+    'Speak, stop and review the transcript. Copy the words or save a file.'
+  ],
+  'audio/voice-recorder': [
+    'Leave transcription off for a recording only, or choose a spoken language.',
+    'Start recording and check the microphone level.',
+    'Stop and play it back. Choose Save recording to download the WAV.'
+  ],
+  'audio/audio-to-text': [
+    'Choose an audio file.',
+    'Select the spoken language and click Transcribe.',
+    'Select a timestamp to listen, correct the text and copy or download it.'
+  ],
+  'audio/language-detector': [
+    'Choose a clip with clear speech.',
+    'Select Detect language to analyse a short sample.',
+    'Review the suggestions and select a language to transcribe the full clip.'
+  ],
+  'video/video-to-text': [
+    'Choose a video with a spoken audio track.',
+    'Select the language and click Transcribe.',
+    'Use the timestamps to check the video, then copy or save the transcript.'
+  ],
+  'video/subtitle-generator': [
+    'Choose a video or audio file and its spoken language.',
+    'Select Generate subtitles and review the timed captions.',
+    'Correct the text and timing beside the preview. Choose SRT or VTT and download the file.'
+  ],
+  'video/subtitle-editor': [
+    'Choose an SRT or VTT file, or drop it into the editor.',
+    'Edit the captions and timestamps. Optionally add a video or audio track to check playback.',
+    'Shift all captions together if needed, then download SRT or VTT.'
+  ]
+};
+
+function voiceGuide(
+  key: string,
+  title: string,
+  description: string
+): ResolvedToolDocumentation | undefined {
+  if (key === 'string/indian-transliterator')
+    return {
+      aboutHeading: 'About ' + title,
+      aboutParagraphs: [description],
+      engineLabel: 'Sanscript',
+      technicalDetails:
+        'The converter maps letters between scripts in this browser. The words keep their original meaning and language.',
+      limitsNote:
+        'Roman spelling varies. Check names and mixed-language phrases before sharing.',
+      privacyNote: 'Your text stays in the browser.',
+      steps: [
+        'Select the script and direction.',
+        'Paste your text or try the example.',
+        'Check the spelling in the result and select Copy result.'
+      ],
+      tips: [
+        'Choose To Roman letters for a Hindi transcript.',
+        'Use ITRANS spelling when converting back to an Indian script.'
+      ],
+      useCases: [
+        'Write Hindi speech in Roman letters',
+        'Check pronunciation while reading'
+      ],
+      faqs: [
+        {
+          question: 'Does this translate Hindi into English?',
+          answer: 'No. For example, नमस्ते becomes namaste.'
+        }
+      ]
+    };
+  const steps = speechSteps[key];
+  if (!steps) return;
+  if (key === 'video/subtitle-editor')
+    return {
+      aboutHeading: 'About ' + title,
+      aboutParagraphs: [description],
+      steps,
+      engineLabel: 'SubRip and WebVTT',
+      technicalDetails:
+        'The editor reads timed text locally and can play a matching audio or video file alongside it.',
+      privacyNote: 'Your subtitles and preview media stay in this browser.',
+      limitsNote:
+        'Use UTF-8 text files. Preview styling stays in the editor. SRT does not carry WebVTT positioning or styles.',
+      tips: [
+        'Select a caption number to preview it.',
+        'Use a negative time shift if your subtitles appear late.'
+      ],
+      useCases: [
+        'Correct names in automatic captions',
+        'Resync subtitles after a cut',
+        'Convert SRT to VTT'
+      ],
+      faqs: [
+        {
+          question: 'Do I need the original video?',
+          answer:
+            'No. You can edit and download captions with just the subtitle file.'
+        },
+        {
+          question: 'How do I make captions from speech?',
+          answer:
+            'Choose Generate subtitles and open the audio or video file to create a timed draft.'
+        }
+      ]
+    };
+  const detector = key === 'audio/language-detector';
+  return {
+    aboutHeading: 'About ' + title,
+    aboutParagraphs: [description],
+    engineLabel: detector ? 'TinyLID' : 'TinyASR',
+    technicalDetails: detector
+      ? 'The detector compares a short speech sample with its supported languages. Scores are estimates.'
+      : 'Speech recognition runs in your browser using WebAssembly. Recording without transcription needs no speech model.',
+    limitsNote:
+      'Audio support depends on the browser. Long files use more memory. Split a recording into shorter clips if it cannot open.',
+    privacyNote:
+      'The browser downloads language files from Hugging Face. Voice processes recordings on this device. Save locally keeps a copy in this browser.',
+    steps,
+    tips: detector
+      ? [
+          'Use a section with one speaker and minimal background music.',
+          'Check the suggested language before downloading its speech model.'
+        ]
+      : [
+          'For better results, use clear speech with little background noise.',
+          'Review names, dates and numbers before sharing.'
+        ],
+    useCases: detector
+      ? [
+          'Identify an unfamiliar voice message',
+          'Choose the right transcription language'
+        ]
+      : [
+          'Review lecture recordings',
+          'Capture spoken ideas',
+          'Find a passage in an interview'
+        ],
+    faqs: [
+      {
+        question: 'Can I work offline?',
+        answer:
+          'Select Offline mode while connected and download the models you need first. Clearing site data removes cached models and saved sessions.'
+      },
+      {
+        question: 'Where are my sessions?',
+        answer:
+          'Select Saved recordings below the tool. Only recordings you explicitly save are kept in this browser profile.'
+      }
+    ]
+  };
+}
+
 export function getToolDocumentation(input: {
   category: string;
   slug: string;
@@ -1578,6 +1739,12 @@ export function getToolDocumentation(input: {
 }): ResolvedToolDocumentation {
   const cat = CATEGORY_DOCS[input.category] || CATEGORY_DOCS.string;
   const cleanSlug = input.slug.replace(/^\/+|\/+$/g, '');
+  const voice = voiceGuide(
+    input.category + '/' + cleanSlug,
+    input.title,
+    input.description
+  );
+  if (voice) return voice;
   const override =
     TOOL_DOC_OVERRIDES[`${input.category}/${cleanSlug}`] ||
     TOOL_DOC_OVERRIDES[cleanSlug] ||

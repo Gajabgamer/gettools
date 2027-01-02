@@ -1,3 +1,6 @@
+import { tool as voicesubtitleEditor } from './subtitle-editor/meta';
+import { tool as voicesubtitleGenerator } from './subtitle-generator/meta';
+import { tool as voicevideoToText } from './video-to-text/meta';
 import { tool as videoMergeVideo } from './merge-video/meta';
 import { tool as changeSpeed } from './change-speed/meta';
 import { tool as flipVideo } from './flip/meta';
@@ -21,5 +24,8 @@ export const videoTools = [
   changeSpeed,
   videoMergeVideo,
   addAudio,
-  resizeVideo
+  resizeVideo,
+  voicevideoToText,
+  voicesubtitleGenerator,
+  voicesubtitleEditor
 ];

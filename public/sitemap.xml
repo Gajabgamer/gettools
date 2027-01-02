@@ -2,11 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://toolso.me/</loc></url>
   <url><loc>https://toolso.me/about</loc></url>
+  <url><loc>https://toolso.me/audio/audio-to-text</loc></url>
   <url><loc>https://toolso.me/audio/change-speed</loc></url>
   <url><loc>https://toolso.me/audio/extract-audio</loc></url>
+  <url><loc>https://toolso.me/audio/language-detector</loc></url>
   <url><loc>https://toolso.me/audio/loop</loc></url>
   <url><loc>https://toolso.me/audio/merge-audio</loc></url>
+  <url><loc>https://toolso.me/audio/speech-to-text</loc></url>
   <url><loc>https://toolso.me/audio/trim</loc></url>
+  <url><loc>https://toolso.me/audio/voice-recorder</loc></url>
   <url><loc>https://toolso.me/blog</loc></url>
   <url><loc>https://toolso.me/blog/clean-up-messy-csv-and-json-exports-faster</loc></url>
   <url><loc>https://toolso.me/blog/compress-photos-under-50kb-and-100kb-without-blur</loc></url>
@@ -134,6 +138,7 @@
   <url><loc>https://toolso.me/string/email-extractor</loc></url>
   <url><loc>https://toolso.me/string/extract-substring</loc></url>
   <url><loc>https://toolso.me/string/hidden-character-detector</loc></url>
+  <url><loc>https://toolso.me/string/indian-transliterator</loc></url>
   <url><loc>https://toolso.me/string/join</loc></url>
   <url><loc>https://toolso.me/string/palindrome</loc></url>
   <url><loc>https://toolso.me/string/password-generator</loc></url>
@@ -203,7 +208,11 @@
   <url><loc>https://toolso.me/video/merge-video</loc></url>
   <url><loc>https://toolso.me/video/resize</loc></url>
   <url><loc>https://toolso.me/video/rotate</loc></url>
+  <url><loc>https://toolso.me/video/subtitle-editor</loc></url>
+  <url><loc>https://toolso.me/video/subtitle-generator</loc></url>
   <url><loc>https://toolso.me/video/trim</loc></url>
+  <url><loc>https://toolso.me/video/video-to-text</loc></url>
+  <url><loc>https://toolso.me/voice</loc></url>
   <url><loc>https://toolso.me/xml/xml-beautifier</loc></url>
   <url><loc>https://toolso.me/xml/xml-validator</loc></url>
 </urlset>

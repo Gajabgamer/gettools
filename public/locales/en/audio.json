@@ -1,4 +1,13 @@
 {
+  "voice": {
+    "title": "Voice",
+    "shortDescription": "Transcribe a file, record speech or create subtitles.",
+    "description": "Transcribe audio and video, record speech and edit subtitles in your browser. Download text, SRT or VTT files. Your audio stays on your device."
+  },
+  "languageDetector": {"title":"Audio Language Detector","shortDescription":"Identify the likely spoken language in a recording before downloading a transcription pack.","description":"Identify the likely spoken language in a recording before downloading a transcription pack. Processing happens in your browser without uploading your audio."},
+  "voiceRecorder": {"title":"Voice Recorder","shortDescription":"Record your voice, save a WAV file and transcribe it on this device.","description":"Record your voice, save a WAV file and transcribe it on this device. Processing happens in your browser without uploading your audio."},
+  "speechToText": {"title":"Speech to Text","shortDescription":"Dictate into your microphone and follow the live transcript in your browser.","description":"Dictate into your microphone and follow the live transcript in your browser. Processing happens in your browser without uploading your audio."},
+  "audioToText": {"title":"Audio to Text","shortDescription":"Transcribe a recording privately and search, edit or export the transcript.","description":"Transcribe a recording privately and search, edit or export the transcript. Processing happens in your browser without uploading your audio."},
   "changeSpeed": {
     "description": "Change the playback speed of audio files. Speed up or slow down audio while maintaining pitch.",
     "inputTitle": "Input Audio",

@@ -1,4 +1,7 @@
 {
+  "subtitleEditor": {"title":"Subtitle Editor","shortDescription":"Edit SRT and VTT subtitles and adjust their timing.","description":"Open an SRT or WebVTT file, correct the text and sync captions to a video. Download SRT or VTT directly from your browser."},
+  "subtitleGenerator": {"title":"Subtitle Generator","shortDescription":"Generate timed subtitles from audio or video and export SRT or WebVTT captions.","description":"Generate timed subtitles from audio or video and export SRT or WebVTT captions. Processing happens in your browser without uploading your audio."},
+  "videoToText": {"title":"Video to Text","shortDescription":"Search spoken words in a video and jump to the matching playback time.","description":"Search spoken words in a video and jump to the matching playback time. Processing happens in your browser without uploading your audio."},
   "addAudio": {
     "audioFile": "Audio File",
     "audioInputTitle": "Input Audio",

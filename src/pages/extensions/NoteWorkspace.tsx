@@ -1,3 +1,5 @@
+import {Studio} from '../../voice/Studio';
+import MicNoneOutlined from '@mui/icons-material/MicNoneOutlined';
 import { templates, spots } from './boardTemplates';
 import {
   applyInk,
@@ -991,6 +993,7 @@ export default function NoteWorkspace({
   >();
   const [scheduleId, setSchedule] = useState('');
   const [framePlan, plan] = useState('');
+  const [dictation,dictate]=useState<Note>();
   const [microphone, audio] = useState(false);
   const [timerRequest, timing] = useState<FocusRequest>();
   const [, refreshHistory] = useState(0);
@@ -1890,6 +1893,7 @@ export default function NoteWorkspace({
     }
     return [
       item('Edit note', <EditOutlined />, () => open(n)),
+      item('Dictate text', <MicNoneOutlined />, () => dictate(n)),
       standalone &&
         item('Copy note link', <LinkRounded />, () =>
           copy(
@@ -3369,8 +3373,18 @@ export default function NoteWorkspace({
           record={() => refreshHistory((x) => x + 1)}
         />
       )}
+      {dictation && <Dialog open fullWidth maxWidth="sm" onClose={()=>dictate(undefined)}>
+       <Studio mode="speech-to-text" insert="Add to note" onText={text=>{
+         const current=all.find(n=>n.id===dictation.id);
+         if(!current||current.rev!==dictation.rev){error('The note changed. Copy your transcript before closing.');return}
+         const next=[current.text,text].filter(Boolean).join('\n');
+         if(next.length>10000){error('The text is too long for this note. Copy a shorter section.');return}
+         save(current,{text:next});dictate(undefined);
+       }}/><Button onClick={()=>dictate(undefined)}>Close</Button>
+      </Dialog>}
       {microphone && (
         <BoardAudio
+          onTranscript={text=>open({...fresh(),text})}
           close={() => audio(false)}
           add={(file) => addMedia([file])}
         />
